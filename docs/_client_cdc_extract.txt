@@ -1,0 +1,265 @@
+Cahier des charges gestionnaire de
+              tache
+
+
+
+
+Resurgences
+111 rue Consolat
+13001 Marseille
+Sommaire
+1. Présentation du projet....................................................................................................................... 3
+2. Objectifs........................................................................................................................................... 3
+3. Utilisateurs de l'application..............................................................................................................3
+4. Fonctionnalités obligatoires..............................................................................................................3
+    4.1 Inscription.................................................................................................................................. 3
+    4.2 Connexion et déconnexion.........................................................................................................3
+    4.3 Création d'une tâche...................................................................................................................3
+    4.4 Consultation des tâches..............................................................................................................4
+    4.5 Modification d'une tâche............................................................................................................4
+    4.6 Suppression d'une tâche............................................................................................................. 4
+    4.7 Statuts.........................................................................................................................................4
+    4.8 Priorités......................................................................................................................................4
+    4.9 Date limite..................................................................................................................................4
+5. Règles de gestion.............................................................................................................................. 5
+6. Pages attendues.................................................................................................................................5
+7. Parcours utilisateur attendu.............................................................................................................. 5
+8. Sécurité minimale attendue.............................................................................................................. 5
+9. Interface attendue............................................................................................................................. 6
+10. Scénarios de recette........................................................................................................................ 6
+11. Fonctionnalités bonus..................................................................................................................... 6
+12. Livrables attendus...........................................................................................................................7
+13. Résultat attendu.............................................................................................................................. 7
+
+
+
+
+Resurgences
+111 rue Consolat
+13001 Marseille
+1. Présentation du projet
+Le projet consiste à réaliser une application web de gestion de tâches personnelles. Chaque
+utilisateur doit pouvoir créer un compte, se connecter puis gérer ses propres tâches. L'application
+permettra de créer, consulter, modifier et supprimer des tâches, mais aussi de les classer par statut et
+priorité.
+
+2. Objectifs
+   Mettre en pratique les opérations CRUD : Create, Read, Update, Delete.
+   Utiliser des formulaires HTML et valider les données côté serveur.
+   Manipuler une base de données relationnelle avec PHP et PDO.
+   Mettre en place une inscription et une connexion utilisateur.
+   Utiliser les sessions PHP pour gérer l'authentification.
+   Mettre en œuvre des règles métier simples.
+   Appliquer les bases de la sécurité : mots de passe hashés, requêtes préparées et contrôle des
+    droits.
+   Produire une interface responsive et lisible.
+
+3. Utilisateurs de l'application
+L'application comporte un seul type de compte obligatoire : l'utilisateur connecté.
+ Un visiteur non connecté peut accéder aux pages d'inscription et de connexion.
+ Un utilisateur connecté peut accéder à son tableau de bord.
+ Un utilisateur ne peut consulter, modifier ou supprimer que ses propres tâches.
+
+4. Fonctionnalités obligatoires
+
+4.1 Inscription
+   Créer un compte avec au minimum : nom ou pseudo, adresse e-mail et mot de passe.
+   Vérifier que l'adresse e-mail n'est pas déjà utilisée.
+   Vérifier la confirmation du mot de passe si ce champ est prévu.
+   Hasher le mot de passe avant son enregistrement en base de données.
+   Afficher un message clair en cas d'erreur.
+
+4.2 Connexion et déconnexion
+   Permettre la connexion avec l'adresse e-mail et le mot de passe.
+   Vérifier le mot de passe avec password_verify().
+   Créer une session utilisateur après connexion réussie.
+   Permettre la déconnexion.
+   Interdire l'accès aux pages privées si l'utilisateur n'est pas connecté.
+
+4.3 Création d'une tâche
+Une tâche doit contenir au minimum les informations suivantes :
+
+Resurgences
+111 rue Consolat
+13001 Marseille
+Champ                                Type conseillé                        Obligatoire
+Titre                                VARCHAR                               Oui
+Description                          TEXT                                  Non
+Statut                               VARCHAR ou ENUM                       Oui
+Priorité                             VARCHAR ou ENUM                       Oui
+Date limite                          DATE                                  Non
+Utilisateur propriétaire             Clé étrangère                         Oui
+
+  4.4 Consultation des tâches
+     Afficher les tâches de l'utilisateur connecté sur un tableau de bord.
+     Afficher au minimum le titre, le statut, la priorité et la date limite.
+     Identifier visuellement les tâches terminées.
+     Prévoir un message lorsqu'aucune tâche n'existe.
+
+  4.5 Modification d'une tâche
+     Permettre de modifier le titre, la description, le statut, la priorité et la date limite.
+     Préremplir le formulaire avec les valeurs existantes.
+     Vérifier que la tâche appartient bien à l'utilisateur connecté avant toute modification.
+
+  4.6 Suppression d'une tâche
+     Permettre la suppression d'une tâche.
+     Demander une confirmation avant suppression.
+     Vérifier que la tâche appartient à l'utilisateur connecté.
+     Supprimer définitivement la tâche dans la version minimale.
+
+  4.7 Statuts
+  Trois statuts minimum sont imposés :
+   À faire
+   En cours
+   Terminé
+
+  4.8 Priorités
+  Trois niveaux de priorité minimum sont imposés :
+   Basse
+   Moyenne
+   Haute
+
+  4.9 Date limite
+     Une tâche peut posséder une date limite.
+     La date doit être affichée dans la liste des tâches.
+     Une tâche dépassant sa date limite et non terminée peut être signalée visuellement.
+     La date limite peut rester facultative dans la version minimale.
+
+
+  Resurgences
+  111 rue Consolat
+  13001 Marseille
+ 5. Règles de gestion
+    RG01 – Une adresse e-mail ne peut appartenir qu'à un seul compte.
+    RG02 – Un utilisateur doit être connecté pour gérer ses tâches.
+    RG03 – Une tâche appartient à un seul utilisateur.
+    RG04 – Un utilisateur peut posséder plusieurs tâches.
+    RG05 – Un utilisateur ne peut modifier que ses propres tâches.
+    RG06 – Un utilisateur ne peut supprimer que ses propres tâches.
+    RG07 – Une tâche possède obligatoirement un titre.
+    RG08 – Une tâche possède obligatoirement un statut.
+    RG09 – Une tâche possède obligatoirement une priorité.
+    RG10 – Les statuts disponibles sont : À faire, En cours et Terminé.
+    RG11 – Les priorités disponibles sont : Basse, Moyenne et Haute.
+    RG12 – La date limite est facultative.
+    RG13 – Une tâche terminée reste visible tant qu'elle n'est pas supprimée.
+
+ 6. Pages attendues
+Page                                                Rôle
+Inscription                                         Création d'un compte utilisateur.
+Connexion                                           Authentification de l'utilisateur.
+Tableau de bord                                     Liste des tâches et outils de filtrage.
+Ajouter une tâche                                   Formulaire de création.
+Modifier une tâche                                  Formulaire de modification.
+Détail d'une tâche                                  Facultatif dans la version minimale.
+
+
+ 7. Parcours utilisateur attendu
+ 1. Le visiteur arrive sur l'application.
+ 2. Il crée un compte.
+ 3. Il se connecte.
+ 4. Il arrive sur son tableau de bord.
+ 5. Il crée une première tâche.
+ 6. La tâche apparaît dans la liste.
+ 7. Il modifie son statut ou sa priorité.
+ 8. Il utilise les filtres JavaScript.
+ 9. Il peut modifier ou supprimer sa tâche.
+ 10. Il se déconnecte.
+
+ 8. Sécurité minimale attendue
+    Ne jamais stocker un mot de passe en clair.
+    Utiliser password_hash() pour l'enregistrement.
+    Utiliser password_verify() à la connexion.
+    Utiliser des requêtes préparées PDO.
+    Échapper les données affichées avec htmlspecialchars() lorsque nécessaire.
+    Contrôler la session avant d'afficher une page privée.
+
+
+ Resurgences
+ 111 rue Consolat
+ 13001 Marseille
+     Contrôler le propriétaire de la tâche côté serveur, et pas uniquement dans l'interface.
+     Ne jamais faire confiance aux identifiants envoyés dans l'URL ou un formulaire.
+
+9. Interface attendue
+L'interface doit rester simple, cohérente et adaptée à des débutants.
+ Une barre de navigation avec le nom de l'application.
+ Un bouton « Ajouter une tâche » clairement visible.
+ Une liste ou des cartes présentant les tâches.
+ Des badges ou libellés pour le statut et la priorité.
+ Des boutons Modifier et Supprimer.
+ Une zone de filtres facilement identifiable.
+ Une mise en page responsive pour téléphone et ordinateur.
+
+
+
+
+10. Scénarios de recette
+Test                                  Action                                Résultat attendu
+T01                                   Créer un compte avec des données      Le compte est créé.
+                                      valides
+T02                                   Créer deux comptes avec le même       Le second compte est refusé.
+                                      e-mail
+T03                                   Se connecter avec les bons            Le tableau de bord s'affiche.
+                                      identifiants
+T04                                   Se connecter avec un mauvais mot      Un message d'erreur apparaît.
+                                      de passe
+T05                                   Créer une tâche                       La tâche apparaît dans la liste.
+T06                                   Modifier une tâche                    Les nouvelles données sont
+                                                                            enregistrées.
+T07                                   Supprimer une tâche                   La tâche disparaît de la base et de
+                                                                            la liste.
+T08                                   Filtrer les tâches terminées          Seules les tâches terminées restent
+                                                                            visibles.
+T09                                   Filtrer les priorités hautes          Seules les tâches de priorité haute
+                                                                            restent visibles.
+T10                                   Modifier une tâche d'un autre         L'action est refusée.
+                                      utilisateur
+T11                                   Accéder au tableau de bord sans       L'utilisateur est redirigé vers la
+                                      connexion                             connexion.
+T12                                   Afficher une tâche avec date limite   Elle est identifiable si cette règle
+                                      dépassée                              visuelle est implémentée.
+
+
+11. Fonctionnalités bonus
+Ces éléments ne sont pas obligatoires pour valider le projet de base :
+ Recherche par mot-clé.
+ Tri par date limite ou priorité.
+ Compteur de tâches par statut.
+ Barre de progression indiquant le pourcentage de tâches terminées.
+
+Resurgences
+111 rue Consolat
+13001 Marseille
+   Mode sombre.
+   Catégories ou étiquettes.
+   Archivage au lieu de suppression définitive.
+   Changement du statut par glisser-déposer.
+   AJAX / Fetch pour certaines actions sans rechargement.
+   API REST.
+
+12. Livrables attendus
+   Le code source complet.
+   Le fichier SQL permettant de recréer la base.
+   Un README contenant les instructions d'installation.
+   Les identifiants d'un compte de démonstration si nécessaire.
+   Un dépôt Git propre si Git est utilisé.
+   Éventuellement une courte documentation utilisateur.
+
+
+
+
+13. Résultat attendu
+À la fin du projet, l'apprenant doit disposer d'une application CRUD fonctionnelle dans
+laquelle plusieurs utilisateurs peuvent créer un compte et gérer leurs tâches de manière
+indépendante. Le projet doit permettre à l'apprenant de montrer qu'il sait relier une
+interface web, du JavaScript, un traitement PHP et une base de données tout en
+respectant des règles métier et des règles de sécurité élémentaires.
+
+
+
+
+Resurgences
+111 rue Consolat
+13001 Marseille
+

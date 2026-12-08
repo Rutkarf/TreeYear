@@ -1,0 +1,12 @@
+{
+  "id": "m4t3r_redeem_rawtekno",
+  "style": "RAW TEKNO + Mario-coin cling + cypherpunk grave\u2192aigu",
+  "usage": "Play on TreeYear bloc done / faucet claim +1 M4T3R",
+  "sample_rate": 44100,
+  "channels": 1,
+  "duration_sec": 0.55,
+  "files": {
+    "wav": "assets/audio/m4t3r_redeem_rawtekno.wav",
+    "raw_s16le": "assets/audio/m4t3r_redeem_rawtekno.s16le.raw"
+  }
+}

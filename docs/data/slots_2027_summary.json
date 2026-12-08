@@ -1,0 +1,39 @@
+{
+  "year": 2027,
+  "rule": "5min work + 1min pause · 10 earning blocks/hour · all hours used",
+  "work_minutes": 5,
+  "pause_minutes": 1,
+  "blocks_per_hour": 10,
+  "hours_per_day": 24,
+  "days": 365,
+  "total_earning_blocks": 87600,
+  "total_pause_minutes": 87600,
+  "m4t3r_max_year": 87600,
+  "m4t3r_max_day": 240,
+  "token": "M4T3R",
+  "faucet": "R4V3chain",
+  "by_band": {
+    "SLEEP": 29200,
+    "SPORT": 3650,
+    "SASU_RD": 14600,
+    "RESURGENCES": 21900,
+    "TRANSITION": 3650,
+    "CULTURE": 3650,
+    "PERSO": 10950
+  },
+  "bands_hours": {
+    "SPORT": "07:00-08:00",
+    "SASU_RD": "08:00-12:00",
+    "RESURGENCES": "12:00-18:00",
+    "TRANSITION": "18:00-19:00",
+    "CULTURE": "19:00-20:00",
+    "PERSO": "20:00-23:00",
+    "SLEEP": "23:00-07:00"
+  },
+  "predefined": true,
+  "files": {
+    "template_json": "slots_2027_day_template.json",
+    "template_csv": "slots_2027_day_template.csv",
+    "year_jsonl": "slots_2027.jsonl"
+  }
+}

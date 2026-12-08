@@ -1,0 +1,65 @@
+<div class="stairs-canvas" [class.stairs-canvas--compact]="compact">
+  <canvas
+    #canvas
+    class="stairs-canvas__webgl"
+    role="img"
+    tabindex="0"
+    [attr.aria-label]="
+      'Espace TreeYear immersif. ' +
+      (selected()?.label || 'Aucune sélection') +
+      '. Orbit, zoom molette, pan, flèches, M modifier, O orbit auto, R reset.'
+    "
+  ></canvas>
+
+  <div class="stairs-canvas__hud" aria-live="polite">
+    <p class="stairs-canvas__hint">{{ hint() }}</p>
+    @if (selected(); as node) {
+      <div class="stairs-canvas__chip">
+        <span class="stairs-canvas__chip-kind">{{ node.kind }}</span>
+        <strong>{{ node.label }}</strong>
+        <span class="stairs-canvas__chip-meta">{{ node.meta }}</span>
+        <button type="button" class="stairs-canvas__chip-btn" (click)="openDetail.emit(node)">
+          Ouvrir
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="stairs-canvas__nav" role="toolbar" aria-label="Spatial browsing">
+    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(-1)" aria-label="Marche précédente">
+      ‹
+    </button>
+    <button type="button" class="stairs-canvas__nav-btn" (click)="resetView()" aria-label="Vue globale">
+      ⌖
+    </button>
+    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(1)" aria-label="Marche suivante">
+      ›
+    </button>
+    <button type="button" class="stairs-canvas__nav-btn" (click)="zoomBy(0.82)" aria-label="Zoom avant">
+      +
+    </button>
+    <button type="button" class="stairs-canvas__nav-btn" (click)="zoomBy(1.2)" aria-label="Zoom arrière">
+      −
+    </button>
+    <button
+      type="button"
+      class="stairs-canvas__nav-btn"
+      [class.is-on]="modifyMode()"
+      (click)="toggleModify()"
+      aria-label="Mode modifier textures"
+      [attr.aria-pressed]="modifyMode()"
+    >
+      ✎
+    </button>
+    <button
+      type="button"
+      class="stairs-canvas__nav-btn"
+      [class.is-on]="autoOrbit()"
+      (click)="toggleOrbit()"
+      aria-label="Orbit automatique"
+      [attr.aria-pressed]="autoOrbit()"
+    >
+      ◌
+    </button>
+  </div>
+</div>

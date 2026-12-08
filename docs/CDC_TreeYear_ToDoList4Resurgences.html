@@ -1,0 +1,399 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+
+@page {
+  size: A4;
+  margin: 10mm 10mm 12mm 10mm;
+  @bottom-center {
+    content: "TreeYear : ToDoList4Resurgences  ·  " counter(page) " / " counter(pages);
+    /* override via .doc-persona footer if needed */
+    font-size: 8pt; color: #737A85; font-family: DejaVu Sans, sans-serif;
+  }
+  @top-right {
+    content: "Baltique · Gris R4V3 · Or 10%";
+    font-size: 7pt; color: #D9B340; font-family: DejaVu Sans, sans-serif;
+  }
+}
+body {
+  font-family: DejaVu Sans, Arial, sans-serif;
+  font-size: 8.4pt; color: #101828; line-height: 1.22;
+}
+h1 {
+  color: #1A598C; font-size: 16pt; margin: 0 0 4px;
+  border-bottom: 2px solid #D9B340; padding-bottom: 4px;
+  letter-spacing: 0.03em;
+}
+h1.annexe {
+  page-break-before: always;
+  page-break-after: avoid;
+  margin-top: 0;
+}
+.cover-meta {
+  background: linear-gradient(135deg, #1A598C18, #D9B34022);
+  border-left: 4px solid #1A598C;
+  padding: 5px 8px; margin: 4px 0 6px; font-size: 7.6pt; color: #737A85;
+}
+/* Densité : pas de saut forcé — le contenu suivant comble le blanc */
+h2 {
+  color: #fff; background: #1A598C;
+  font-size: 9.5pt; margin: 7px 0 4px; padding: 4px 8px;
+  page-break-before: auto; page-break-after: avoid;
+  border-left: 4px solid #D9B340;
+  break-inside: avoid;
+}
+h2.first { margin-top: 2px; }
+h2.persona {
+  background: linear-gradient(90deg, #1A598C, #2a6a9e);
+  border-left-color: #D9B340;
+}
+h2.persona-start { page-break-before: avoid; }
+h3 {
+  color: #1A598C; font-size: 8.6pt; margin: 4px 0 2px;
+  border-bottom: 1px solid #D9B34055; padding-bottom: 1px;
+  page-break-after: avoid;
+}
+table {
+  border-collapse: collapse; width: 100%;
+  margin: 2px 0 5px; font-size: 7.2pt;
+  page-break-inside: avoid;
+}
+th {
+  background: #1A598C; color: #fff;
+  border: 1px solid #154a75; padding: 2px 4px; text-align: left;
+}
+td {
+  border: 1px solid #D0D5DD; padding: 2px 4px; vertical-align: top;
+}
+tr:nth-child(even) td { background: #F2F6FA; }
+code { font-family: DejaVu Sans Mono, monospace; font-size: 7pt; color: #1A598C; }
+ul, ol { margin: 1px 0 4px 14px; padding: 0; }
+li { margin: 0; }
+p { margin: 1px 0 3px; }
+em { color: #1A598C; font-style: italic; }
+strong { color: #101828; }
+hr { border: none; border-top: 1px solid #D9B34066; margin: 4px 0; }
+.gold-rule { height: 2px; background: linear-gradient(90deg, #1A598C, #D9B340, #737A85); margin: 3px 0 6px; }
+pre, .tree {
+  background: #F2F6FA; border: 1px solid #D0D5DD; padding: 4px 6px;
+  font-family: DejaVu Sans Mono, monospace; font-size: 7pt;
+  margin: 2px 0 5px; white-space: pre-wrap; page-break-inside: avoid;
+}
+
+</style></head><body>
+<h1 class="">CAHIER DES CHARGES</h1>
+<div class="gold-rule"></div>
+<h1 class="">TreeYear : ToDoList4Resurgences</h1>
+<div class="gold-rule"></div>
+<div class="cover-meta"><strong>RELEASE</strong> : 07.12.2026 · v1.0<br/><strong>Document</strong> : STRICTEMENT CONFIDENTIEL<br/><strong>Volume</strong> : 18 sections techniques densifiées · PDF fluide sans blancs<br/><strong>Persona</strong> : document séparé <strong>optionnel</strong> (<code>Persona_Romain_Bouazza_TreeYear</code>) — <strong>non joint</strong> à la proposition par défaut<br/>| | |<br/>|--|--|<br/>| <strong>Cliente</strong> | Resurgences — 111 rue Consolat, 13001 Marseille |<br/>| <strong>Produit</strong> | TreeYear : ToDoList4Resurgences |<br/>| <strong>Sous-titre</strong> | <em>Your year. Your blocks. Your M4T3R.</em> |<br/>| <strong>Prestataire</strong> | Agence digitale (équipe projet) |<br/>| <strong>Charte</strong> | Baltique <code>#1A598C</code> · Gris <code>#737A85</code> · Or <code>#D9B340</code> (10 %) |<br/>| <strong>Hors scope</strong> | Contenu confessionnel |</div>
+<hr/>
+<h2 class="first">Page 01 — Couverture</h2>
+<h3>CAHIER DES CHARGES</h3>
+<p><strong>TreeYear : ToDoList4Resurgences</strong></p>
+<p>Application web de gestion de tâches personnelles (socle CRUD)</p>
+<p>surmontée d’une couche année gamifiée TreeYear (blocs 5+1, M4T3R, multi, PWA).</p>
+<table>
+<tr><th>Partie</th><th>Contenu</th></tr>
+<tr><td>Cliente</td><td>Resurgences — formation / accompagnement numérique</td></tr>
+<tr><td>Adresse</td><td>111 rue Consolat · 13001 Marseille</td></tr>
+<tr><td>Prestataire</td><td>Agence digitale · représentation projet</td></tr>
+<tr><td>Classification</td><td>STRICTEMENT CONFIDENTIEL</td></tr>
+<tr><td>Diffusion</td><td>Cercle client + équipe projet uniquement</td></tr>
+</table>
+<p><em>Le présent cahier décrit le produit de façon anonymisée (pas de données nominatives du commanditaire individuel).</em></p>
+<p><em>L’étude persona est un livrable <strong>optionnel</strong> et détaché — hors de ce CDC.</em></p>
+<hr/>
+<h2 class="">Page 02 — Table des matières</h2>
+<table>
+<tr><th>Page</th><th>Rubrique</th></tr>
+<tr><td>01</td><td>Couverture</td></tr>
+<tr><td>02</td><td>Table des matières</td></tr>
+<tr><td>03</td><td>Présentation de l’entreprise : Cliente</td></tr>
+<tr><td>03</td><td>Présentation du prestataire : Agence</td></tr>
+<tr><td>04</td><td>Contexte · Objectifs · Notre proposition</td></tr>
+<tr><td>05</td><td>Les rôles · Confidentialité</td></tr>
+<tr><td>06</td><td>Sécurité · Notre intervention</td></tr>
+<tr><td>07</td><td>Arborescence applicative</td></tr>
+<tr><td>08</td><td>Intégration des pages (socle CRUD)</td></tr>
+<tr><td>09</td><td>Modèle de données &amp; règles RG01–RG13</td></tr>
+<tr><td>10</td><td>Parcours utilisateur · Interface</td></tr>
+<tr><td>11</td><td>Scénarios de recette T01–T12 · Livrables</td></tr>
+<tr><td>12</td><td>Surcouche TreeYear — atome 5+1 &amp; bandes</td></tr>
+<tr><td>13</td><td>Économie M4T3R · faucet · tokens</td></tr>
+<tr><td>14</td><td>Multijoueur · organisations · assets 3D</td></tr>
+<tr><td>15</td><td>Stack · auth · hébergement · API</td></tr>
+<tr><td>16</td><td>Charte graphique · Design · Cible</td></tr>
+<tr><td>17</td><td>Benchmarking / synthèse technique</td></tr>
+<tr><td>18</td><td>Communication · Délai de livraison · Checklist</td></tr>
+</table>
+<hr/>
+<h2 class="">Page 03 — Présentation Cliente &amp; Prestataire</h2>
+<h3>Présentation de l’entreprise : Cliente</h3>
+<p><strong>Resurgences</strong> est un organisme de formation et d’accompagnement situé au <strong>111 rue Consolat, 13001 Marseille</strong>.</p>
+<p>Le présent cahier formalise la commande d’une <strong>application web de gestion de tâches personnelles</strong> destinée aux apprenants / utilisateurs connectés, avec exigence d’intégralité du CDC métier « gestionnaire de tâches » (CRUD, auth, RG, recette).</p>
+<p><strong>Double contrat produit</strong></p>
+<ul>
+<li><strong>Couche A (obligatoire)</strong> — ToDoList CRUD : inscription, connexion, tâches isolées par utilisateur, filtres, sécurité minimale, T01–T12.</li>
+<li><strong>Couche B (surcouche)</strong> — TreeYear : année découpée en blocs 5+1, récompense M4T3R, multi, spatial Three.js, PWA.</li>
+</ul>
+<h3>Présentation du prestataire : Agence</h3>
+<p>Équipe projet pluridisciplinaire (conception, développement front/back, intégration, QA) chargée de :</p>
+<ul>
+<li>concevoir et livrer le socle CRUD conforme ;</li>
+<li>préparer puis brancher la surcouche TreeYear ;</li>
+<li>produire SQL, README, seeds démo, documentation technique.</li>
+</ul>
+<p>Rôles types : chef de projet · développeur Angular · développeur CI4 · intégrateur UI · QA.</p>
+<hr/>
+<h2 class="">Page 04 — Contexte · Objectifs · Proposition</h2>
+<h3>Contexte</h3>
+<p>Besoin d’une application web pédagogique et opérationnelle permettant à chaque utilisateur de <strong>créer un compte</strong>, <strong>se connecter</strong>, puis <strong>gérer exclusivement ses propres tâches</strong> (créer, consulter, modifier, supprimer, classer par statut et priorité).</p>
+<p>La surcouche TreeYear transforme la même logique de « tâche / bloc » en <strong>année calendaire traçable</strong> (87 600 blocs gagnants), avec preuve gamifiée (M4T3R) et dimensions multi / spatiales.</p>
+<h3>Objectifs</h3>
+<ol>
+<li>Pratiquer et livrer un <strong>CRUD</strong> complet (Create, Read, Update, Delete).</li>
+<li>Formulaires HTML + <strong>validation serveur</strong>.</li>
+<li>BDD relationnelle <strong>PHP + PDO</strong> (via CodeIgniter 4).</li>
+<li>Inscription + connexion + <strong>sessions serveur</strong>.</li>
+<li>Règles métier simples (RG01–RG13).</li>
+<li>Sécurité : hash mots de passe, requêtes préparées, contrôle des droits.</li>
+<li>Interface <strong>responsive</strong> et lisible (Bootstrap).</li>
+<li>Surcouche TreeYear : atome 5+1, faucet M4T3R, multi, PWA, API publique.</li>
+</ol>
+<h3>Notre proposition</h3>
+<table>
+<tr><th>Couche</th><th>Livrable</th></tr>
+<tr><td>ToDoList4Resurgences</td><td>App Angular + Bootstrap + API CI4 JSON · auth session</td></tr>
+<tr><td>TreeYear</td><td>Slots année · claim faucet · Skuad/ligues · Three.js · PWA widget</td></tr>
+<tr><td>Preuves</td><td>SQL · README · compte démo · recette T01–T12 verte avant surcouche</td></tr>
+</table>
+<hr/>
+<h2 class="">Page 05 — Les rôles · Confidentialité</h2>
+<h3>Les rôles</h3>
+<table>
+<tr><th>Rôle</th><th>Droits</th></tr>
+<tr><td>Visiteur</td><td>Inscription · connexion uniquement</td></tr>
+<tr><td>Utilisateur connecté</td><td>Dashboard · CRUD sur <strong>ses</strong> tâches · filtres</td></tr>
+<tr><td>Joueur TreeYear</td><td>Config année · slots · claim · multi (pseudos)</td></tr>
+<tr><td>Admin global (système)</td><td>Rôle technique <code>ADMIN_GLOBAL</code> (adversaire seed multi) — <strong>sans identité civile</strong></td></tr>
+<tr><td>Équipe projet</td><td>Accès dépôt · CI · doc — hors données perso nominatives du CDC corps</td></tr>
+</table>
+<p>Affichage multi : <strong>pseudos uniquement</strong> (pas de nom civil).</p>
+<h3>Confidentialité</h3>
+<ul>
+<li>Document <strong>STRICTEMENT CONFIDENTIEL</strong>.</li>
+<li>Pas de diffusion hors cliente Resurgences + équipe projet.</li>
+<li>Secrets (<code>.env</code>, mots de passe, clés) hors Git.</li>
+<li>Données nominatives du commanditaire individuel → <strong>hors CDC</strong> (fichier persona optionnel, non obligatoire).</li>
+</ul>
+<hr/>
+<h2 class="">Page 06 — Sécurité · Notre intervention</h2>
+<h3>Sécurité (socle + résilient)</h3>
+<ul>
+<li>Jamais de mot de passe en clair · <code>password_hash()</code> / <code>password_verify()</code>.</li>
+<li>Requêtes préparées PDO (CI4 Query Builder / Models).</li>
+<li>Échapper l’affichage (<code>htmlspecialchars</code> / équivalent front).</li>
+<li>Contrôler la <strong>session</strong> avant toute page privée.</li>
+<li>Contrôler le <strong>propriétaire</strong> côté serveur (pas seulement UI).</li>
+<li>Ne jamais faire confiance aux IDs URL / formulaire.</li>
+<li><strong>CSRF</strong> sur mutations · <strong>rate-limit</strong> login · HTTPS dès exposition · validation serveur même si le front valide.</li>
+</ul>
+<h3>Notre intervention</h3>
+<ol>
+<li>Analyse CDC client + specs TreeYear.</li>
+<li>Scaffold Angular + CI4 + Bootstrap.</li>
+<li>Implémentation socle → recette T01–T12.</li>
+<li>Brancher TreeYear (slots, faucet, multi, spatial).</li>
+<li>Livraison SQL + README + démo + doc.</li>
+</ol>
+<hr/>
+<h2 class="">Page 07 — Arborescence applicative</h2>
+<pre class="tree">/
+├── /inscription
+├── /connexion
+├── /dashboard          (liste + filtres statut/priorité)
+├── /taches/ajouter
+├── /taches/:id/modifier
+├── /taches/:id         (détail facultatif)
+├── /treeyear/          (année · bandes · slots)
+├── /treeyear/arene
+├── /treeyear/skuad
+├── /api/*              (JSON CI4)
+└── /export/weekly.*</pre>
+<p><strong>API publique (esquisse)</strong></p>
+<p><code>GET /api/public/leaderboard</code> · <code>GET /api/public/players/:pseudo</code> · <code>POST /api/treeyear/challenge</code> · <code>POST /api/treeyear/skuad</code> · <code>POST /api/treeyear/guild/join</code> · <code>POST /api/faucet/claim</code> · <code>GET /api/export/weekly.(csv|json|docx|pptx)</code></p>
+<hr/>
+<h2 class="">Page 08 — Intégration des pages (socle CRUD)</h2>
+<h3>Inscription</h3>
+<p>Champs min : pseudo, e-mail, mot de passe (+ confirmation si prévu) · e-mail UNIQUE · hash avant INSERT · messages d’erreur clairs · validations : format e-mail · mdp ≥ 8 · sanitize.</p>
+<h3>Connexion / déconnexion</h3>
+<p>Login e-mail + mot de passe · <code>password_verify()</code> · session · destroy à la déconnexion · redirect si non auth.</p>
+<h3>Création / consultation / modification / suppression</h3>
+<p>Champs tâche : titre<em>, description, statut</em>, priorité*, date limite, propriétaire FK.</p>
+<p>Dashboard : titre, statut, priorité, échéance · badge terminées · message si liste vide.</p>
+<p>Modification : formulaire prérempli · vérif propriétaire.</p>
+<p>Suppression : confirmation · vérif propriétaire · delete définitif (version minimale).</p>
+<h3>Statuts &amp; priorités imposés</h3>
+<p>Statuts : <strong>À faire</strong> · <strong>En cours</strong> · <strong>Terminé</strong>.</p>
+<p>Priorités : <strong>Basse</strong> · <strong>Moyenne</strong> · <strong>Haute</strong>.</p>
+<p>Date limite : facultative · signalement visuel si dépassée et non terminée.</p>
+<hr/>
+<h2 class="">Page 09 — Modèle de données &amp; RG01–RG13</h2>
+<h3>Schéma SQL socle</h3>
+<p><code>users(id, pseudo, email UNIQUE, password_hash, created_at)</code></p>
+<p><code>tasks(id, user_id FK, title, description NULL, status, priority, due_date NULL, created_at, updated_at)</code> · index <code>(user_id, status)</code>.</p>
+<h3>Règles de gestion (texte intégral)</h3>
+<table>
+<tr><th>RG</th><th>Énoncé</th></tr>
+<tr><td>RG01</td><td>Une adresse e-mail ne peut appartenir qu’à un seul compte.</td></tr>
+<tr><td>RG02</td><td>Un utilisateur doit être connecté pour gérer ses tâches.</td></tr>
+<tr><td>RG03</td><td>Une tâche appartient à un seul utilisateur.</td></tr>
+<tr><td>RG04</td><td>Un utilisateur peut posséder plusieurs tâches.</td></tr>
+<tr><td>RG05</td><td>Un utilisateur ne peut modifier que ses propres tâches.</td></tr>
+<tr><td>RG06</td><td>Un utilisateur ne peut supprimer que ses propres tâches.</td></tr>
+<tr><td>RG07</td><td>Une tâche possède obligatoirement un titre.</td></tr>
+<tr><td>RG08</td><td>Une tâche possède obligatoirement un statut.</td></tr>
+<tr><td>RG09</td><td>Une tâche possède obligatoirement une priorité.</td></tr>
+<tr><td>RG10</td><td>Statuts = À faire, En cours, Terminé.</td></tr>
+<tr><td>RG11</td><td>Priorités = Basse, Moyenne, Haute.</td></tr>
+<tr><td>RG12</td><td>La date limite est facultative.</td></tr>
+<tr><td>RG13</td><td>Une tâche terminée reste visible tant qu’elle n’est pas supprimée.</td></tr>
+</table>
+<p>Lien optionnel TreeYear : <code>slot_blocks.task_id</code> nullable (TASK = vue métier · SLOT = instance calendaire).</p>
+<hr/>
+<h2 class="">Page 10 — Parcours utilisateur · Interface</h2>
+<h3>Parcours (§7)</h3>
+<p>1 Arrive → 2 crée compte → 3 se connecte → 4 dashboard → 5 crée 1ʳᵉ tâche → 6 apparaît en liste → 7 modifie statut/priorité → 8 <strong>filtres JavaScript</strong> → 9 modifie/supprime → 10 se déconnecte.</p>
+<h3>Pages attendues</h3>
+<p>Inscription · Connexion · Tableau de bord (liste + filtres) · Ajouter · Modifier · Détail (facultatif).</p>
+<h3>Interface</h3>
+<p>Simple, cohérente, adaptée débutants : navbar + nom app · bouton « Ajouter une tâche » · liste ou cartes · badges statut/priorité · Modifier/Supprimer · zone filtres identifiable · <strong>responsive</strong> mobile + desktop · charte Baltique / gris / or.</p>
+<hr/>
+<h2 class="">Page 11 — Recette T01–T12 · Livrables · Bonus</h2>
+<table>
+<tr><th>ID</th><th>Action</th><th>Résultat</th><th>RG</th></tr>
+<tr><td>T01</td><td>Compte données valides</td><td>Compte créé</td><td>—</td></tr>
+<tr><td>T02</td><td>Deux comptes même e-mail</td><td>Second refusé</td><td>RG01</td></tr>
+<tr><td>T03</td><td>Bons identifiants</td><td>Dashboard</td><td>RG02</td></tr>
+<tr><td>T04</td><td>Mauvais mdp</td><td>Message d’erreur</td><td>—</td></tr>
+<tr><td>T05</td><td>Créer tâche</td><td>En liste</td><td>RG04,07–09</td></tr>
+<tr><td>T06</td><td>Modifier tâche</td><td>Données enregistrées</td><td>RG05,07–09</td></tr>
+<tr><td>T07</td><td>Supprimer</td><td>Disparu BDD + liste</td><td>RG06</td></tr>
+<tr><td>T08</td><td>Filtrer terminées</td><td>Seules terminées</td><td>RG10,13</td></tr>
+<tr><td>T09</td><td>Filtrer priorité haute</td><td>Seules hautes</td><td>RG11</td></tr>
+<tr><td>T10</td><td>Modifier tâche d’autrui</td><td><strong>Refusé</strong></td><td>RG03,05</td></tr>
+<tr><td>T11</td><td>Dashboard sans connexion</td><td>Redirect connexion</td><td>RG02</td></tr>
+<tr><td>T12</td><td>Deadline dépassée non terminée</td><td>Identifiable visuellement</td><td>RG12</td></tr>
+</table>
+<p><strong>Livrables</strong> : code source · SQL BDD · README install · compte démo · Git propre · doc courte.</p>
+<p><strong>Démo (placeholder)</strong> : <code>demo@resurgences.local</code> / <code>DemoResurgences2027!</code>.</p>
+<p><strong>Bonus (non bloquants)</strong> : recherche · tri · compteurs · progression % · dark mode · tags · archivage · DnD · AJAX · API REST.</p>
+<hr/>
+<h2 class="">Page 12 — TreeYear — atome 5+1 &amp; bandes</h2>
+<table>
+<tr><th>Atome</th><th>Valeur</th></tr>
+<tr><td>Focus / Pause</td><td>5 min / 1 min</td></tr>
+<tr><td>Densité</td><td>10 / h · 240 / j · <strong>87 600</strong> / an</td></tr>
+<tr><td>Reward</td><td>+1 M4T3R si <code>done</code> · pause = 0 · SLEEP reward ON</td></tr>
+</table>
+<table>
+<tr><th>Bande</th><th>Heures</th><th>n typique</th><th>Rôle</th></tr>
+<tr><td>SLEEP</td><td>23–07</td><td>80</td><td>Récup · ping ~23h</td></tr>
+<tr><td>SPORT</td><td>07–08</td><td>10</td><td>Corps</td></tr>
+<tr><td>SOCIETE</td><td>08–12</td><td>40</td><td>Société / admin / projets</td></tr>
+<tr><td>RESURGENCES</td><td>12–18</td><td>60</td><td>Produit / formation</td></tr>
+<tr><td>TRANSITION</td><td>18–19</td><td>10</td><td>Buffer · Discord bye 18:00–18:05</td></tr>
+<tr><td>CULTURE</td><td>19–20</td><td>10</td><td>Culture indoor</td></tr>
+<tr><td>PERSO</td><td>20–23</td><td>30</td><td>Libre · thèmes modifiables</td></tr>
+</table>
+<p>États bloc : <code>todo</code> → Apply → <code>doing</code> → <code>done</code> (+ son redeem) · <code>skipped</code> grisé · <code>/OFF</code> cendre.</p>
+<p>Pointeuse Discord : hello <strong>12:42–12:47</strong> · bye <strong>18:00–18:05</strong>.</p>
+<p>Data seed : <code>slots_2027.jsonl</code> (87 600) · template jour 240.</p>
+<hr/>
+<h2 class="">Page 13 — Économie M4T3R · faucet · tokens</h2>
+<table>
+<tr><th>Règle</th><th>Valeur</th></tr>
+<tr><td>Earn</td><td>1 / bloc done · max 240 / j · 87 600 / an</td></tr>
+<tr><td>Claim</td><td><code>POST /api/faucet/claim</code> · idempotent · 1 claim / <code>slot_id</code></td></tr>
+<tr><td>Body</td><td><code>{ slot_id, proof_url?, wallet_or_user }</code></td></tr>
+<tr><td>Wager</td><td>1–100 obligatoire · ≤ balance · ≤ earned jour (≤ 240)</td></tr>
+<tr><td>Skuad</td><td>5 % auto sur claim + dépôt manuel · caisse collective</td></tr>
+<tr><td>Son</td><td><code>m4t3r_redeem_rawtekno.wav</code> (RAW TEKNO)</td></tr>
+</table>
+<p>Tokens : <strong>M4T3R</strong> · <strong>IA R4V3</strong> (validateur → studio) · <strong>SAWT</strong>. Merch Caps 100 € / 1 000 € (hors MVP socle).</p>
+<hr/>
+<h2 class="">Page 14 — Multijoueur · organisations · assets</h2>
+<ul>
+<li>Pool seed <strong>26</strong> pseudos · adversaire système <strong>Admin Global</strong> (pseudo seed).</li>
+<li>Avatar public/privé · style pixel glass cyberpunk.</li>
+<li>Classements simultanés : M4T3R all-time · blocs done 24 h · streak.</li>
+<li>Ligues taille ∞ · multi-appartenance OK.</li>
+<li><strong>Skuad</strong> taille libre · défi / union · wager collectif.</li>
+<li>Guilde <strong>HolloR4V3nation</strong> ouverte à tous.</li>
+<li>Ranking public ou URL privée.</li>
+<li><strong>minotOR</strong> : familier 3D coach safe (Apply, claim, weekly dim. 20 h) · no shame.</li>
+<li>Assets <strong>GLTF/STL ×10</strong> : marche · pierre · étoile · porte · capsule · colonne · arbre · nid · bouclier · cendre.</li>
+<li>Vues : TreeYear · Arène · Leaderboard 3D · Guild Hall.</li>
+</ul>
+<hr/>
+<h2 class="">Page 15 — Stack · auth · hébergement · API</h2>
+<table>
+<tr><th>Couche</th><th>Choix</th></tr>
+<tr><td>Front</td><td>Angular · <strong>Bootstrap only</strong> · Three.js · fallback 2D · PWA</td></tr>
+<tr><td>Back</td><td>CodeIgniter 4 LTS · API JSON · PDO</td></tr>
+<tr><td>Auth</td><td>Mot de passe · OAuth2 · Discord</td></tr>
+<tr><td>Export</td><td>CSV · JSON · DOCX · PPTX</td></tr>
+<tr><td>Host</td><td>PaaS Docker + local + ngrok · Pi · Tor post-PaaS</td></tr>
+<tr><td>Mesh</td><td>Routeur · edge (HackRF / Cardputer) · mirroring sans domaine classique</td></tr>
+<tr><td>Viewport QA</td><td>375 / 768 / 1280 obligatoires</td></tr>
+</table>
+<hr/>
+<h2 class="">Page 16 — Charte graphique · Design · Cible</h2>
+<table>
+<tr><th>Token</th><th>Valeur</th><th>Usage</th></tr>
+<tr><td>Baltique</td><td><code>#1A598C</code></td><td>Titres, CTA, navbar, liens</td></tr>
+<tr><td>Gris R4V3</td><td><code>#737A85</code></td><td>Meta, bordures, secondaires</td></tr>
+<tr><td>Or fracturé</td><td><code>#D9B340</code></td><td>Accents 10 %, badges claim</td></tr>
+<tr><td>Style</td><td>Pixel art + glassmorphisme</td><td>Avatars, panneaux, Apply</td></tr>
+</table>
+<p><strong>Cible Y1</strong> : utilisateurs formation Resurgences → tribu / devs → clients events (cyberpunk / cypherpunk / solarpunk).</p>
+<p>UI débutant-friendly sur le socle · gamification progressive sur TreeYear.</p>
+<hr/>
+<h2 class="">Page 17 — Benchmarking / synthèse technique</h2>
+<table>
+<tr><th>Exigence cliente</th><th>Couverture TreeYear : ToDoList4Resurgences</th></tr>
+<tr><td>CRUD tâches</td><td>API CI4 + UI Angular/Bootstrap</td></tr>
+<tr><td>Auth session PHP</td><td>Session CI4 (+ OAuth2/Discord en plus)</td></tr>
+<tr><td>PDO préparé</td><td>Models / Query Builder</td></tr>
+<tr><td>Filtres JS</td><td>Dashboard statut / priorité</td></tr>
+<tr><td>T01–T12</td><td>Recette go/no-go avant surcouche</td></tr>
+<tr><td>Bonus API REST</td><td>Cible TreeYear native</td></tr>
+<tr><td>Traçabilité année</td><td>87 600 slots · faucet M4T3R</td></tr>
+<tr><td>Multi / spatial</td><td>Skuad · arène · GLTF · PWA</td></tr>
+</table>
+<p><strong>Forces</strong> : conformité CDC client + différenciation année gamifiée.</p>
+<p><strong>Vigilances</strong> : isolation owner · idempotence faucet · perf slots · responsive 3 viewports.</p>
+<hr/>
+<h2 class="">Page 18 — Communication · Délai · Checklist</h2>
+<h3>Communication</h3>
+<p>Livrables documentaires : le présent CDC · dictionnaire Merise · specs multi / faucet · seeds <code>slots_2027</code> · manifeste assets.</p>
+<h3>Délai de livraison (jalons)</h3>
+<table>
+<tr><th>Phase</th><th>Contenu</th></tr>
+<tr><td>1</td><td>Scaffold Angular + CI4 + Bootstrap</td></tr>
+<tr><td>2</td><td>Socle CRUD → <strong>T01–T12 verts</strong></td></tr>
+<tr><td>3</td><td>TreeYear slots + faucet + exports</td></tr>
+<tr><td>4</td><td>Multi · minotOR · spatial · PWA</td></tr>
+<tr><td>5</td><td>Recette globale · README · SQL · démo</td></tr>
+</table>
+<h3>Checklist go/no-go socle</h3>
+<ul>
+<li>[ ] T01–T12 verts</li>
+<li>[ ] RG01–13</li>
+<li>[ ] SQL + README</li>
+<li>[ ] Responsive 375/768/1280</li>
+<li>[ ] Owner check serveur</li>
+</ul>
+<p><strong>Puis</strong> TreeYear : 87 600 blocs · M4T3R · multi · spatial.</p>
+<hr/>
+<p><em>Fin du cahier des charges — TreeYear : ToDoList4Resurgences (corps technique anonymisé).</em></p>
+<p><em>Persona optionnel : voir <code>Persona_Romain_Bouazza_TreeYear</code> — à joindre seulement si souhaité.</em></p>
+</body></html>

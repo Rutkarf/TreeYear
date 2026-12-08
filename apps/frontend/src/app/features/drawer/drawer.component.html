@@ -1,0 +1,491 @@
+@if (drawer.open(); as id) {
+  <div
+    class="drawer-backdrop"
+    [class.edge-top]="drawer.edge() === 'top'"
+    [class.edge-bottom]="drawer.edge() === 'bottom'"
+    [class.edge-start]="drawer.edge() === 'start'"
+    [class.edge-end]="drawer.edge() === 'end'"
+    [class.edge-center]="drawer.edge() === 'center'"
+    (click)="drawer.close()"
+    role="presentation"
+  >
+    <div
+      class="drawer-panel"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="'drawer-title'"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="drawer.close()"
+      tabindex="-1"
+    >
+      <div class="drawer-h">
+        <div class="min-w-0">
+          <h2 id="drawer-title" class="h6 mb-0 d-inline text-truncate">
+            @switch (id) {
+              @case ('auth') { Auth · Session }
+              @case ('task-list') { Tasks · CRUD }
+              @case ('task-form') { Créer / Éditer tâche }
+              @case ('task-detail') { Détail tâche }
+              @case ('apply') { Apply · rituel 5+1 }
+              @case ('claim') { Claim faucet · +1 M4T3R }
+              @case ('challenge') { Challenge · Versus }
+              @case ('skuad') { Skuad / Guild / League }
+              @case ('export') { Export · Weekly }
+              @case ('settings') { Settings · PWA · Seeds }
+              @case ('shell') { Shell · minotOR }
+              @case ('slot') { SLOT_BLOCK · HUD 3D }
+            }
+          </h2>
+          <span class="code-chip ms-2">
+            @switch (id) {
+              @case ('auth') { S02 · USER }
+              @case ('task-list') { S03 · TASK }
+              @case ('task-form') { S03 · TASK }
+              @case ('task-detail') { S04 · TASK }
+              @case ('apply') { S05 · SLOT }
+              @case ('claim') { S06 · FAUCET }
+              @case ('challenge') { S07 · CHALLENGE }
+              @case ('skuad') { S08 · ORG }
+              @case ('export') { S09 · EXPORT }
+              @case ('settings') { S09 · SETTINGS }
+              @case ('shell') { S05 · MINOTOR }
+              @case ('slot') { S10 · SLOT_BLOCK }
+            }
+          </span>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost flex-shrink-0" (click)="drawer.close()" aria-label="Fermer le panneau">✕</button>
+      </div>
+
+      <div class="drawer-b">
+        @switch (id) {
+          @case ('auth') {
+            @if (auth.user(); as u) {
+              <div class="auth-hero mb-3">
+                <div class="avatar" aria-hidden="true">{{ u.pseudo.slice(0, 2).toUpperCase() }}</div>
+                <div class="min-w-0">
+                  <p class="fw-semibold mb-0 text-truncate">{{ u.pseudo }}</p>
+                  <p class="meta mb-0 text-truncate">EML_EMAIL · {{ u.email }}</p>
+                  <div class="merise-bar mt-1">
+                    <span class="code-chip">{{ u.role }}</span>
+                    <span class="code-chip">{{ u.auth_provider }}</span>
+                    @if (u.is_demo) { <span class="code-chip">BOL_DEMO</span> }
+                  </div>
+                </div>
+              </div>
+              <div class="merise-bar mb-3" aria-hidden="true">
+                <span class="code-chip">NBR_M4T3R_BALANCE {{ u.m4t3r_balance }}</span>
+                <span class="code-chip">earned_today {{ u.m4t3r_earned_today }}</span>
+                <span class="code-chip">{{ u.avatar_style || 'pixel_glass' }}</span>
+              </div>
+              <p class="meta mb-2">LOGIN_ATTEMPT · CSRF · RG01 · avatar {{ u.avatar_visibility || 'public' }}</p>
+              <button type="button" class="btn btn-sm btn-gold w-100" (click)="logout()">Déconnexion</button>
+            } @else {
+              <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Mode authentification">
+                <button type="button" class="btn btn-ghost" [class.active]="mode==='login'" [attr.aria-pressed]="mode==='login'" (click)="mode='login'">Connexion</button>
+                <button type="button" class="btn btn-ghost" [class.active]="mode==='register'" [attr.aria-pressed]="mode==='register'" (click)="mode='register'">Inscription</button>
+              </div>
+              <form (submit)="$event.preventDefault(); submitAuth()">
+                @if (mode === 'register') {
+                  <label class="form-label meta" for="drawer-pseudo">LIB_PSEUDO</label>
+                  <input id="drawer-pseudo" name="pseudo" class="form-control field mb-2" [(ngModel)]="pseudo" required />
+                }
+                <label class="form-label meta" for="drawer-email">EML_EMAIL</label>
+                <input id="drawer-email" name="email" class="form-control field mb-2" type="email" autocomplete="username" [(ngModel)]="email" required />
+                <label class="form-label meta" for="drawer-password">password_hash / verify</label>
+                <input id="drawer-password" name="password" class="form-control field mb-2" type="password" autocomplete="current-password" [(ngModel)]="password" required minlength="8" />
+                @if (auth.error()) {
+                  <p class="meta text-danger mb-2" role="alert">{{ auth.error() }}</p>
+                }
+                <button type="submit" class="btn btn-sm btn-gold w-100">
+                  {{ mode === 'login' ? 'Connexion' : 'Inscription' }}
+                </button>
+              </form>
+              <p class="meta mt-2 mb-0">COD_AUTH_PROVIDER=PASSWORD · demo@resurgences.local</p>
+            }
+            @if (ty.leaderboard().length) {
+              <hr class="border-secondary-subtle my-3" />
+              <p class="meta mb-1">LEADERBOARD_CACHE · all_time</p>
+              <ul class="list-unstyled mb-0">
+                @for (row of ty.leaderboard().slice(0, 5); track row.pseudo) {
+                  <li class="d-flex justify-content-between gap-2 meta">
+                    <span class="text-truncate">{{ row.pseudo }}</span>
+                    <span class="code-chip">{{ row.score }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+
+          @case ('task-list') {
+            <div class="d-flex gap-1 mb-2 flex-wrap" role="group" aria-label="Filtres de statut">
+              @for (f of ['ALL','A_FAIRE','EN_COURS','TERMINE']; track f) {
+                <button type="button" class="btn btn-sm btn-ghost" [class.active]="tasks.filter()===f" [attr.aria-pressed]="tasks.filter()===f" (click)="setFilter($any(f))">
+                  {{ f === 'ALL' ? 'Tous' : f }}
+                </button>
+              }
+            </div>
+            <div class="merise-bar mb-2" aria-hidden="true">
+              <span class="code-chip">FK_USER</span>
+              <span class="code-chip">COD_TASK</span>
+              <span class="code-chip">RG13</span>
+              <span class="code-chip">TAG</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-gold w-100 mb-2" (click)="newTask()">+ Créer tâche</button>
+            @if (!auth.isLoggedIn()) {
+              <p class="meta">Connectez-vous (RG02 / T11).</p>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('auth', null, 'top')">Ouvrir auth</button>
+            } @else if (tasks.filtered().length === 0) {
+              <p class="meta mb-0">Aucune tâche.</p>
+            } @else {
+              <ul class="list-unstyled mb-0">
+                @for (t of tasks.filtered(); track t.id) {
+                  <li class="mb-2">
+                    <article class="task-item" [class.overdue]="tasks.isOverdue(t)" [class.done]="t.status==='TERMINE'">
+                      <span class="badge-soft" [ngClass]="priorityClass(t.priority)">{{ t.status === 'TERMINE' ? 'TERMINE' : t.priority }}</span>
+                      <div class="min-w-0">
+                        <h3 class="title h6 mb-0 text-truncate" style="font-size:.84rem">{{ t.title }}</h3>
+                        <p class="meta mb-0 text-truncate"><span class="code-chip">COD_TASK {{ t.id }}</span> · {{ t.due_date || t.status }}</p>
+                      </div>
+                      <div class="d-flex gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-ghost" (click)="openTask(t)" aria-label="Voir {{ t.title }}">👁</button>
+                        <button type="button" class="btn btn-sm btn-ghost" (click)="editTask(t)" aria-label="Modifier {{ t.title }}">✎</button>
+                      </div>
+                    </article>
+                  </li>
+                }
+              </ul>
+            }
+          }
+
+          @case ('task-form') {
+            <form (submit)="$event.preventDefault(); saveTask()">
+              <label class="form-label meta" for="drawer-task-title">LIB_TITLE * · RG07</label>
+              <input id="drawer-task-title" name="title" class="form-control field mb-2" maxlength="120" [(ngModel)]="title" required />
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label meta" for="drawer-task-status">COD_STATUS *</label>
+                  <select id="drawer-task-status" name="status" class="form-select field form-select-sm" [(ngModel)]="status" required>
+                    <option value="A_FAIRE">A_FAIRE</option>
+                    <option value="EN_COURS">EN_COURS</option>
+                    <option value="TERMINE">TERMINE</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label meta" for="drawer-task-priority">COD_PRIORITY *</label>
+                  <select id="drawer-task-priority" name="priority" class="form-select field form-select-sm" [(ngModel)]="priority" required>
+                    <option value="BASSE">BASSE</option>
+                    <option value="MOYENNE">MOYENNE</option>
+                    <option value="HAUTE">HAUTE</option>
+                  </select>
+                </div>
+              </div>
+              <label class="form-label meta mt-2" for="drawer-task-due">DAT_DUE · RG12</label>
+              <input id="drawer-task-due" name="due_date" class="form-control field mb-2" type="date" [(ngModel)]="due_date" />
+              <label class="form-label meta" for="drawer-task-desc">TXT_DESCRIPTION</label>
+              <textarea id="drawer-task-desc" name="description" class="form-control field" rows="3" [(ngModel)]="description"></textarea>
+              <div class="drawer-actions">
+                <button type="submit" class="btn btn-sm btn-gold">Enregistrer</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('task-list', null, drawer.edge() === 'center' ? 'start' : drawer.edge())">Liste</button>
+              </div>
+            </form>
+          }
+
+          @case ('task-detail') {
+            @if (drawer.taskContext(); as t) {
+              <div class="mb-2">
+                <span class="badge-soft" [ngClass]="priorityClass(t.priority)">{{ t.priority }}</span>
+                <span class="code-chip ms-1">{{ t.status }}</span>
+                @if (tasks.isOverdue(t)) { <span class="code-chip ms-1">T12 overdue</span> }
+              </div>
+              <h3 class="h5">{{ t.title }}</h3>
+              <p class="meta mb-2">COD_TASK {{ t.id }} · DAT_DUE {{ t.due_date || '—' }}</p>
+              <p class="meta">{{ t.description || '—' }}</p>
+              <div class="merise-bar mb-2" aria-hidden="true">
+                <span class="code-chip">FK_USER</span>
+                <span class="code-chip">TASK_TAG</span>
+              </div>
+              <div class="drawer-actions">
+                <button type="button" class="btn btn-sm btn-gold" (click)="editTask(t)">Modifier</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="deleteTask()">Supprimer</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('task-list', null, drawer.edge() === 'center' ? 'start' : drawer.edge())">Liste</button>
+              </div>
+            }
+          }
+
+          @case ('apply') {
+            @if (ty.currentSlot(); as s) {
+              <p class="meta mb-2">Focus 5+1 · COD_SLOT</p>
+              <p class="fw-semibold mb-2" style="font-family:IBM Plex Mono,monospace;font-size:.8rem">{{ s.id }}</p>
+              <div class="merise-bar mb-3">
+                <span class="code-chip">{{ s.status }}</span>
+                <span class="code-chip">BAND {{ s.band }}</span>
+                <span class="code-chip">block {{ s.block_index }}</span>
+                <span class="code-chip">h{{ s.hour }}</span>
+                @if (s.theme_code) { <span class="code-chip">{{ s.theme_code }}</span> }
+              </div>
+              <p class="meta mb-3">minotOR · Un seul bloc. Cinq minutes. Je suis avec toi.</p>
+              <div class="drawer-actions">
+                <button type="button" class="btn btn-sm btn-gold" (click)="doApply()">Apply / Start</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="doComplete()">Done</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="doSkip()">Skip</button>
+              </div>
+            } @else {
+              <p class="meta mb-2">Aucun slot courant — chargez les slots du jour.</p>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="ty.loadCurrent().subscribe(); ty.loadSlots().subscribe()">Recharger SLOT_BLOCK</button>
+            }
+          }
+
+          @case ('claim') {
+            <p class="meta">POST /api/faucet/claim · FAUCET_CLAIM · tax 5% · idempotent</p>
+            @if (ty.claimableSlot(); as s) {
+              <div class="merise-bar mb-3">
+                <span class="code-chip">{{ s.id }}</span>
+                <span class="code-chip">NBR_REWARD_M4T3R=1</span>
+                <span class="code-chip">{{ s.band }}</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-gold w-100" (click)="doClaim()">Claim +1 M4T3R</button>
+            } @else {
+              <p class="meta mb-2">Aucun slot done non claimé.</p>
+              <button type="button" class="btn btn-sm btn-ghost w-100" (click)="drawer.close()">Annuler</button>
+            }
+            <hr class="border-secondary-subtle my-3" />
+            <p class="meta mb-1">Slots done du jour</p>
+            <ul class="list-unstyled mb-0">
+              @for (s of ty.slots().filter(x => x.status==='done').slice(0,8); track s.id) {
+                <li class="meta d-flex justify-content-between gap-2">
+                  <span class="text-truncate">{{ s.id }}</span>
+                  <span class="code-chip">claimed {{ s.m4t3r_claimed }}</span>
+                </li>
+              }
+            </ul>
+          }
+
+          @case ('challenge') {
+            <div class="versus mb-3">
+              <div>
+                <p class="fw-semibold mb-0">toi</p>
+                <p class="meta mb-0">FK_CHALLENGER</p>
+              </div>
+              <div class="vs" aria-hidden="true">VS</div>
+              <div class="text-end">
+                <p class="fw-semibold mb-0" style="color:var(--gold-2)">Rutkarf</p>
+                <p class="meta mb-0">ADMIN_GLOBAL</p>
+              </div>
+            </div>
+            <form (submit)="$event.preventDefault(); doChallenge()">
+              <label class="form-label meta" for="drawer-wager">NBR_WAGER 1–100 · ≤ earned_today</label>
+              <input id="drawer-wager" name="wager" class="form-control field mb-3" type="number" min="1" max="100" [(ngModel)]="wager" required />
+              <button type="submit" class="btn btn-sm btn-gold w-100">Lancer CHALLENGE</button>
+            </form>
+            @if (ty.challenges().length) {
+              <hr class="border-secondary-subtle my-3" />
+              <p class="meta mb-1">CHALLENGE récents</p>
+              <ul class="list-unstyled mb-0">
+                @for (c of ty.challenges().slice(0, 5); track $index) {
+                  <li class="meta text-truncate">{{ c['status'] || 'OPEN' }} · wager {{ c['wager_m4t3r'] || c['wager'] || '—' }}</li>
+                }
+              </ul>
+            }
+          }
+
+          @case ('skuad') {
+            <div class="merise-bar mb-3">
+              <span class="code-chip">SKUAD</span>
+              <span class="code-chip">LEAGUE</span>
+              <span class="code-chip">GUILD</span>
+              <span class="code-chip">TREASURY</span>
+            </div>
+            <p class="meta mb-2">Guild HolloR4V3nation · Arène · Leaderboard</p>
+            <div class="drawer-actions mb-3">
+              <button type="button" class="btn btn-sm btn-gold" (click)="joinGuild()">Join Guild</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="openChallenge()">Arène</button>
+            </div>
+            <form class="mb-3" (submit)="$event.preventDefault(); createSkuad()">
+              <label class="form-label meta" for="drawer-skuad-name">Créer SKUAD · LIB_NAME</label>
+              <div class="input-group input-group-sm">
+                <input id="drawer-skuad-name" name="skuad" class="form-control field" [(ngModel)]="skuadName" maxlength="80" placeholder="Nom skuad…" />
+                <button type="submit" class="btn btn-gold">Créer</button>
+              </div>
+            </form>
+            @if (ty.skuads().length) {
+              <p class="meta mb-1">Mes SKUAD</p>
+              <ul class="list-unstyled mb-3">
+                @for (s of ty.skuads(); track $index) {
+                  <li class="meta d-flex justify-content-between gap-2">
+                    <span class="text-truncate">{{ s['name'] }}</span>
+                    <span class="code-chip">{{ s['member_role'] || 'MEMBER' }}</span>
+                  </li>
+                }
+              </ul>
+            }
+            @if (ty.leagues().length) {
+              <p class="meta mb-1">LEAGUE</p>
+              <ul class="list-unstyled mb-0">
+                @for (l of ty.leagues(); track $index) {
+                  <li class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                    <span class="meta text-truncate">{{ l['name'] || ('League #' + l['id']) }}</span>
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="joinLeague(l['id'])">Join</button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+
+          @case ('shell') {
+            <div class="shell mb-0" style="min-height:14rem;border-radius:.5rem;overflow:hidden">
+              <div class="shell-bar">
+                <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+                <span class="ms-2">minotOR · safe_kind · MINOTOR_PREF</span>
+              </div>
+              <div class="shell-body" style="max-height:12rem;overflow:auto">
+                @for (line of shellLines(); track $index) {
+                  <div [class.muted]="!$first && !line.startsWith('$')" [class.cmd]="line.startsWith('$')">{{ line }}</div>
+                }
+              </div>
+              <div class="shell-input">
+                <label class="visually-hidden" for="drawer-shell-in">Commande Merise</label>
+                <span class="cmd" aria-hidden="true">$</span>
+                <input id="drawer-shell-in" name="shell" type="text" placeholder="inspect SLOT_BLOCK…" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" />
+              </div>
+            </div>
+            @if (ty.minotorPrefs(); as pref) {
+              <div class="merise-bar mt-2">
+                <span class="code-chip">tone {{ pref['tone'] || 'safe_kind' }}</span>
+                <span class="code-chip">sun_20h {{ pref['weekly_sun_20h'] ?? 1 }}</span>
+              </div>
+            }
+          }
+
+          @case ('export') {
+            <p class="meta mb-2">WEEKLY_EXPORT · CSV / JSON · PWA · ASSET_3D×10</p>
+            <div class="drawer-actions mb-3">
+              <button type="button" class="btn btn-sm btn-gold" (click)="export('json')">Export JSON</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="export('csv')">Export CSV</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="openSettings()">Settings</button>
+            </div>
+            @if (ty.assets3d().length) {
+              <p class="meta mb-1">ASSET_3D</p>
+              <div class="merise-bar mb-2">
+                @for (a of ty.assets3d().slice(0, 10); track $index) {
+                  <span class="code-chip">{{ a['code'] || a['name'] || ('asset-' + $index) }}</span>
+                }
+              </div>
+            }
+            <button type="button" class="btn btn-sm btn-ghost w-100" (click)="openShell()">Ouvrir shell minotOR</button>
+          }
+
+          @case ('settings') {
+            <p class="meta mb-2">Settings · PWA · PLAYER_SEED · NAME_MIRROR · AUDIO_REDEEM · DISCORD_PUNCH</p>
+            <div class="merise-bar mb-3">
+              <span class="code-chip">TREEYEAR 2027</span>
+              <span class="code-chip">Europe/Paris</span>
+              <span class="code-chip">87600 blocs</span>
+              <span class="code-chip">240/j</span>
+              <span class="code-chip">5+1</span>
+            </div>
+            @if (ty.minotorPrefs(); as pref) {
+              <p class="meta mb-1">MINOTOR_PREF</p>
+              <div class="merise-bar mb-3">
+                <span class="code-chip">tone {{ pref['tone'] || 'safe_kind' }}</span>
+                <span class="code-chip">weekly_sun_20h {{ pref['weekly_sun_20h'] ?? 1 }}</span>
+              </div>
+            }
+            @if (ty.bands().length) {
+              <p class="meta mb-1">BAND (7)</p>
+              <div class="merise-bar mb-3">
+                @for (b of ty.bands(); track b.code) {
+                  <span class="code-chip" [title]="b.label">{{ b.code }}</span>
+                }
+              </div>
+            }
+            @if (ty.themes().length) {
+              <p class="meta mb-1">THEME</p>
+              <div class="merise-bar mb-3">
+                @for (t of ty.themes().slice(0, 10); track t.code) {
+                  <span class="code-chip">{{ t.code }}</span>
+                }
+              </div>
+            }
+            <p class="meta mb-1">DISCORD_PUNCH</p>
+            <div class="merise-bar mb-3">
+              <span class="code-chip">HELLO_1242</span>
+              <span class="code-chip">BYE_1800</span>
+            </div>
+            <p class="meta mb-1">AUDIO_REDEEM</p>
+            <div class="merise-bar mb-3">
+              <span class="code-chip">M4T3R redeem</span>
+              <span class="code-chip">PWA offline</span>
+            </div>
+            @if (ty.seeds().length) {
+              <p class="meta mb-1">PLAYER_SEED ({{ ty.seeds().length }})</p>
+              <div class="merise-bar mb-3" style="max-height:6rem;overflow:auto">
+                @for (s of ty.seeds().slice(0, 26); track $index) {
+                  <span class="code-chip">{{ s['pseudo'] || s['name'] || $index }}</span>
+                }
+              </div>
+            }
+            @if (ty.mirrors().length) {
+              <p class="meta mb-1">NAME_MIRROR</p>
+              <ul class="list-unstyled mb-3">
+                @for (m of ty.mirrors().slice(0, 6); track $index) {
+                  <li class="meta text-truncate">{{ m['logical_name'] || m['name'] }} → {{ m['target_url'] || '—' }}</li>
+                }
+              </ul>
+            }
+            <div class="drawer-actions">
+              <button type="button" class="btn btn-sm btn-gold" (click)="export('json')">Export</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="openChallenge()">Arène</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="openShell()">Shell</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('auth', null, 'top')">Auth</button>
+            </div>
+          }
+
+          @case ('slot') {
+            @if (ty.currentSlot(); as s) {
+              <p class="meta mb-0">COD_SLOT · ASSET_3D · R4V3chain</p>
+              <p class="fw-semibold mb-2" style="font-family:IBM Plex Mono,monospace;font-size:.85rem">{{ s.id }}</p>
+              <div class="merise-bar mb-3">
+                <span class="code-chip">{{ s.band }}</span>
+                <span class="code-chip">{{ s.status }}</span>
+                <span class="code-chip">claimed {{ s.m4t3r_claimed }}</span>
+                <span class="code-chip">reward {{ s.reward_m4t3r }}</span>
+                <span class="code-chip">h{{ s.hour }} b{{ s.block_index }}</span>
+              </div>
+              <div class="drawer-actions mb-3">
+                <button type="button" class="btn btn-sm btn-gold" (click)="drawer.show('apply', null, 'bottom')">Apply</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('claim', null, 'bottom')">Claim</button>
+              </div>
+            } @else {
+              <p class="meta mb-2">Pas de slot courant.</p>
+            }
+            @if (ty.bands().length) {
+              <p class="meta mb-1">BAND</p>
+              <div class="merise-bar mb-2">
+                @for (b of ty.bands(); track b.code) {
+                  <span class="code-chip">{{ b.code }}</span>
+                }
+              </div>
+            }
+            @if (ty.themes().length) {
+              <p class="meta mb-1">THEME</p>
+              <div class="merise-bar mb-2">
+                @for (t of ty.themes().slice(0, 8); track t.code) {
+                  <span class="code-chip">{{ t.code }}</span>
+                }
+              </div>
+            }
+            <p class="meta mb-1">SLOT_BLOCK (aperçu)</p>
+            <ul class="list-unstyled mb-0" style="max-height:8rem;overflow:auto">
+              @for (s of ty.peekSlots(10); track s.id) {
+                <li class="meta d-flex justify-content-between gap-2">
+                  <span class="text-truncate">{{ s.id }}</span>
+                  <span class="code-chip">{{ s.status }}</span>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}

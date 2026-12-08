@@ -1,0 +1,61 @@
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
+
+@Component({
+  selector: 'app-login',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  template: `
+    <main class="auth-page anim-in container">
+      <section class="panel auth-card mx-auto" aria-labelledby="login-heading">
+        <div class="panel-h">
+          <h1 id="login-heading" class="h6 mb-0">Connexion</h1>
+          <span class="code-chip">T03 · RG02</span>
+        </div>
+        <div class="panel-b">
+          <a class="ty-brand mb-3 d-inline-block" routerLink="/">TreeYear <span>Resurgence</span></a>
+          <form (submit)="$event.preventDefault(); submit()">
+            <label class="form-label meta" for="login-email">E-mail</label>
+            <input id="login-email" name="email" class="form-control field mb-2" type="email" autocomplete="username" [(ngModel)]="email" required />
+            <label class="form-label meta" for="login-password">Mot de passe</label>
+            <input id="login-password" name="password" class="form-control field mb-3" type="password" autocomplete="current-password" [(ngModel)]="password" required minlength="8" />
+            @if (auth.error()) {
+              <p class="meta mb-2" style="color:var(--danger)" role="alert">{{ auth.error() }}</p>
+            }
+            <button type="submit" class="btn btn-sm btn-gold w-100 mb-2">Connexion</button>
+          </form>
+          <a routerLink="/inscription" class="meta">Pas de compte ? Inscription</a>
+          <p class="meta mt-3 mb-0">Démo · demo&#64;resurgences.local / DemoResurgences2027!</p>
+        </div>
+      </section>
+    </main>
+  `,
+  styles: [
+    `
+      .auth-page {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+      }
+      .auth-card {
+        width: min(420px, 100%);
+      }
+    `,
+  ],
+})
+export class LoginComponent {
+  readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  email = 'demo@resurgences.local';
+  password = 'DemoResurgences2027!';
+
+  submit() {
+    this.auth.login(this.email, this.password).subscribe((res) => {
+      if (res) this.router.navigateByUrl('/dashboard');
+    });
+  }
+}

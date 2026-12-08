@@ -1,0 +1,315 @@
+<a class="visually-hidden-focusable btn btn-sm btn-gold position-absolute top-0 start-0 m-2 z-3" href="#main">Aller au contenu</a>
+
+<header>
+  <nav class="navbar navbar-expand-lg ty-nav px-2 px-lg-3 anim-in" aria-label="Navigation principale TreeYear">
+    <a class="navbar-brand ty-brand text-truncate me-2" routerLink="/">TreeYear <span>Resurgence</span></a>
+    <button
+      class="navbar-toggler border-secondary"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#tyDesktopNav"
+      aria-controls="tyDesktopNav"
+      aria-expanded="false"
+      aria-label="Ouvrir le menu"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="tyDesktopNav">
+      <div class="navbar-nav me-lg-auto flex-lg-row flex-wrap gap-1 py-2 py-lg-0">
+        <a class="nav-link active" routerLink="/dashboard" aria-current="page">Desktop</a>
+        <button type="button" class="nav-link btn btn-link" (click)="footer('slot')">Year</button>
+        <button type="button" class="nav-link btn btn-link" (click)="footer('skuad')">Skuad</button>
+        <button type="button" class="nav-link btn btn-link" (click)="footer('challenge')">Arène</button>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap pb-2 pb-lg-0">
+        <p class="pill-balance mb-0 text-nowrap" title="USER.NBR_M4T3R_BALANCE">
+          <span class="code-chip d-none d-md-inline">NBR_M4T3R_BALANCE</span>
+          <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'fr-FR' }}</span> M4T3R
+        </p>
+        <span class="meta d-none d-xl-inline text-nowrap">TREEYEAR · 2027 · Europe/Paris</span>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main id="main" class="container-fluid flex-grow-1 d-flex flex-column py-2 gap-2 px-2 desktop-main" tabindex="-1">
+  <div class="row g-2 band-top row-band align-items-stretch">
+    <div class="col-12 col-xl-4 d-flex min-h-0">
+      <section class="panel w-100 h-100 anim-in d1" aria-labelledby="tasks-heading">
+        <div class="panel-h">
+          <h2 id="tasks-heading" class="h6 mb-0 text-uppercase panel-heading">Tasks · CRUD perso</h2>
+          <span class="code-chip">TASK</span>
+        </div>
+        <div class="panel-b">
+          <form class="row g-1 mb-2" (submit)="$event.preventDefault(); createTask()" aria-label="Créer une tâche">
+            <div class="col-12">
+              <label class="form-label meta mb-1" for="task-title">LIB_TITLE <span class="text-danger">*</span> · RG07</label>
+              <input id="task-title" name="title" class="form-control field" placeholder="Titre tâche…" maxlength="120" [(ngModel)]="title" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label meta mb-1" for="task-status">COD_STATUS *</label>
+              <select id="task-status" name="status" class="form-select field form-select-sm" [(ngModel)]="status" required>
+                <option value="A_FAIRE">A_FAIRE</option>
+                <option value="EN_COURS">EN_COURS</option>
+                <option value="TERMINE">TERMINE</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label meta mb-1" for="task-priority">COD_PRIORITY *</label>
+              <select id="task-priority" name="priority" class="form-select field form-select-sm" [(ngModel)]="priority" required>
+                <option value="BASSE">BASSE</option>
+                <option value="MOYENNE">MOYENNE</option>
+                <option value="HAUTE">HAUTE</option>
+              </select>
+            </div>
+            <div class="col-7 col-sm-8">
+              <label class="form-label meta mb-1" for="task-due">DAT_DUE · RG12</label>
+              <input id="task-due" name="due_date" type="date" class="form-control field form-control-sm" [(ngModel)]="due_date" />
+            </div>
+            <div class="col-5 col-sm-4 d-flex align-items-end">
+              <button type="submit" class="btn btn-sm btn-gold w-100">Créer</button>
+            </div>
+          </form>
+
+          <div class="d-flex gap-1 mb-2 flex-wrap" role="group" aria-label="Filtres de statut">
+            @for (f of ['ALL','A_FAIRE','EN_COURS','TERMINE']; track f) {
+              <button
+                type="button"
+                class="btn btn-sm btn-ghost"
+                [class.active]="tasks.filter()===f"
+                [attr.aria-pressed]="tasks.filter()===f"
+                (click)="setFilter($any(f))"
+              >{{ f === 'ALL' ? 'Tous' : f }}</button>
+            }
+          </div>
+
+          <div class="merise-bar mb-2" aria-hidden="true">
+            <span class="code-chip">FK_USER</span>
+            <span class="code-chip">COD_TASK</span>
+            <span class="code-chip">RG13</span>
+          </div>
+
+          @if (!auth.isLoggedIn()) {
+            <p class="meta mb-2">Connectez-vous pour gérer vos tâches (RG02 / T11).</p>
+            <button type="button" class="btn btn-sm btn-ghost" (click)="footer('auth')">Ouvrir auth</button>
+          } @else if (tasks.filtered().length === 0) {
+            <p class="meta mb-0">Aucune tâche — créez la première.</p>
+          } @else {
+            <ul class="list-unstyled mb-0 task-list">
+              @for (t of tasks.filtered(); track t.id) {
+                <li class="min-w-0">
+                  <article
+                    class="task-item"
+                    [class.overdue]="tasks.isOverdue(t)"
+                    [class.done]="t.status==='TERMINE'"
+                    [attr.data-status]="t.status"
+                  >
+                    <span class="badge-soft" [ngClass]="priorityClass(t.priority)">
+                      {{ t.status === 'TERMINE' ? 'TERMINE' : t.priority }}
+                    </span>
+                    <div class="min-w-0">
+                      <h3 class="title h6 mb-0 text-truncate" [class.text-decoration-line-through]="t.status==='TERMINE'">{{ t.title }}</h3>
+                      <p class="meta mb-0 text-truncate">
+                        <span class="code-chip">COD_TASK {{ t.id }}</span>
+                        @if (tasks.isOverdue(t)) { · DAT_DUE overdue T12 }
+                        @else if (t.due_date) { · {{ t.due_date }} }
+                      </p>
+                    </div>
+                    <div class="d-flex gap-1 flex-shrink-0">
+                      <button type="button" class="btn btn-sm btn-ghost" (click)="openTask(t)" aria-label="Voir le détail de {{ t.title }}">👁</button>
+                      <button type="button" class="btn btn-sm btn-ghost" (click)="editTask(t, $event)" aria-label="Modifier {{ t.title }}">✎</button>
+                      <button type="button" class="btn btn-sm btn-ghost" (click)="deleteTask(t, $event)" aria-label="Supprimer {{ t.title }}">✕</button>
+                    </div>
+                    <p class="desc mb-0 text-truncate">{{ t.description || t.status }}</p>
+                  </article>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="col-12 col-xl-8 d-flex">
+      <div class="row g-2 flex-grow-1 w-100 h-100 align-items-stretch min-h-0 anim-in d2">
+        <div class="col-12 col-md-5 d-flex min-h-0">
+          <section class="panel w-100 h-100" aria-labelledby="auth-heading">
+            <div class="panel-h">
+              <h2 id="auth-heading" class="h6 mb-0 text-uppercase panel-heading">Auth · Session</h2>
+              <span class="code-chip">USER · SESSION</span>
+            </div>
+            <div class="panel-b">
+              @if (auth.user(); as u) {
+                <div class="auth-hero">
+                  <div class="avatar flex-shrink-0" aria-hidden="true">{{ u.pseudo.slice(0,2).toUpperCase() }}</div>
+                  <div class="min-w-0">
+                    <p class="fw-semibold mb-0 text-truncate">{{ u.pseudo }}</p>
+                    <p class="meta mb-0 text-truncate">EML_EMAIL · {{ u.email }}</p>
+                    <div class="merise-bar mt-1">
+                      <span class="code-chip">{{ u.role }}</span>
+                      <span class="code-chip">{{ u.auth_provider }}</span>
+                      @if (u.is_demo) { <span class="code-chip">BOL_DEMO</span> }
+                    </div>
+                  </div>
+                </div>
+              } @else {
+                <p class="meta mb-2">Visiteur · inscription / connexion</p>
+              }
+              <p class="meta mb-2">COD_AUTH_PROVIDER · avatar public · pixel_glass</p>
+              <div class="d-grid gap-1">
+                <button type="button" class="btn btn-sm btn-ghost" (click)="footer('auth')">
+                  {{ auth.isLoggedIn() ? 'Session / Déconnexion' : 'Connexion · password_verify' }}
+                </button>
+                <a class="btn btn-sm btn-ghost text-decoration-none" routerLink="/inscription">Inscription · password_hash</a>
+                <button type="button" class="btn btn-sm btn-ghost" disabled>OAuth2 / Discord</button>
+              </div>
+              <p class="meta mt-2 mb-0">CSRF · LOGIN_ATTEMPT · RG01</p>
+            </div>
+          </section>
+        </div>
+        <div class="col-12 col-md-7 d-flex min-h-0">
+          <section class="panel w-100 h-100" aria-labelledby="champ-heading">
+            <div class="panel-h">
+              <h2 id="champ-heading" class="h6 mb-0 text-uppercase panel-heading">Championship</h2>
+              <span class="code-chip d-none d-sm-inline">LEADERBOARD · CHALLENGE</span>
+              <span class="code-chip d-sm-none">LB</span>
+            </div>
+            <div class="panel-b">
+              <div class="row g-2 mb-2" role="group" aria-label="Classements">
+                <div class="col-4">
+                  <div class="stat h-100">
+                    <div class="v text-truncate">{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'fr-FR' }}</div>
+                    <div class="k">all_time</div>
+                    <div class="xp-bar" aria-hidden="true"><i style="width:78%"></i></div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="stat h-100">
+                    <div class="v">{{ auth.user()?.m4t3r_earned_today ?? 0 }}</div>
+                    <div class="k">day_24h</div>
+                    <div class="xp-bar" aria-hidden="true"><i style="width:36%;animation-delay:.15s"></i></div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="stat h-100">
+                    <div class="v">7</div>
+                    <div class="k">streak</div>
+                    <div class="xp-bar" aria-hidden="true"><i style="width:55%;animation-delay:.3s"></i></div>
+                  </div>
+                </div>
+              </div>
+              <div class="versus">
+                <div class="min-w-0">
+                  <p class="fw-semibold mb-0">toi</p>
+                  <p class="meta mb-0">FK_CHALLENGER</p>
+                </div>
+                <div class="vs flex-shrink-0" aria-hidden="true">VS</div>
+                <div class="text-end min-w-0">
+                  <p class="fw-semibold mb-0 text-truncate" style="color:var(--gold-2)">Rutkarf</p>
+                  <p class="meta mb-0">ADMIN_GLOBAL</p>
+                </div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+                <span class="meta">NBR_WAGER 1–100 · slots_done · OPEN</span>
+                <span class="code-chip">{{ auth.user()?.m4t3r_earned_today ?? 0 }}/240</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-gold w-100" (click)="footer('challenge')">Lancer CHALLENGE</button>
+              <div class="merise-bar mt-2" aria-hidden="true">
+                <span class="code-chip">SKUAD</span>
+                <span class="code-chip">LEAGUE</span>
+                <span class="code-chip">GUILD</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-2 band-mid row-band flex-grow-1 align-items-stretch">
+    <div class="col-12 col-lg-6 d-flex anim-in d3">
+      <section class="panel p-0 w-100" aria-labelledby="shell-heading">
+        <div class="panel-h">
+          <h2 id="shell-heading" class="h6 mb-0 text-uppercase panel-heading">Chat · shell Ubuntu cypherpunk</h2>
+          <span class="code-chip">MINOTOR_PREF</span>
+        </div>
+        <div class="shell">
+          <div class="shell-bar text-truncate" aria-hidden="true">
+            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+            <span class="ms-2">rutkarf&#64;treeyear:~ — minotOR · safe_kind</span>
+          </div>
+          <div class="shell-body" #shellLog aria-live="polite">
+            @for (line of shellLines(); track $index) {
+              <div class="line-in text-break" [class.muted]="!$first && !line.startsWith('$')" [class.cmd]="line.startsWith('$')">{{ line }}</div>
+            }
+            <div class="cursor-blink muted" aria-hidden="true">$ </div>
+          </div>
+          <div class="shell-input">
+            <label class="visually-hidden" for="shell-in">Commande Merise</label>
+            <span class="cmd" aria-hidden="true">$</span>
+            <input id="shell-in" name="shell" type="text" class="min-w-0" placeholder="merise query…" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" />
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="col-12 col-lg-6 d-flex anim-in d4">
+      <section class="panel p-0 w-100" aria-labelledby="stage-heading">
+        <div class="panel-h">
+          <h2 id="stage-heading" class="h6 mb-0 text-uppercase panel-heading">Three.js · escalier 5+1 · spatial</h2>
+          <span class="code-chip">SLOT_BLOCK</span>
+        </div>
+        <div class="stage3d stage3d--live d-flex flex-column" aria-label="Escalier TreeYear spatial browsing">
+          <div class="stage3d-top d-flex justify-content-between align-items-center gap-2 px-2 py-1 flex-shrink-0">
+            <div class="stage-label position-static mb-0 text-truncate">Marches = SLOT_BLOCK · orbit · clic · dblclic</div>
+            <div class="m4t3r-hud position-static flex-shrink-0 mb-0">NBR_REWARD = 1</div>
+          </div>
+          <div class="stage3d-canvas flex-grow-1 min-h-0">
+            <app-stairs-canvas
+              (openDetail)="onSpatialOpen($event)"
+              (nodeSelect)="onSpatialSelect($event)"
+            />
+          </div>
+          <div class="stage3d-bottom flex-shrink-0 px-2 py-2">
+            <div class="slot-hud position-static max-w-100 mb-1">
+              <div class="text-truncate"><strong>atome courant</strong> · minotOR · spatial browse</div>
+              <div class="rowline">
+                <span class="code-chip">{{ ty.currentSlot()?.status || 'todo' }}</span>
+                <span class="code-chip">CLAIMED {{ ty.currentSlot()?.m4t3r_claimed ?? 0 }}</span>
+                <span class="code-chip">R4V3chain</span>
+                <span class="code-chip d-none d-md-inline">AUDIO_REDEEM</span>
+              </div>
+            </div>
+            <div class="legend position-static d-flex flex-wrap gap-2 mb-0" aria-hidden="true">
+              <span><i class="sw" style="background:var(--past);color:var(--past)"></i>passé</span>
+              <span><i class="sw" style="background:var(--gold);color:var(--gold)"></i>courant</span>
+              <span><i class="sw" style="background:var(--next);color:var(--next)"></i>bientôt</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="ty-footer px-2 px-lg-3 py-2 d-flex align-items-center flex-wrap gap-2 anim-in d5">
+  <nav class="nav flex-wrap gap-1" aria-label="Actions TreeYear">
+    <button type="button" class="nav-link btn btn-link active" (click)="footer('apply')">Apply</button>
+    <button type="button" class="nav-link btn btn-link" (click)="quickClaim()">Claim</button>
+    <button type="button" class="nav-link btn btn-link" (click)="footer('skuad')">Skuad</button>
+    <button type="button" class="nav-link btn btn-link" (click)="footer('skuad')">Guild</button>
+    <button type="button" class="nav-link btn btn-link" (click)="footer('export')">Export</button>
+    <button type="button" class="nav-link btn btn-link" (click)="footer('export')">PWA</button>
+    <button type="button" class="nav-link btn btn-link" (click)="footer('settings')">Settings</button>
+  </nav>
+  <div class="ms-lg-auto merise-bar" aria-hidden="true">
+    <span class="code-chip">PLAYER_SEED</span>
+    <span class="code-chip d-none d-sm-inline">ASSET_3D×10</span>
+    <span class="meta d-none d-md-inline">Angular · Bootstrap · W3C</span>
+  </div>
+</footer>
+
+@if (ty.toast(); as msg) {
+  <div class="toast-claim show" role="status" aria-live="polite">{{ msg }}</div>
+}
+
+<app-drawer />

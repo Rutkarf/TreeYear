@@ -1,0 +1,41 @@
+# Dependencies
+**/node_modules/
+**/vendor/
+
+# Environment / secrets
+**/.env
+**/.env.*
+!**/.env.example
+!**/env.example
+
+# Local databases
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+
+# Backend writable runtime
+apps/backend/writable/cache/*
+!apps/backend/writable/cache/index.html
+apps/backend/writable/logs/*
+!apps/backend/writable/logs/index.html
+apps/backend/writable/session/*
+!apps/backend/writable/session/index.html
+apps/backend/writable/uploads/*
+!apps/backend/writable/uploads/index.html
+apps/backend/writable/debugbar/*
+!apps/backend/writable/debugbar/index.html
+apps/backend/writable/database/*
+
+# Frontend build / cache
+**/dist/
+**/.angular/
+**/coverage/
+**/out-tsc/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*~

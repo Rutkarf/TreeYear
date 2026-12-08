@@ -1,0 +1,23 @@
+{
+  "token": "M4T3R",
+  "faucet": "R4V3chain",
+  "source_repo": "/home/rutkarf/dev/R4V3chainzFaucet",
+  "drip_per_block_done": 1,
+  "claim_rule": "status must become done; one claim per slot id; idempotent",
+  "year_cap": 87600,
+  "api_sketch": {
+    "method": "POST",
+    "path": "/api/faucet/claim",
+    "body": {
+      "slot_id": "ISO-8601 work start",
+      "proof_url": "optional",
+      "wallet_or_user": "romain"
+    },
+    "response": {
+      "ok": true,
+      "amount": 1,
+      "token": "M4T3R",
+      "txid_or_mock": "local"
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "product": "TreeYear Resurgence",
+  "palette": {
+    "baltic_blue": "#1A598C",
+    "r4v3_grey": "#737A85",
+    "fractured_gold_10pct": "#D9B340"
+  },
+  "note": "Placeholders structure+texture — replace with art direction later",
+  "assets": [
+    {
+      "id": "01_marche_escalier",
+      "kind": "stairs",
+      "gltf": "gltf/01_marche_escalier.gltf",
+      "stl": "gltf/01_marche_escalier.stl",
+      "color": "baltic",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    },
+    {
+      "id": "02_pierre_bloc",
+      "kind": "box",
+      "gltf": "gltf/02_pierre_bloc.gltf",
+      "stl": "gltf/02_pierre_bloc.stl",
+      "color": "grey",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    },
+    {
+      "id": "03_etoile_claim",
+      "kind": "star",
+      "gltf": "gltf/03_etoile_claim.gltf",
+      "stl": "gltf/03_etoile_claim.stl",
+      "color": "gold",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    },
+    {
+      "id": "04_porte_bande",
+      "kind": "door",
+      "gltf": "gltf/04_porte_bande.gltf",
+      "stl": "gltf/04_porte_bande.stl",
+      "color": "baltic",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    },
+    {
+      "id": "05_capsule_chrono",
+      "kind": "capsule",
+      "gltf": "gltf/05_capsule_chrono.gltf",
+      "stl": "gltf/05_capsule_chrono.stl",
+      "color": "gold",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    },
+    {
+      "id": "06_colonne_leaderboard",
+      "kind": "column",
+      "gltf": "gltf/06_colonne_leaderboard.gltf",
+      "stl": "gltf/06_colonne_leaderboard.stl",
+      "color": "grey",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    },
+    {
+      "id": "07_arbre_year",
+      "kind": "tree",
+      "gltf": "gltf/07_arbre_year.gltf",
+      "stl": "gltf/07_arbre_year.stl",
+      "color": "green",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    },
+    {
+      "id": "08_nid_culture",
+      "kind": "nest",
+      "gltf": "gltf/08_nid_culture.gltf",
+      "stl": "gltf/08_nid_culture.stl",
+      "color": "baltic",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    },
+    {
+      "id": "09_bouclier_skuad",
+      "kind": "shield",
+      "gltf": "gltf/09_bouclier_skuad.gltf",
+      "stl": "gltf/09_bouclier_skuad.stl",
+      "color": "gold",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    },
+    {
+      "id": "10_cendre_off",
+      "kind": "ash",
+      "gltf": "gltf/10_cendre_off.gltf",
+      "stl": "gltf/10_cendre_off.stl",
+      "color": "ash",
+      "usable_as": [
+        "structure",
+        "texture"
+      ]
+    }
+  ]
+}

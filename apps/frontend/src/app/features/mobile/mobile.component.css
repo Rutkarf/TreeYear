@@ -1,0 +1,454 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  /* dvh — not % of body(auto) which collapses under Bootstrap breakpoints */
+  height: 100dvh;
+  max-height: 100dvh;
+  --phone-w: 390px;
+  --phone-h: 844px;
+  background: var(--bg-app, var(--ty-white, #f5f8fb));
+}
+
+.mobile-page {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-app, var(--ty-white, #f5f8fb));
+}
+
+.mobile-page--framed {
+  align-items: center;
+  padding: 1rem;
+  overflow: auto;
+}
+
+.phone {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  /* Same full-white app ground as desktop — panels/dock stay opaque shell */
+  background: var(--bg-app, var(--ty-white, #f5f8fb));
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--fog-1, #e8eef5);
+}
+
+.mobile-page--framed .phone {
+  width: min(var(--phone-w), 100%);
+  height: min(var(--phone-h), calc(100dvh - 2rem));
+  border-radius: 2.25rem;
+  border: 1px solid color-mix(in srgb, var(--ink-0) 14%, transparent);
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, var(--ty-white, #f5f8fb) 82%, var(--baltic) 18%),
+    0 0 0 11px color-mix(in srgb, var(--gold) 22%, transparent),
+    0 28px 72px color-mix(in srgb, var(--ink-0) 22%, transparent);
+}
+
+.phone-notch {
+  position: absolute;
+  top: 0.55rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 7.375rem;
+  height: 1.65rem;
+  border-radius: 1.25rem;
+  background: var(--shell-bg, #070b10);
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.mobile-page--framed .phone-notch {
+  opacity: 1;
+}
+
+.phone-header {
+  border-bottom: 1px solid var(--stroke);
+  background: var(--chrome-bg, var(--shell-bg, #070b10));
+  padding: 0.55rem 0.55rem 0.4rem;
+  z-index: 2;
+  min-width: 0;
+}
+
+.mobile-page--framed .phone-header {
+  padding-top: 2.1rem;
+}
+
+.stage {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.35rem 0.4rem 0.25rem;
+  --bs-gutter-x: 0.4rem;
+  --bs-gutter-y: 0;
+  background: var(--bg-app, var(--ty-white, #f5f8fb));
+}
+
+.stage-band {
+  --bs-gutter-y: 0;
+  margin-top: 0 !important;
+  margin-left: 0;
+  margin-right: 0;
+  min-height: 0;
+  overflow: hidden;
+  width: 100%;
+  align-items: stretch;
+}
+
+.stage-band > [class*='col-'] {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* flex-basis:0 + grow ratios — avoids % height that fails to resolve in nested flex */
+.stage-band--auth {
+  flex: 2.4 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stage-band--mid {
+  flex: 4.2 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stage-band--bot {
+  flex: 3 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stage-band--mid > [class*='col-'],
+.stage-band--auth > [class*='col-'],
+.stage-band--bot > [class*='col-'] {
+  max-height: 100%;
+  height: 100% !important;
+  min-height: 0;
+}
+
+.stage-band .panel {
+  min-height: 0;
+  max-height: 100%;
+  height: 100%;
+}
+
+.panel-title {
+  font-size: 0.58rem !important;
+  letter-spacing: 0.08em;
+  min-width: 0;
+}
+
+.panel-b {
+  overflow: auto;
+  min-height: 0;
+}
+
+.avatar-sm {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.7rem;
+  flex: 0 0 auto;
+}
+
+.peek-name {
+  font-size: 0.72rem;
+}
+
+.task-peek {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.2rem 0.35rem;
+  padding: 0.3rem 0.4rem;
+  margin-bottom: 0;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  background: var(--shell-bg, #070b10);
+  min-width: 0;
+}
+
+.task-peek .title {
+  font-size: 0.68rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.panel-stage {
+  padding: 0;
+  overflow: hidden;
+}
+
+.panel-stage .panel-h {
+  flex: 0 0 auto;
+}
+
+.stage3d-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.m4t3r-hud {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  z-index: 3;
+  background: var(--shell-bg, #070b10);
+  border: 1px solid var(--stroke-gold);
+  border-radius: 999px;
+  padding: 0.12rem 0.4rem;
+  font-size: 0.55rem;
+  color: var(--gold-2);
+  font-weight: 750;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.shell-peek {
+  min-height: 0;
+  height: auto;
+  border: 0;
+  cursor: pointer;
+  width: 100%;
+  overflow: hidden;
+}
+
+.shell-peek .shell-body {
+  font-size: 0.55rem;
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.3rem 0.4rem;
+}
+
+.versus-mini {
+  background: var(--shell-bg, #070b10);
+  border: 1px solid var(--stroke);
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.35rem;
+}
+
+.versus-mini .vs {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--ink-0);
+  font-size: 0.5rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px var(--gold-glow);
+}
+
+.dock {
+  border-top: 1px solid var(--stroke);
+  background: var(--chrome-bg, var(--shell-bg, #070b10));
+  padding: 0.3rem 0.25rem 0.45rem;
+  z-index: 2;
+}
+
+.dock-btn {
+  font-size: 0.5rem;
+  font-weight: 700;
+  color: hsl(210 14% 78% / 0.75);
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.2rem 0.05rem;
+  width: 100%;
+  min-width: 0;
+  transition: color 0.15s;
+}
+
+.dock-btn .glyph {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.55rem;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  background: var(--shell-bg-3, #101820);
+  border: 1px solid var(--stroke);
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+
+.dock-btn.active {
+  color: var(--ink-0);
+}
+
+.dock-btn.active .glyph {
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  border-color: transparent;
+  box-shadow: 0 4px 12px var(--gold-glow);
+  transform: translateY(-1px);
+}
+
+.dock-btn:focus-visible .glyph {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.toast-claim {
+  position: absolute;
+  left: 50%;
+  bottom: 4.5rem;
+  transform: translateX(-50%);
+  z-index: 1080;
+  max-width: calc(100% - 1.5rem);
+  white-space: normal;
+  text-align: center;
+}
+
+.min-h-0 {
+  min-height: 0 !important;
+}
+
+/* Nested drawer edges inside phone frame */
+:host ::ng-deep .drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  place-items: stretch;
+  border-radius: inherit;
+}
+
+:host ::ng-deep .drawer-panel {
+  max-height: none;
+  border-radius: 0;
+  width: 100%;
+  height: auto;
+  overflow: auto;
+}
+
+:host ::ng-deep .drawer-backdrop.edge-top {
+  align-items: start;
+}
+:host ::ng-deep .drawer-backdrop.edge-top .drawer-panel {
+  max-height: 72%;
+  border-radius: 0 0 1rem 1rem;
+  animation: ty-drawer-top 0.28s var(--ease-out, ease) both;
+}
+
+:host ::ng-deep .drawer-backdrop.edge-bottom {
+  align-items: end;
+}
+:host ::ng-deep .drawer-backdrop.edge-bottom .drawer-panel {
+  max-height: 74%;
+  border-radius: 1rem 1rem 0 0;
+  animation: ty-drawer-bottom 0.28s var(--ease-out, ease) both;
+}
+
+:host ::ng-deep .drawer-backdrop.edge-start {
+  justify-content: start;
+  align-items: stretch;
+  padding-top: 3.1rem;
+  padding-bottom: 4.4rem;
+}
+:host ::ng-deep .drawer-backdrop.edge-start .drawer-panel {
+  width: min(88%, 20rem);
+  height: 100%;
+  border-radius: 0 1rem 1rem 0;
+  animation: ty-drawer-start 0.28s var(--ease-out, ease) both;
+}
+
+:host ::ng-deep .drawer-backdrop.edge-end {
+  justify-content: end;
+  align-items: stretch;
+  padding-top: 3.1rem;
+  padding-bottom: 4.4rem;
+}
+:host ::ng-deep .drawer-backdrop.edge-end .drawer-panel {
+  width: min(88%, 20rem);
+  height: 100%;
+  border-radius: 1rem 0 0 1rem;
+  animation: ty-drawer-end 0.28s var(--ease-out, ease) both;
+}
+
+@keyframes ty-drawer-top {
+  from {
+    transform: translateY(-12%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes ty-drawer-bottom {
+  from {
+    transform: translateY(12%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes ty-drawer-start {
+  from {
+    transform: translateX(-12%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes ty-drawer-end {
+  from {
+    transform: translateX(12%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Short phones — give a bit more to mid/bot */
+@media (max-height: 700px) {
+  .stage-band--auth {
+    flex: 2.2 1 0;
+  }
+  .stage-band--mid {
+    flex: 4 1 0;
+  }
+  .stage-band--bot {
+    flex: 3.2 1 0;
+  }
+  .dock-btn .glyph {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .panel-title {
+    font-size: 0.5rem !important;
+  }
+  .dock-btn {
+    font-size: 0.45rem;
+  }
+  .pill-balance {
+    padding: 0.15rem 0.4rem;
+    font-size: 0.6rem;
+  }
+}

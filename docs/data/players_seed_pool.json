@@ -1,0 +1,191 @@
+{
+  "product": "TreeYear Resurgence",
+  "seed_size": 26,
+  "admin_global": "Rutkarf",
+  "style": "R4V3 / cypherpunk / mesh",
+  "players": [
+    {
+      "pseudo": "Rutkarf",
+      "role": "ADMIN_GLOBAL",
+      "is_adversary_default": true,
+      "product_owner_link": "Romain",
+      "seed_index": 0,
+      "treeyear_default": "TreeYear Resurgence"
+    },
+    {
+      "pseudo": "0rb1tN0d3",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 1,
+      "treeyear_default": "TreeYear_0rb1tN0d3"
+    },
+    {
+      "pseudo": "Cyph3rMesh",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 2,
+      "treeyear_default": "TreeYear_Cyph3rMesh"
+    },
+    {
+      "pseudo": "S4WT_Echo",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 3,
+      "treeyear_default": "TreeYear_S4WT_Echo"
+    },
+    {
+      "pseudo": "LoRaBuche",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 4,
+      "treeyear_default": "TreeYear_LoRaBuche"
+    },
+    {
+      "pseudo": "HackRF_Ghost",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 5,
+      "treeyear_default": "TreeYear_HackRF_Ghost"
+    },
+    {
+      "pseudo": "Cardput3rX",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 6,
+      "treeyear_default": "TreeYear_Cardput3rX"
+    },
+    {
+      "pseudo": "BruceN3t",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 7,
+      "treeyear_default": "TreeYear_BruceN3t"
+    },
+    {
+      "pseudo": "PiHoleR4V3",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 8,
+      "treeyear_default": "TreeYear_PiHoleR4V3"
+    },
+    {
+      "pseudo": "GlassMorphe",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 9,
+      "treeyear_default": "TreeYear_GlassMorphe"
+    },
+    {
+      "pseudo": "Balt1cBlue",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 10,
+      "treeyear_default": "TreeYear_Balt1cBlue"
+    },
+    {
+      "pseudo": "GoldFractal",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 11,
+      "treeyear_default": "TreeYear_GoldFractal"
+    },
+    {
+      "pseudo": "MinotOR_Kin",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 12,
+      "treeyear_default": "TreeYear_MinotOR_Kin"
+    },
+    {
+      "pseudo": "SkuadNull",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 13,
+      "treeyear_default": "TreeYear_SkuadNull"
+    },
+    {
+      "pseudo": "HolloR4V3",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 14,
+      "treeyear_default": "TreeYear_HolloR4V3"
+    },
+    {
+      "pseudo": "MoonB0unce",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 15,
+      "treeyear_default": "TreeYear_MoonB0unce"
+    },
+    {
+      "pseudo": "ChronoCaps",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 16,
+      "treeyear_default": "TreeYear_ChronoCaps"
+    },
+    {
+      "pseudo": "M4T3R_Drip",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 17,
+      "treeyear_default": "TreeYear_M4T3R_Drip"
+    },
+    {
+      "pseudo": "TorOnionDev",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 18,
+      "treeyear_default": "TreeYear_TorOnionDev"
+    },
+    {
+      "pseudo": "MeshSurvival",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 19,
+      "treeyear_default": "TreeYear_MeshSurvival"
+    },
+    {
+      "pseudo": "N1ha0_CEO",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 20,
+      "treeyear_default": "TreeYear_N1ha0_CEO"
+    },
+    {
+      "pseudo": "OVNI_Pilot",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 21,
+      "treeyear_default": "TreeYear_OVNI_Pilot"
+    },
+    {
+      "pseudo": "ReishiRoot",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 22,
+      "treeyear_default": "TreeYear_ReishiRoot"
+    },
+    {
+      "pseudo": "CordyC3ps",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 23,
+      "treeyear_default": "TreeYear_CordyC3ps"
+    },
+    {
+      "pseudo": "PimentLED",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 24,
+      "treeyear_default": "TreeYear_PimentLED"
+    },
+    {
+      "pseudo": "LionMan3",
+      "role": "PLAYER",
+      "is_adversary_default": false,
+      "seed_index": 25,
+      "treeyear_default": "TreeYear_LionMan3"
+    }
+  ]
+}

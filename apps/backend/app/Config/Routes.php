@@ -1,0 +1,74 @@
+<?php
+
+use CodeIgniter\Router\RouteCollection;
+
+/** @var RouteCollection $routes */
+$routes->get('/', 'Home::index');
+
+$routes->group('api', ['filter' => 'cors'], static function (RouteCollection $routes) {
+    $routes->options('(:any)', static function () {
+        return service('response')->setStatusCode(204);
+    });
+
+    // Auth (public)
+    $routes->get('auth/csrf', 'Api\AuthController::csrf');
+    $routes->post('auth/register', 'Api\AuthController::register');
+    $routes->post('auth/login', 'Api\AuthController::login');
+    $routes->post('auth/logout', 'Api\AuthController::logout');
+    $routes->get('auth/me', 'Api\AuthController::me', ['filter' => 'auth']);
+
+    // Public
+    $routes->get('public/leaderboard', 'Api\PublicController::leaderboard');
+    $routes->get('public/players/(:segment)', 'Api\PublicController::player/$1');
+    $routes->get('public/mirrors', 'Api\PublicController::mirrors');
+    $routes->get('public/seeds', 'Api\PublicController::seeds');
+
+    // Tasks (auth)
+    $routes->group('', ['filter' => 'auth'], static function (RouteCollection $routes) {
+        $routes->get('tasks', 'Api\TasksController::index');
+        $routes->post('tasks', 'Api\TasksController::create');
+        $routes->get('tasks/(:num)', 'Api\TasksController::show/$1');
+        $routes->put('tasks/(:num)', 'Api\TasksController::update/$1');
+        $routes->patch('tasks/(:num)', 'Api\TasksController::update/$1');
+        $routes->delete('tasks/(:num)', 'Api\TasksController::delete/$1');
+
+        $routes->get('treeyear', 'Api\TreeYearController::config');
+        $routes->get('treeyear/bands', 'Api\TreeYearController::bands');
+        $routes->get('treeyear/themes', 'Api\TreeYearController::themes');
+        $routes->get('treeyear/slots', 'Api\TreeYearController::slots');
+        $routes->get('treeyear/slots/current', 'Api\TreeYearController::currentSlot');
+        $routes->get('treeyear/slots/(:segment)', 'Api\TreeYearController::slot/$1');
+        $routes->patch('treeyear/slots/(:segment)', 'Api\TreeYearController::patchSlot/$1');
+        $routes->post('treeyear/slots/(:segment)/apply', 'Api\TreeYearController::apply/$1');
+        $routes->post('treeyear/slots/(:segment)/start', 'Api\TreeYearController::start/$1');
+        $routes->post('treeyear/slots/(:segment)/complete', 'Api\TreeYearController::complete/$1');
+        $routes->post('treeyear/slots/(:segment)/skip', 'Api\TreeYearController::skip/$1');
+        $routes->post('treeyear/slots/(:segment)/off', 'Api\TreeYearController::off/$1');
+        // Body variants (slot_id) — safer than path for odd ids
+        $routes->post('treeyear/apply', 'Api\TreeYearController::applyBody');
+        $routes->post('treeyear/start', 'Api\TreeYearController::startBody');
+        $routes->post('treeyear/complete', 'Api\TreeYearController::completeBody');
+        $routes->post('treeyear/skip', 'Api\TreeYearController::skipBody');
+
+
+        $routes->post('treeyear/challenge', 'Api\TreeYearController::challenge');
+        $routes->get('treeyear/challenges', 'Api\TreeYearController::challenges');
+        $routes->get('treeyear/arene/(:segment)/(:segment)', 'Api\TreeYearController::arene/$1/$2');
+
+        $routes->post('faucet/claim', 'Api\FaucetController::claim');
+
+        $routes->post('treeyear/skuad', 'Api\OrgController::createSkuad');
+        $routes->get('treeyear/skuad', 'Api\OrgController::mySkuads');
+        $routes->post('treeyear/skuad/(:num)/join', 'Api\OrgController::joinSkuad/$1');
+        $routes->get('treeyear/skuad/(:num)/treasury', 'Api\OrgController::treasury/$1');
+        $routes->post('treeyear/guild/join', 'Api\OrgController::joinGuild');
+        $routes->get('treeyear/leagues', 'Api\OrgController::leagues');
+        $routes->post('treeyear/leagues/(:num)/join', 'Api\OrgController::joinLeague/$1');
+
+        $routes->get('assets/3d', 'Api\OrgController::assets');
+        $routes->get('export/weekly.(:segment)', 'Api\OrgController::exportWeekly/$1');
+        $routes->get('minotor/prefs', 'Api\OrgController::minotorPrefs');
+        $routes->put('minotor/prefs', 'Api\OrgController::minotorPrefs');
+        $routes->post('discord/punch', 'Api\OrgController::discordPunch');
+    });
+});

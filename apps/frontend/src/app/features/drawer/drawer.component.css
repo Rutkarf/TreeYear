@@ -1,0 +1,49 @@
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: hsl(215 40% 4% / .55);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  animation: riseIn var(--dur-2) var(--ease-out) both;
+}
+
+.drawer-backdrop.edge-top,
+.drawer-backdrop.edge-bottom,
+.drawer-backdrop.edge-start,
+.drawer-backdrop.edge-end {
+  place-items: stretch;
+}
+
+.drawer-panel {
+  width: min(520px, 100%);
+  max-height: min(860px, 92vh);
+  overflow: auto;
+  background: var(--shell-bg, #070b10);
+  color: var(--fog-1, #e8eef5);
+  border: 1px solid var(--stroke-strong);
+  border-radius: var(--r-4);
+  box-shadow: var(--shadow-2), var(--shadow-gold);
+}
+
+.drawer-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  border-bottom: 1px solid var(--stroke);
+}
+
+.drawer-b {
+  padding: 1rem;
+}
+
+.drawer-actions {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}

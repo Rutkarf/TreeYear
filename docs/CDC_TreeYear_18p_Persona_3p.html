@@ -1,0 +1,318 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+
+@page {
+  size: A4;
+  margin: 12mm 11mm 14mm 11mm;
+  @bottom-center {
+    content: "TreeYear Resurgence  ·  " counter(page) " / 21";
+    font-size: 8pt; color: #737A85; font-family: DejaVu Sans, sans-serif;
+  }
+  @top-right {
+    content: "Baltique · Gris R4V3 · Or 10%";
+    font-size: 7pt; color: #D9B340; font-family: DejaVu Sans, sans-serif;
+  }
+}
+body {
+  font-family: DejaVu Sans, Arial, sans-serif;
+  font-size: 9pt; color: #101828; line-height: 1.32;
+}
+h1 {
+  color: #1A598C; font-size: 20pt; margin: 0 0 8px;
+  border-bottom: 3px solid #D9B340; padding-bottom: 8px;
+  letter-spacing: 0.04em;
+}
+.cover-meta {
+  background: linear-gradient(135deg, #1A598C18, #D9B34022);
+  border-left: 4px solid #1A598C;
+  padding: 8px 10px; margin: 8px 0 12px; font-size: 8.2pt; color: #737A85;
+}
+h2 {
+  color: #fff; background: #1A598C;
+  font-size: 11pt; margin: 0 0 8px; padding: 7px 10px;
+  page-break-before: always; border-left: 5px solid #D9B340;
+}
+h2.first { page-break-before: avoid; }
+h2.persona {
+  background: linear-gradient(90deg, #1A598C, #2a6a9e);
+  border-left-color: #D9B340;
+}
+h3 {
+  color: #1A598C; font-size: 9.5pt; margin: 8px 0 4px;
+  border-bottom: 1px solid #D9B34055; padding-bottom: 2px;
+}
+table {
+  border-collapse: collapse; width: 100%;
+  margin: 4px 0 8px; font-size: 8pt;
+}
+th {
+  background: #1A598C; color: #fff;
+  border: 1px solid #154a75; padding: 3px 5px; text-align: left;
+}
+td {
+  border: 1px solid #D0D5DD; padding: 3px 5px; vertical-align: top;
+}
+tr:nth-child(even) td { background: #F2F6FA; }
+code { font-family: DejaVu Sans Mono, monospace; font-size: 7.5pt; color: #1A598C; }
+ul, ol { margin: 2px 0 6px 16px; padding: 0; }
+li { margin: 1px 0; }
+p { margin: 3px 0 5px; }
+em { color: #1A598C; font-style: italic; }
+strong { color: #101828; }
+hr { border: none; border-top: 1px solid #D9B34066; margin: 6px 0; }
+.gold-rule { height: 3px; background: linear-gradient(90deg, #1A598C, #D9B340, #737A85); margin: 6px 0 10px; }
+
+</style></head><body>
+<h1>TREEYEAR RESURGENCE</h1>
+<div class="gold-rule"></div>
+<div class="cover-meta"><strong>CDC 21 pages</strong> · v4.2 conformité client complète · 7 déc. 2026<br/><strong>PO</strong> Romain · <strong>Admin</strong> Rutkarf · <strong>Client</strong> Resurgences — 111 rue Consolat, 13001 Marseille<br/><strong>Charte</strong> Baltique <code>#1A598C</code> · Gris <code>#737A85</code> · Or <code>#D9B340</code> (10%) · glass cyberpunk<br/><strong>Stack</strong> Angular · Bootstrap · CI4 LTS (PDO) · sessions · Three.js · PWA · M4T3R / R4V3chain<br/><strong>Client source</strong> <em>cahier-des-charges-gestionnaire-de-tache.pdf</em> (BROU Alexis) — <strong>intégralité exigée</strong><br/><strong>Hors scope</strong> confessionnel</div>
+<hr/>
+<h2 class="first">Page 01 — Garde &amp; direction artistique</h2>
+<h3>Titre produit</h3>
+<p><strong>TREEYEAR RESURGENCE</strong></p>
+<p><em>Your year. Your blocks. Your M4T3R.</em></p>
+<h3>Charte graphique (à appliquer partout)</h3>
+<table>
+<tr><th>Token</th><th>Valeur</th><th>Usage</th></tr>
+<tr><td>Baltique</td><td><code>#1A598C</code></td><td>Titres, CTA, navbar, liens</td></tr>
+<tr><td>Gris R4V3</td><td><code>#737A85</code></td><td>Textes secondaires, bordures, meta</td></tr>
+<tr><td>Or fracturé</td><td><code>#D9B340</code></td><td>Accents 10%, badges claim, highlights</td></tr>
+<tr><td>Fond</td><td>Dégradé froid Baltique→gris</td><td>Pages, cards glass</td></tr>
+<tr><td>Style</td><td>Pixel art + glassmorphisme</td><td>Avatars, panneaux, Apply</td></tr>
+</table>
+<h3>Double contrat</h3>
+<p><strong>A — Client</strong> CRUD tâches (auth, RG, T01–T12) = <strong>obligatoire</strong>.</p>
+<p><strong>B — TreeYear</strong> année 5+1, M4T3R, multi, spatial, minotOR = surcouche.</p>
+<p>Diffusion : Romain · formation Resurgences.</p>
+<hr/>
+<h2 class="">Page 02 — Vision &amp; North Star</h2>
+<p><strong>Sens</strong> : sécurité en urgence via réseau humain → cockpit skills + pédagogie + inclusion + Moon Bounce.</p>
+<p><strong>Promesse</strong> : opérationnel · traçable · solidaire. M4T3R = preuve. CA = blocs <code>done</code>.</p>
+<table>
+<tr><th>Axe</th><th>Critère 31/12/2027</th></tr>
+<tr><td>Produit</td><td>TreeYear live CRUD+spatial+multi+faucet+PWA</td></tr>
+<tr><td>Moon Bounce</td><td>HackRF→SAWT→Cardputer · LoRa la-buche · hash TX boog · <strong>31 jan</strong></td></tr>
+<tr><td>Sociétés</td><td>Studio + Pi janvier · matériel technique</td></tr>
+<tr><td>Argent</td><td>CA 100k→<strong>1M€</strong> · Revolut perso <strong>50k</strong> hors sociétés</td></tr>
+<tr><td>Corps/Posture</td><td>Sportif · Expert monétique · Entrepreneur · 80 kg · végétarien · reset stimulants</td></tr>
+<tr><td>Trajectoire</td><td>Marseille→Suisse 2030 · 42 juillet · RH MASTER ou RQTH</td></tr>
+</table>
+<p>Users Y1 : Romain → tribu/devs → clients event cyberpunk/cypherpunk/solarpunk.</p>
+<hr/>
+<h2 class="">Page 03 — Atome 5+1 &amp; bandes</h2>
+<table>
+<tr><th>Atome</th><th>Valeur</th></tr>
+<tr><td>Focus / Pause</td><td>5 min / 1 min (0 nicotine/caféine)</td></tr>
+<tr><td>Densité</td><td>10/h · 240/j · <strong>87 600</strong>/an</td></tr>
+<tr><td>Reward</td><td>+1 M4T3R/<code>done</code> · SLEEP ON · pause = 0</td></tr>
+</table>
+<table>
+<tr><th>Bande</th><th>Heures</th><th>n</th><th>Rôle</th></tr>
+<tr><td>SLEEP</td><td>23–07</td><td>80</td><td>Ping ~23h</td></tr>
+<tr><td>SPORT</td><td>07–08</td><td>10</td><td>Corps</td></tr>
+<tr><td>SOCIETE</td><td>08–12</td><td>40</td><td>Société Q/factures/Pi×7/Moon/Admin</td></tr>
+<tr><td>RESURGENCES</td><td>12–18</td><td>60</td><td>Produit/formation</td></tr>
+<tr><td>TRANSITION</td><td>18–19</td><td>10</td><td>Discord bye 18:00–18:05</td></tr>
+<tr><td>CULTURE</td><td>19–20</td><td>10</td><td>Lion’s mane · cordyceps · reishi · piment</td></tr>
+<tr><td>PERSO</td><td>20–23</td><td>30</td><td>Libre · thèmes modifiables</td></tr>
+</table>
+<p>Discord hello <strong>12:42–12:47</strong>. États : todo→Apply→done(+son) · skip gris · <code>/OFF</code> cendre.</p>
+<p>Rotation SOCIETE : Lun Plan · Mar Factu · Mer Pi · Jeu Moon · Ven Admin. Data : <code>slots_2027.jsonl</code>.</p>
+<hr/>
+<h2 class="">Page 04 — Économie M4T3R &amp; tokens</h2>
+<table>
+<tr><th>Règle</th><th>Valeur</th></tr>
+<tr><td>Earn</td><td>1/bloc · 240/j · 87 600/an</td></tr>
+<tr><td>Wager</td><td>1–100 oblig. · ≤ balance · ≤ earned jour</td></tr>
+<tr><td>Skuad</td><td>5% auto claim + dépôt manuel</td></tr>
+<tr><td>API</td><td><code>POST /api/faucet/claim</code> idempotent</td></tr>
+<tr><td>Son</td><td><code>m4t3r_redeem_rawtekno.wav</code> RAW TEKNO cypherpunk</td></tr>
+</table>
+<p>Tokens : <strong>M4T3R</strong> · <strong>IA R4V3</strong> (validateur→studio) · <strong>SAWT</strong>. Merch Caps 100€/1000€.</p>
+<hr/>
+<h2 class="">Page 05 — Multi · minotOR · assets</h2>
+<p><strong>26</strong> pseudos · adversaire <strong>Rutkarf</strong> · avatar public/privé pixel glass.</p>
+<p>Classements : all-time · 24h · streak. Ligues ∞ · Skuad libre défi/<strong>union</strong> · wager collectif · HolloR4V3nation ouverte · ranking public ou URL privée.</p>
+<p><strong>minotOR</strong> : minotaure soft Baltique/or · coach safe · Apply · PWA scènes · weekly <strong>dim. 20h</strong> · no shame.</p>
+<p><strong>GLTF/STL ×10</strong> : marche_escalier · pierre · étoile · porte · capsule · colonne · arbre · nid_culture · bouclier · cendre.</p>
+<p>Vues : TreeYear · Arène · Leaderboard 3D · Guild Hall.</p>
+<hr/>
+<h2 class="">Page 06 — Stack · auth · mesh</h2>
+<p>Angular + <strong>Bootstrap only</strong> + Three.js + fallback 2D · CI4 API JSON · PWA widget 3D.</p>
+<p>Auth : mdp · OAuth2 · Discord. Exports CSV/JSON/DOCX/PPTX. API publique. Sans domaine → <code>name_mirrors</code>.</p>
+<p>Host : PaaS Docker + ngrok + Pi · Tor post-PaaS · HackRF · Cardputer · Bruce.</p>
+<p>Viewport obligatoire 375/768/1280 (leçon R4V3 ENG).</p>
+<hr/>
+<h2 class="">Page 07 — Sociétés · Moon Bounce · PO</h2>
+<p><strong>Studio</strong> idée→deploy · <strong>Pi</strong> détention ×7 INPI · matériel technique · gaps legal/accounting.</p>
+<p><strong>Moon Bounce</strong> 20% : SAWT HackRF→Cardputer · hash TX boog · LoRa · LEGAL gate · <strong>31 jan</strong>.</p>
+<p><strong>PO</strong> : Romain 31 · assistant web formateur · Angular/Spring 5 · CI4 3 · OVNI/Niha0 fierté · ENG leçon responsive · FR/EN · 42 · Suisse 2030.</p>
+<hr/>
+<h2 class="">Page 08 — Lifestyle · Q1 · risques · KPI</h2>
+<p>Reset stimulants · végétarien · sport 7–8 · culture 19h · 80 kg · psy/coach · solo · enfants~40 · budget AAH+APL+Resurgences · loyer~700 · podcasts · nocturne · perso 20–07.</p>
+<p><strong>Q1</strong> : T01–T12 → scaffold → claim → vs Rutkarf → sociétés jan → Moon Bounce.</p>
+<p><strong>Risques</strong> : Bootstrap · LEGAL TX · prestataires · bandes sacrées SPORT/Discord · PaaS avant Tor · jalons 100k.</p>
+<p><strong>KPI</strong> : M4T3R · blocs/bande · Discord · SPORT/CULTURE 10/10 · Moon% · factures · Pi×7 · weekly.</p>
+<hr/>
+<h2 class="">Page 09 — Client §1–3 · Présentation, objectifs, utilisateurs</h2>
+<p><strong>Organisme</strong> Resurgences — 111 rue Consolat, 13001 Marseille.</p>
+<p><strong>§1 Présentation (verbatim métier)</strong> : application web de gestion de <strong>tâches personnelles</strong>. Chaque utilisateur crée un compte, se connecte, gère <strong>ses propres</strong> tâches : créer, consulter, modifier, supprimer, classer par <strong>statut</strong> et <strong>priorité</strong>.</p>
+<p><strong>§2 Objectifs (tous obligatoires)</strong></p>
+<ol>
+<li>Pratiquer le <strong>CRUD</strong> (Create, Read, Update, Delete).</li>
+<li>Formulaires <strong>HTML</strong> + <strong>validation serveur</strong>.</li>
+<li>BDD relationnelle <strong>PHP + PDO</strong> (via CI4 / Query Builder PDO).</li>
+<li>Inscription + connexion.</li>
+<li><strong>Sessions PHP</strong> (session serveur CI4 obligatoire pour le socle ; front Angular via cookie session ou équivalent sécurisé).</li>
+<li>Règles métier simples.</li>
+<li>Sécurité : mdp hashés, requêtes préparées, contrôle des droits.</li>
+<li>Interface <strong>responsive</strong> et lisible (Bootstrap · charte TreeYear).</li>
+</ol>
+<p><strong>§3 Utilisateurs</strong> — un seul type obligatoire : <strong>utilisateur connecté</strong>.</p>
+<ul>
+<li>Visiteur : inscription + connexion seulement.</li>
+<li>Connecté : tableau de bord.</li>
+<li>Isolation : consulter / modifier / supprimer <strong>uniquement</strong> ses tâches.</li>
+</ul>
+<hr/>
+<h2 class="">Page 10 — Client §4.1–4.2 · Inscription &amp; connexion</h2>
+<p><strong>§4.1 Inscription</strong></p>
+<ul>
+<li>Champs min : <strong>nom ou pseudo</strong>, <strong>e-mail</strong>, <strong>mot de passe</strong>.</li>
+<li>Confirmation du mot de passe <strong>si le champ est prévu</strong> (recommandé).</li>
+<li>E-mail non déjà utilisé (UNIQUE).</li>
+<li>Hash avant INSERT : <code>password_hash()</code>.</li>
+<li>Message d’erreur clair (e-mail pris, champs vides, mdp ≠ confirm).</li>
+<li>Validations résilientes ajoutées : format e-mail valide · mdp min. 8 caractères · trim/sanitize entrées.</li>
+</ul>
+<p><strong>§4.2 Connexion / déconnexion</strong></p>
+<ul>
+<li>Login <strong>e-mail + mot de passe</strong>.</li>
+<li><code>password_verify()</code>.</li>
+<li>Créer <strong>session utilisateur</strong> après succès.</li>
+<li>Déconnexion (destroy session).</li>
+<li>Interdire pages privées si non connecté → redirect connexion.</li>
+</ul>
+<hr/>
+<h2 class="">Page 11 — Client §4.3–4.6 · Modèle tâche &amp; CRUD</h2>
+<table>
+<tr><th>Champ</th><th>Type conseillé</th><th>Obl.</th><th>TreeYear</th></tr>
+<tr><td>Titre</td><td>VARCHAR</td><td>Oui</td><td>objective</td></tr>
+<tr><td>Description</td><td>TEXT</td><td>Non</td><td>notes</td></tr>
+<tr><td>Statut</td><td>VARCHAR/ENUM</td><td>Oui</td><td>À faire / En cours / Terminé</td></tr>
+<tr><td>Priorité</td><td>VARCHAR/ENUM</td><td>Oui</td><td>Basse / Moyenne / Haute</td></tr>
+<tr><td>Date limite</td><td>DATE</td><td>Non</td><td>deadline</td></tr>
+<tr><td>Utilisateur propriétaire</td><td>FK</td><td>Oui</td><td>user_id</td></tr>
+</table>
+<p><strong>§4.4 Consultation</strong> : dashboard des tâches de l’user · afficher titre, statut, priorité, date limite · <strong>identifier visuellement</strong> les terminées · <strong>message</strong> si aucune tâche.</p>
+<p><strong>§4.5 Modification</strong> : titre, description, statut, priorité, date limite · form <strong>prérempli</strong> · vérifier appartenance <strong>avant</strong> update.</p>
+<p><strong>§4.6 Suppression</strong> : possible · <strong>confirmation</strong> · vérifier appartenance · <strong>suppression définitive</strong> en version minimale.</p>
+<p><strong>Schéma SQL résilient (socle)</strong></p>
+<p><code>users(id, pseudo, email UNIQUE, password_hash, created_at)</code></p>
+<p><code>tasks(id, user_id FK, title, description NULL, status, priority, due_date NULL, created_at, updated_at)</code> · index <code>(user_id, status)</code>.</p>
+<hr/>
+<h2 class="">Page 12 — Client §4.7–4.9 · Statuts, priorités, date limite</h2>
+<p><strong>§4.7 Statuts imposés</strong> : <strong>À faire</strong> · <strong>En cours</strong> · <strong>Terminé</strong> (↔ todo / doing / done).</p>
+<p><strong>§4.8 Priorités imposées</strong> : <strong>Basse</strong> · <strong>Moyenne</strong> · <strong>Haute</strong>.</p>
+<p><strong>§4.9 Date limite</strong> : optionnelle · affichée en liste · si dépassée <strong>et</strong> non terminée → <strong>signalement visuel</strong> · facultative version minimale.</p>
+<p>Extensions TreeYear (hors min. client, documentées) : <code>skipped</code> grisé · <code>/OFF</code> cendre · claim M4T3R sur Terminé.</p>
+<hr/>
+<h2 class="">Page 13 — Client §5 · Règles RG01–RG13 (texte intégral)</h2>
+<ul>
+<li><strong>RG01</strong> — Une adresse e-mail ne peut appartenir qu’à un seul compte.</li>
+<li><strong>RG02</strong> — Un utilisateur doit être connecté pour gérer ses tâches.</li>
+<li><strong>RG03</strong> — Une tâche appartient à un seul utilisateur.</li>
+<li><strong>RG04</strong> — Un utilisateur peut posséder plusieurs tâches.</li>
+<li><strong>RG05</strong> — Un utilisateur ne peut modifier que ses propres tâches.</li>
+<li><strong>RG06</strong> — Un utilisateur ne peut supprimer que ses propres tâches.</li>
+<li><strong>RG07</strong> — Une tâche possède obligatoirement un titre.</li>
+<li><strong>RG08</strong> — Une tâche possède obligatoirement un statut.</li>
+<li><strong>RG09</strong> — Une tâche possède obligatoirement une priorité.</li>
+<li><strong>RG10</strong> — Statuts = À faire, En cours, Terminé.</li>
+<li><strong>RG11</strong> — Priorités = Basse, Moyenne, Haute.</li>
+<li><strong>RG12</strong> — La date limite est facultative.</li>
+<li><strong>RG13</strong> — Une tâche terminée reste visible tant qu’elle n’est pas supprimée.</li>
+</ul>
+<hr/>
+<h2 class="">Page 14 — Client §6–7–9 · Pages, parcours, interface</h2>
+<p><strong>§6 Pages</strong> | Inscription (créer compte) · Connexion (auth) · Tableau de bord (liste + <strong>filtres</strong>) · Ajouter · Modifier · Détail (<strong>facultatif</strong> min.).</p>
+<p><strong>§7 Parcours</strong> 1 arrive → 2 crée compte → 3 se connecte → 4 dashboard → 5 crée 1ère tâche → 6 apparaît liste → 7 modifie statut/priorité → 8 <strong>filtres JavaScript</strong> → 9 modifie/supprime → 10 se déconnecte.</p>
+<p><strong>§9 Interface</strong> (simple, cohérente, <strong>adaptée débutants</strong>) : navbar + nom app · bouton <strong>« Ajouter une tâche »</strong> visible · liste ou <strong>cartes</strong> · <strong>badges</strong> statut/priorité · boutons Modifier/Supprimer · zone <strong>filtres</strong> identifiable · <strong>responsive</strong> téléphone + ordinateur · charte Baltique/gris/or.</p>
+<hr/>
+<h2 class="">Page 15 — Client §8 · Sécurité minimale (intégrale + résilient)</h2>
+<ul>
+<li>Ne jamais stocker un mot de passe en clair.</li>
+<li><code>password_hash()</code> à l’enregistrement · <code>password_verify()</code> à la connexion.</li>
+<li>Requêtes préparées <strong>PDO</strong> (CI4).</li>
+<li>Échapper l’affichage : <code>htmlspecialchars()</code> / équivalent front.</li>
+<li>Contrôler la <strong>session</strong> avant toute page privée.</li>
+<li>Contrôler le <strong>propriétaire</strong> côté serveur (pas seulement UI).</li>
+<li>Ne jamais faire confiance aux IDs URL/formulaire.</li>
+</ul>
+<p><strong>Ajouts résilients</strong> : protection CSRF sur forms/API mutatives · rate-limit login · <code>.env</code> hors Git · HTTPS dès exposé · validation serveur obligatoire même si Angular valide.</p>
+<hr/>
+<h2 class="">Page 16 — Client §10 · Recette T01–T12 + matrice</h2>
+<table>
+<tr><th>ID</th><th>Action</th><th>Résultat</th><th>RG liés</th></tr>
+<tr><td>T01</td><td>Compte données valides</td><td>Compte créé</td><td>—</td></tr>
+<tr><td>T02</td><td>Deux comptes même e-mail</td><td>Second refusé</td><td>RG01</td></tr>
+<tr><td>T03</td><td>Bons identifiants</td><td>Dashboard</td><td>RG02</td></tr>
+<tr><td>T04</td><td>Mauvais mdp</td><td>Message d’erreur</td><td>—</td></tr>
+<tr><td>T05</td><td>Créer tâche</td><td>En liste</td><td>RG04,07–09</td></tr>
+<tr><td>T06</td><td>Modifier tâche</td><td>Données enregistrées</td><td>RG05,07–09</td></tr>
+<tr><td>T07</td><td>Supprimer</td><td>Disparu BDD + liste</td><td>RG06</td></tr>
+<tr><td>T08</td><td>Filtrer terminées</td><td>Seules terminées</td><td>RG10,13</td></tr>
+<tr><td>T09</td><td>Filtrer priorité haute</td><td>Seules hautes</td><td>RG11</td></tr>
+<tr><td>T10</td><td>Modifier tâche d’autrui</td><td><strong>Refusé</strong></td><td>RG03,05</td></tr>
+<tr><td>T11</td><td>Dashboard sans connexion</td><td>Redirect connexion</td><td>RG02</td></tr>
+<tr><td>T12</td><td>Deadline dépassée non terminée</td><td>Identifiable visuellement</td><td>RG12</td></tr>
+</table>
+<hr/>
+<h2 class="">Page 17 — Client §11–13 · Bonus, livrables, résultat + démo</h2>
+<p><strong>§11 Bonus (non obligatoires pour valider le socle)</strong> : recherche mot-clé · tri date limite/priorité · compteur par statut · barre progression % terminées · mode sombre · catégories/étiquettes · <strong>archivage</strong> au lieu de suppression définitive · glisser-déposer statut · AJAX/Fetch sans reload · <strong>API REST</strong>.</p>
+<p><strong>§12 Livrables</strong> : code source complet · fichier <strong>SQL</strong> recréation BDD · <strong>README</strong> installation · identifiants <strong>compte démo</strong> si besoin · dépôt <strong>Git</strong> propre · doc utilisateur courte éventuelle · (+ CDC/assets TreeYear).</p>
+<p><strong>Compte démo résilient (placeholder)</strong> : <code>demo@resurgences.local</code> / <code>DemoResurgences2027!</code> (à provisionner au seed).</p>
+<p><strong>§13 Résultat attendu</strong> : à la fin, l’apprenant dispose d’une app <strong>CRUD fonctionnelle</strong> où <strong>plusieurs utilisateurs</strong> créent un compte et gèrent leurs tâches <strong>indépendamment</strong> ; démontrer le lien <strong>interface web + JavaScript + traitement PHP + base de données</strong> avec règles métier et sécurité élémentaires.</p>
+<hr/>
+<h2 class="">Page 18 — Conformité · mapping · checklist · next</h2>
+<table>
+<tr><th>Exigence client</th><th>Couverture</th></tr>
+<tr><td>CRUD tâches</td><td>API CI4 + UI Angular/Bootstrap</td></tr>
+<tr><td>Auth session PHP</td><td>Session CI4 (+ OAuth2/Discord en plus)</td></tr>
+<tr><td>PDO préparé</td><td>Models/Query Builder CI4</td></tr>
+<tr><td>Filtres JS</td><td>Dashboard filtres statut/priorité</td></tr>
+<tr><td>T01–T12</td><td>Recette obligatoire avant surcouche TreeYear</td></tr>
+<tr><td>Bonus API REST</td><td>Déjà cible TreeYear</td></tr>
+</table>
+<p><strong>Checklist go/no-go socle</strong> : [ ] T01–T12 verts · [ ] RG01–13 · [ ] SQL+README · [ ] responsive · [ ] owner serveur.</p>
+<p><strong>Puis</strong> TreeYear : 87600 blocs · M4T3R · multi · minotOR · spatial.</p>
+<p><strong>Next</strong> : scaffold Angular+CI4 → socle client → couches TreeYear.</p>
+<hr/>
+<h2 class="persona">Page 19 — Persona 01 · Fiche</h2>
+<table>
+<tr><th></th><th></th></tr>
+<tr><td>Romain 31 Marseille→CH 2030</td><td>Pseudo <strong>Rutkarf</strong> Admin</td></tr>
+<tr><td>Classe</td><td>Diplomate-Nounours · Builder · Formateur-debug</td></tr>
+<tr><td>Alignement</td><td>Solidaire · Safe · Respectueux</td></tr>
+<tr><td>Buffs</td><td>Sportif · Expert monétique · Entrepreneur</td></tr>
+<tr><td>Lore</td><td>Italo-fr-kabyle · Paris · niçois · XP humain</td></tr>
+<tr><td>Faction</td><td>Tribu survivaliste + HolloR4V3nation</td></tr>
+<tr><td>Familier</td><td>minotOR Baltique/or</td></tr>
+<tr><td>Intro</td><td>« Jeune talentueux à force de travail, diplomate, un nounours très sociable. »</td></tr>
+<tr><td>Quêtes</td><td>Moon Bounce · TreeYear · 1M€ · 42 · reset · 80 kg</td></tr>
+<tr><td>Refus</td><td>Perdre le socle solidaire/safe/respectueux</td></tr>
+</table>
+<p><em>Pas un CV — un perso qui choisit ses quêtes.</em></p>
+<hr/>
+<h2 class="persona">Page 20 — Persona 02 · Inventaire &amp; boss</h2>
+<p><strong>Loot</strong> rank5 Angular/Spring/web/SQL/Git/Linux · CI4 rank3 · Bootstrap bouclier · softs · FR/EN · forme la tribu.</p>
+<p><strong>Boss</strong> OVNI/Niha0 (fierté) · R4V3 ENG (leçon) · Moon Bounce 20% .</p>
+<p><strong>Éco</strong> AAH+APL~1300 + Resurgences~1000 · loyer~700 · cibles 50k + CA.</p>
+<p><strong>Debuffs</strong> stimulants · psy/coach · solo · enfants~40 · nocturne · podcasts.</p>
+<p><strong>Jour</strong> Sport→SOCIETE→TreeYear→Culture→Perso→Sleep · sacrés SPORT·Discord·SOCIETE.</p>
+<hr/>
+<h2 class="persona">Page 21 — Persona 03 · Dialogue &amp; signature</h2>
+<p>minotOR : « Un bloc. Cinq minutes. Je suis avec toi. » → Apply → claim → redeem → « +1 M4T3R ». Skip sans honte.</p>
+<p><strong>Valeurs</strong> inclusion MASTER/RQTH · pédagogie · fair play · KPI honest.</p>
+<p><strong>Next</strong> 87600 · T01–T12 · Moon Bounce · scaffold · ouvrir le terrain.</p>
+<p><strong>Signature</strong> Romain/Rutkarf — <em>builder soft-power · cypherpunk bienveillant · year-first · nounours qui ship.</em></p>
+</body></html>

@@ -1,0 +1,1000 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+
+@page {
+  size: A4;
+  margin: 12mm 11mm 14mm 11mm;
+  @bottom-center {
+    content: "Dictionnaire Merise · TreeYear Resurgence  ·  " counter(page);
+    font-size: 8pt; color: #737A85; font-family: DejaVu Sans, sans-serif;
+  }
+  @top-right {
+    content: "Baltique · Gris R4V3 · Or 10%";
+    font-size: 7pt; color: #D9B340; font-family: DejaVu Sans, sans-serif;
+  }
+}
+body {
+  font-family: DejaVu Sans, Arial, sans-serif;
+  font-size: 8.5pt; color: #101828; line-height: 1.3;
+}
+h1 {
+  color: #1A598C; font-size: 18pt; margin: 0 0 8px;
+  border-bottom: 3px solid #D9B340; padding-bottom: 8px;
+  page-break-before: always;
+}
+h1.first { page-break-before: avoid; }
+h2 {
+  color: #fff; background: #1A598C;
+  font-size: 10.5pt; margin: 10px 0 6px; padding: 6px 10px;
+  border-left: 5px solid #D9B340;
+}
+h3 {
+  color: #1A598C; font-size: 9.5pt; margin: 8px 0 4px;
+  border-bottom: 1px solid #D9B34055; padding-bottom: 2px;
+}
+table {
+  border-collapse: collapse; width: 100%;
+  margin: 4px 0 8px; font-size: 7pt;
+}
+th {
+  background: #1A598C; color: #fff;
+  border: 1px solid #154a75; padding: 2px 4px; text-align: left;
+}
+td {
+  border: 1px solid #D0D5DD; padding: 2px 4px; vertical-align: top;
+}
+tr:nth-child(even) td { background: #F2F6FA; }
+code { font-family: DejaVu Sans Mono, monospace; font-size: 7pt; color: #1A598C; }
+ul, ol { margin: 2px 0 6px 16px; padding: 0; }
+li { margin: 1px 0; }
+p { margin: 3px 0 5px; }
+em { color: #1A598C; font-style: italic; }
+strong { color: #101828; }
+hr { border: none; border-top: 1px solid #D9B34066; margin: 6px 0; }
+.gold-rule { height: 3px; background: linear-gradient(90deg, #1A598C, #D9B340, #737A85); margin: 6px 0 10px; }
+.cover-meta {
+  background: linear-gradient(135deg, #1A598C18, #D9B34022);
+  border-left: 4px solid #1A598C;
+  padding: 8px 10px; margin: 8px 0 12px; font-size: 8pt; color: #737A85;
+}
+.diagram-note {
+  background: #F7F4EA; border: 1px solid #D9B34066;
+  padding: 6px 8px; margin: 4px 0 8px; font-size: 7.5pt; color: #737A85;
+}
+
+</style></head><body>
+<h1 class="first">Dictionnaire de données Merise — TreeYear Resurgence</h1>
+<div class="gold-rule"></div>
+<p><strong>Version</strong> : 2.0 — 7 décembre 2026 (densification résiliente)</p>
+<p><strong>Méthode</strong> : Merise (DD + MCD + MLD) · UML classes dérivée du MCD</p>
+<p><strong>Sources croisées (toutes citées)</strong> :</p>
+<ul>
+<li>CDC TreeYear v4.2 <code>docs/CDC_TreeYear_18p_Persona_3p.md</code> (21 p.)</li>
+<li>Client PDF extract <code>docs/_client_cdc_extract.txt</code> (BROU Alexis / Resurgences 111 rue Consolat)</li>
+<li><code>docs/EXIGENCES_ENTREPRISE_BLOCS_5MN.md</code></li>
+<li><code>docs/SPEC_TREEYEAR_MULTIJOUEUR.md</code> · <code>docs/SPEC_MONITOR_SKUAD_WAGER.md</code></li>
+<li><code>docs/data/faucet_m4t3r_contract.json</code> · <code>slots_2027_<em></code> · <code>players_seed_pool.</em></code></li>
+<li><code>docs/assets/ASSETS_3D_MANIFEST.json</code> · audio redeem · <code>HEBERGEMENT_CI4_TREEYEAR.md</code></li>
+</ul>
+<p><strong>Charte</strong> : Baltique <code>#1A598C</code> · Gris <code>#737A85</code> · Or <code>#D9B340</code></p>
+<hr/>
+<h2>Packages</h2>
+<table>
+<tr><th>Package</th><th>Contenu</th><th>Statut</th></tr>
+<tr><td><strong>A — Socle client</strong></td><td>USER, TASK (+ bonus TAG/ARCHIVE), SESSION technique</td><td>Obligatoire T01–T12</td></tr>
+<tr><td><strong>B — TreeYear</strong></td><td>TREEYEAR, BAND, THEME, SLOT_BLOCK, FAUCET_CLAIM, CHALLENGE, SKUAD<em>, LEAGUE</em>, GUILD, NAME_MIRROR, DISCORD_PUNCH, ASSET_3D, AUDIO_REDEEM, WEEKLY_EXPORT, LEADERBOARD_CACHE, SKUAD_TREASURY_LEDGER, PLAYER_SEED, LOGIN_ATTEMPT, MINOTOR_PREF</td><td>Surcouche</td></tr>
+<tr><td><strong>R — Résilience</strong></td><td>CSRF session, rate-limit login, <code>.env</code>, HTTPS, validation serveur, soft-archive optionnel</td><td>CDC p.15 + ajouts</td></tr>
+</table>
+<h2>Fichiers</h2>
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td>[01_DICTIONNAIRE_DONNEES.md](01_DICTIONNAIRE_DONNEES.md)</td><td>Attributs typés exhaustifs</td></tr>
+<tr><td>[02_MCD.md](02_MCD.md)</td><td>MCD + Mermaid EA + UML</td></tr>
+<tr><td>[03_MLD.md](03_MLD.md)</td><td>Tables CI4/MySQL PK/FK/index/CHECK</td></tr>
+<tr><td>[04_MATRICE_RG_T.md](04_MATRICE_RG_T.md)</td><td>RG01–13 &amp; T01–T12 <strong>verbatim</strong> → attributs</td></tr>
+</table>
+<hr/>
+<h2>Correctifs v2 (omissions v1 citées ici)</h2>
+<table>
+<tr><th>Omis en v1</th><th>Correction v2</th></tr>
+<tr><td><strong>RG01–13 mal mappés</strong> (ex. RG01=auth au lieu d’email unique)</td><td>Matrice alignée CDC/client PDF</td></tr>
+<tr><td><strong>T01–T12 mal mappés</strong> (T01≠compte, T08≠filtre terminées…)</td><td>Matrice CDC page 16</td></tr>
+<tr><td>Bandes <code>MORNING/WORK/EVENING/NIGHT</code> inventées</td><td>Bandes réelles : <code>SLEEP</code> <code>SPORT</code> <code>SOCIETE</code> <code>RESURGENCES</code> <code>TRANSITION</code> <code>CULTURE</code> <code>PERSO</code></td></tr>
+<tr><td>Atome 5+1 (<code>work_minutes</code>/<code>pause_minutes</code>)</td><td>Colonnes SLOT_BLOCK</td></tr>
+<tr><td><code>weekend</code>, <code>token</code>, <code>faucet</code>, <code>proof_url</code></td><td>Dictionnaire + MLD</td></tr>
+<tr><td>Auth OAuth2 / Discord</td><td>USER.auth_provider + COD_OAUTH_*</td></tr>
+<tr><td>Avatar public\</td><td>privé + pixel glass</td><td>USER.avatar_visibility / avatar_style</td></tr>
+<tr><td>Sleep 23–07 + ping</td><td>TREEYEAR.sleep_* + BOL_PING</td></tr>
+<tr><td>Skuad taille <strong>libre</strong> (pas max 8)</td><td>NBR_MAX_MEMBERS nullable / 0 = ∞</td></tr>
+<tr><td>Skuad 5 % claim + caisse</td><td>SKUAD_TREASURY_LEDGER</td></tr>
+<tr><td>Skuad défi / union</td><td>associations + table junction</td></tr>
+<tr><td>Wager ≤ earned jour · ≤ 240</td><td>CHALLENGE + compteurs USER/jour</td></tr>
+<tr><td>Formats export DOCX/PPTX</td><td>WEEKLY_EXPORT (pas seulement CSV/JSON/PDF)</td></tr>
+<tr><td>Discord punch 12:42 / 18:00</td><td>thèmes + DISCORD_PUNCH</td></tr>
+<tr><td>Rotation SOCIETE Lun–Ven</td><td>THEME + seed</td></tr>
+<tr><td>10 GLTF/STL + audio redeem</td><td>ASSET_3D seed + AUDIO_REDEEM</td></tr>
+<tr><td>26 joueurs seed · adversaire Rutkarf</td><td>PLAYER_SEED</td></tr>
+<tr><td>Leaderboards 3 scopes</td><td>LEADERBOARD_CACHE (dérivé)</td></tr>
+<tr><td>minotOR prefs / weekly dim 20h</td><td>MINOTOR_PREF</td></tr>
+<tr><td>Bonus client (tags, archive, recherche)</td><td>TAG / TASK_TAG / BOL_ARCHIVED</td></tr>
+<tr><td>Sécurité résiliente</td><td>LOGIN_ATTEMPT · notes CSRF/session</td></tr>
+<tr><td>Compte démo</td><td>seed <code>demo@resurgences.local</code></td></tr>
+<tr><td>Name mirror hébergement sans domaine</td><td>champs host/path/tunnel</td></tr>
+<tr><td>API publique paths</td><td>doc MCD annexes (non-entité)</td></tr>
+</table>
+<hr/>
+<h2>Types Merise</h2>
+<table>
+<tr><th>Code</th><th>Signification</th><th>Exemple</th></tr>
+<tr><td><strong>A</strong></td><td>Alphanumérique</td><td>A50, A180, A255</td></tr>
+<tr><td><strong>N</strong></td><td>Numérique</td><td>N10, N3</td></tr>
+<tr><td><strong>D</strong></td><td>Date</td><td>D</td></tr>
+<tr><td><strong>DT</strong></td><td>DateTime / timestamptz</td><td>DT</td></tr>
+<tr><td><strong>B</strong></td><td>Booléen</td><td>B</td></tr>
+<tr><td><strong>T</strong></td><td>Texte long</td><td>T</td></tr>
+<tr><td><strong>J</strong></td><td>JSON</td><td>J (visibilité, themes[])</td></tr>
+</table>
+<h2>Préfixes code</h2>
+<p><code>COD_</code> id/code · <code>LIB_</code> libellé · <code>DAT_</code>/<code>DT_</code> date · <code>BOL_</code> bool · <code>NBR_</code> nombre · <code>TXT_</code> texte · <code>EML_</code> email · <code>FK_</code> FK doc · <code>URL_</code> URL · <code>JSN_</code> JSON</p>
+<h2>Cardinalités</h2>
+<p><code>(0,1)</code> <code>(1,1)</code> <code>(0,n)</code> <code>(1,n)</code> — notation Merise classique.</p>
+<h2>Décision d’unification</h2>
+<ul>
+<li><strong>TASK</strong> = vue métier CRUD client (T01–T12, RG01–13).</li>
+<li><strong>SLOT_BLOCK</strong> = instance calendaire TreeYear (5+1, 87 600).</li>
+<li><code>FK_TASK</code> nullable sur SLOT_BLOCK pour lier sans casser le socle.</li>
+</ul>
+<h2>Export</h2>
+<div class="diagram-note">Bloc code (<code>bash</code>) omis à l’export print.</div>
+<hr/>
+<h1 class="">Dictionnaire de données — Attributs Merise (v2 exhaustif)</h1>
+<div class="gold-rule"></div>
+<p><strong>Projet</strong> : TreeYear Resurgence + socle client Resurgences</p>
+<p><strong>Réf.</strong> : CDC v4.2 · client PDF §1–13 · RG01–13 · T01–T12 · faucet · multi · minotOR</p>
+<p><strong>Légende</strong> : Code · Libellé · Type · Long. · Obl. (O/N) · Domaine · Entité · Contrainte · Source</p>
+<hr/>
+<h2>Package A — Socle client (obligatoire)</h2>
+<h3>USER (utilisateur / joueur)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine / valeurs</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_USER</td><td>Identifiant utilisateur</td><td>N</td><td>10</td><td>O</td><td>Auto-incrément</td><td>USER</td><td>PK</td><td>Client §4.1 / SQL</td></tr>
+<tr><td>LIB_PSEUDO</td><td>Pseudo affiché</td><td>A</td><td>50</td><td>O</td><td>Alphanum. + <code>_-.</code> · <strong>pseudos only</strong> multi</td><td>USER</td><td></td><td>Client §4.1 · Multi §1</td></tr>
+<tr><td>EML_EMAIL</td><td>Adresse e-mail</td><td>A</td><td>180</td><td>O</td><td>Format e-mail</td><td>USER</td><td><strong>UNIQUE</strong> RG01</td><td>Client §4.1 RG01</td></tr>
+<tr><td>COD_PASSWORD_HASH</td><td>Mot de passe haché</td><td>A</td><td>255</td><td>N*</td><td>bcrypt <code>password_hash</code></td><td>USER</td><td>*NULL si OAuth/Discord pur</td><td>Client §4.1 §8</td></tr>
+<tr><td>COD_AUTH_PROVIDER</td><td>Fournisseur auth</td><td>A</td><td>20</td><td>O</td><td><code>PASSWORD</code> \</td><td><code>OAUTH2</code> \</td><td><code>DISCORD</code></td><td>USER</td><td>DEFAULT PASSWORD</td><td>Multi §6 · CDC p.06</td></tr>
+<tr><td>COD_OAUTH_SUB</td><td>Subject OAuth2/Discord</td><td>A</td><td>128</td><td>N</td><td>ID provider</td><td>USER</td><td>UNIQUE si non null</td><td>Multi §6</td></tr>
+<tr><td>DAT_CREATED</td><td>Création compte</td><td>DT</td><td>—</td><td>O</td><td>ISO</td><td>USER</td><td>DEFAULT NOW</td><td>Client SQL</td></tr>
+<tr><td>DAT_UPDATED</td><td>MAJ profil</td><td>DT</td><td>—</td><td>N</td><td>ISO</td><td>USER</td><td></td><td>Dérivé</td></tr>
+<tr><td>COD_AVATAR_MODE</td><td>Mode rendu avatar</td><td>A</td><td>10</td><td>N</td><td><code>2D</code> \</td><td><code>3D</code></td><td>USER</td><td>DEFAULT <code>2D</code></td><td>Multi §1</td></tr>
+<tr><td>COD_AVATAR_VISIBILITY</td><td>Visibilité avatar</td><td>A</td><td>10</td><td>O</td><td><code>public</code> \</td><td><code>private</code></td><td>USER</td><td>DEFAULT <code>public</code></td><td>Multi §1</td></tr>
+<tr><td>COD_AVATAR_STYLE</td><td>Style avatar</td><td>A</td><td>40</td><td>O</td><td><code>pixel_glass_cyberpunk</code></td><td>USER</td><td>DEFAULT</td><td>Multi §1</td></tr>
+<tr><td>COD_ROLE</td><td>Rôle applicatif</td><td>A</td><td>20</td><td>O</td><td><code>PLAYER</code> \</td><td><code>ADMIN_GLOBAL</code></td><td>USER</td><td>DEFAULT PLAYER · seed Rutkarf=ADMIN</td><td>Multi · Monitor</td></tr>
+<tr><td>NBR_M4T3R_BALANCE</td><td>Solde M4T3R</td><td>N</td><td>12</td><td>O</td><td>≥ 0</td><td>USER</td><td>DEFAULT 0</td><td>Faucet · Multi</td></tr>
+<tr><td>NBR_M4T3R_EARNED_TODAY</td><td>Earn jour (wager cap)</td><td>N</td><td>4</td><td>O</td><td>0–240</td><td>USER</td><td>reset quotidien</td><td>Monitor §2</td></tr>
+<tr><td>DAT_EARNED_DAY</td><td>Jour du compteur earn</td><td>D</td><td>—</td><td>N</td><td></td><td>USER</td><td></td><td>Monitor §2</td></tr>
+<tr><td>COD_WALLET</td><td>Wallet mock / réel</td><td>A</td><td>128</td><td>N</td><td>Hex / mock</td><td>USER</td><td></td><td>Faucet body</td></tr>
+<tr><td>BOL_LEADERBOARD_PUBLIC</td><td>Classement public</td><td>B</td><td>1</td><td>O</td><td>0\</td><td>1</td><td>USER</td><td>DEFAULT 1</td><td>Multi §4</td></tr>
+<tr><td>URL_LEADERBOARD_PRIVATE</td><td>URL privée ranking</td><td>A</td><td>255</td><td>N</td><td>Token path</td><td>USER</td><td></td><td>Multi §4</td></tr>
+<tr><td>BOL_DEMO</td><td>Compte démo</td><td>B</td><td>1</td><td>O</td><td>0\</td><td>1</td><td>USER</td><td>seed demo@…</td><td>CDC §12 résilient</td></tr>
+<tr><td>BOL_ACTIVE</td><td>Compte actif</td><td>B</td><td>1</td><td>O</td><td>0\</td><td>1</td><td>USER</td><td>DEFAULT 1</td><td>Résilient</td></tr>
+</table>
+<p>\* Si <code>COD_AUTH_PROVIDER=PASSWORD</code> → <code>COD_PASSWORD_HASH</code> <strong>obligatoire</strong>.</p>
+<h3>TASK (tâche CRUD)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_TASK</td><td>Identifiant tâche</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>TASK</td><td>PK</td><td>Client §4.3</td></tr>
+<tr><td>FK_USER</td><td>Propriétaire</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>TASK</td><td>FK CASCADE · RG03</td><td>Client §4.3</td></tr>
+<tr><td>LIB_TITLE</td><td>Titre</td><td>A</td><td>120</td><td>O</td><td>Non vide trim</td><td>TASK</td><td>RG07</td><td>Client</td></tr>
+<tr><td>TXT_DESCRIPTION</td><td>Description</td><td>T</td><td>—</td><td>N</td><td></td><td>TASK</td><td></td><td>Client</td></tr>
+<tr><td>COD_STATUS</td><td>Statut</td><td>A</td><td>20</td><td>O</td><td><code>A_FAIRE</code> \</td><td><code>EN_COURS</code> \</td><td><code>TERMINE</code></td><td>TASK</td><td>RG08 RG10</td><td>Client §4.7</td></tr>
+<tr><td>COD_PRIORITY</td><td>Priorité</td><td>A</td><td>10</td><td>O</td><td><code>BASSE</code> \</td><td><code>MOYENNE</code> \</td><td><code>HAUTE</code></td><td>TASK</td><td>RG09 RG11 · DEF MOYENNE</td><td>Client §4.8</td></tr>
+<tr><td>DAT_DUE</td><td>Date limite</td><td>D</td><td>—</td><td>N</td><td></td><td>TASK</td><td>RG12</td><td>Client §4.9</td></tr>
+<tr><td>DAT_CREATED</td><td>Création</td><td>DT</td><td>—</td><td>O</td><td></td><td>TASK</td><td>DEFAULT NOW</td><td>Client SQL</td></tr>
+<tr><td>DAT_UPDATED</td><td>Mise à jour</td><td>DT</td><td>—</td><td>O</td><td></td><td>TASK</td><td>ON UPDATE</td><td>Client SQL</td></tr>
+<tr><td>BOL_ARCHIVED</td><td>Archivée (bonus)</td><td>B</td><td>1</td><td>O</td><td>0\</td><td>1</td><td>TASK</td><td>DEFAULT 0 · soft del</td><td>Client §11 bonus</td></tr>
+<tr><td>DAT_ARCHIVED</td><td>Date archivage</td><td>DT</td><td>—</td><td>N</td><td></td><td>TASK</td><td></td><td>Bonus</td></tr>
+</table>
+<p><strong>UI dérivée (non stockée)</strong> : <code>overdue_flag</code> = DAT_DUE &lt; today AND COD_STATUS ≠ TERMINE (T12 / RG12 signalement).</p>
+<p><strong>UI</strong> : badge terminée toujours visible si non supprimée (RG13).</p>
+<h3>TAG / TASK_TAG (bonus §11)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_TAG</td><td>Id étiquette</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>TAG</td><td>PK</td><td>Bonus</td></tr>
+<tr><td>FK_USER</td><td>Propriétaire tag</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>TAG</td><td>FK</td><td>Bonus</td></tr>
+<tr><td>LIB_TAG</td><td>Libellé</td><td>A</td><td>40</td><td>O</td><td></td><td>TAG</td><td>UNIQUE(user,lib)</td><td>Bonus</td></tr>
+<tr><td>COD_TASK_TAG</td><td>Id liaison</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>TASK_TAG</td><td>PK</td><td>Bonus</td></tr>
+<tr><td>FK_TASK</td><td>Tâche</td><td>N</td><td>10</td><td>O</td><td>→ TASK</td><td>TASK_TAG</td><td>FK</td><td>Bonus</td></tr>
+<tr><td>FK_TAG</td><td>Tag</td><td>N</td><td>10</td><td>O</td><td>→ TAG</td><td>TASK_TAG</td><td>UNIQUE(task,tag)</td><td>Bonus</td></tr>
+</table>
+<h3>LOGIN_ATTEMPT (résilience rate-limit)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_ATTEMPT</td><td>Id</td><td>N</td><td>12</td><td>O</td><td>Auto</td><td>LOGIN_ATTEMPT</td><td>PK</td><td>CDC p.15 résilient</td></tr>
+<tr><td>EML_TRIED</td><td>Email tenté</td><td>A</td><td>180</td><td>O</td><td></td><td>LOGIN_ATTEMPT</td><td></td><td></td></tr>
+<tr><td>COD_IP</td><td>Adresse IP</td><td>A</td><td>45</td><td>N</td><td>IPv4/IPv6</td><td>LOGIN_ATTEMPT</td><td></td><td></td></tr>
+<tr><td>BOL_SUCCESS</td><td>Succès</td><td>B</td><td>1</td><td>O</td><td></td><td>LOGIN_ATTEMPT</td><td></td><td></td></tr>
+<tr><td>DAT_ATTEMPT</td><td>Horodatage</td><td>DT</td><td>—</td><td>O</td><td></td><td>LOGIN_ATTEMPT</td><td></td><td></td></tr>
+</table>
+<h3>SESSION (technique — souvent hors table, documentée)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_SESSION</td><td>Id session PHP</td><td>A</td><td>128</td><td>O</td><td></td><td>SESSION</td><td></td><td>Client §4.2</td></tr>
+<tr><td>FK_USER</td><td>User connecté</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>SESSION</td><td>RG02</td><td></td></tr>
+<tr><td>DAT_EXPIRES</td><td>Expiration</td><td>DT</td><td>—</td><td>O</td><td></td><td>SESSION</td><td></td><td></td></tr>
+<tr><td>COD_CSRF</td><td>Token CSRF</td><td>A</td><td>64</td><td>N</td><td></td><td>SESSION</td><td>mutative APIs</td><td>Résilient</td></tr>
+</table>
+<p><em>Implémentation CI4 : session fichier/redis ; CSRF filter natif — table optionnelle.</em></p>
+<hr/>
+<h2>Package B — TreeYear</h2>
+<h3>TREEYEAR (config année joueur)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_TREEYEAR</td><td>Id config</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>TREEYEAR</td><td>PK</td><td>Multi §3</td></tr>
+<tr><td>FK_USER</td><td>Joueur</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>TREEYEAR</td><td>UNIQUE active</td><td>Multi</td></tr>
+<tr><td>LIB_PRODUCT</td><td>Nom produit</td><td>A</td><td>64</td><td>O</td><td><code>TreeYear Resurgence</code></td><td>TREEYEAR</td><td></td><td>Multi</td></tr>
+<tr><td>NBR_YEAR</td><td>Année</td><td>N</td><td>4</td><td>O</td><td>2027</td><td>TREEYEAR</td><td></td><td>Exigences</td></tr>
+<tr><td>COD_TZ</td><td>Fuseau</td><td>A</td><td>64</td><td>O</td><td><code>Europe/Paris</code></td><td>TREEYEAR</td><td></td><td>slots +01:00</td></tr>
+<tr><td>NBR_SLOT_TOTAL</td><td>Slots année</td><td>N</td><td>6</td><td>O</td><td><strong>87600</strong></td><td>TREEYEAR</td><td>CHECK</td><td>Exigences</td></tr>
+<tr><td>NBR_SLOTS_DAY</td><td>Slots / jour</td><td>N</td><td>3</td><td>O</td><td><strong>240</strong></td><td>TREEYEAR</td><td>CHECK</td><td></td></tr>
+<tr><td>NBR_BLOCKS_PER_HOUR</td><td>Blocs / h</td><td>N</td><td>2</td><td>O</td><td><strong>10</strong></td><td>TREEYEAR</td><td>CHECK=10</td><td></td></tr>
+<tr><td>NBR_WORK_MIN</td><td>Focus min</td><td>N</td><td>2</td><td>O</td><td><strong>5</strong></td><td>TREEYEAR</td><td></td><td>Atome</td></tr>
+<tr><td>NBR_PAUSE_MIN</td><td>Pause min</td><td>N</td><td>2</td><td>O</td><td><strong>1</strong></td><td>TREEYEAR</td><td></td><td>Atome</td></tr>
+<tr><td>DAT_SLEEP_START</td><td>Début SLEEP</td><td>A</td><td>5</td><td>O</td><td><code>23:00</code></td><td>TREEYEAR</td><td></td><td>Multi §3</td></tr>
+<tr><td>DAT_SLEEP_END</td><td>Fin SLEEP</td><td>A</td><td>5</td><td>O</td><td><code>07:00</code></td><td>TREEYEAR</td><td></td><td>Multi</td></tr>
+<tr><td>BOL_PING_SLEEP</td><td>Ping ~23h</td><td>B</td><td>1</td><td>O</td><td>1</td><td>TREEYEAR</td><td></td><td>Multi</td></tr>
+<tr><td>BOL_REWARD_NIGHT</td><td>Reward nuit ON</td><td>B</td><td>1</td><td>O</td><td>1</td><td>TREEYEAR</td><td></td><td>Multi</td></tr>
+<tr><td>BOL_ALL_NIGHTER_OK</td><td>Nuit blanche OK</td><td>B</td><td>1</td><td>O</td><td>1</td><td>TREEYEAR</td><td></td><td>Multi</td></tr>
+<tr><td>BOL_THEMES_MODIFIABLE</td><td>Thèmes éditables</td><td>B</td><td>1</td><td>O</td><td>1</td><td>TREEYEAR</td><td></td><td>Multi</td></tr>
+<tr><td>BOL_PERSO_EDITABLE</td><td>PERSO libre</td><td>B</td><td>1</td><td>O</td><td>1</td><td>TREEYEAR</td><td></td><td>Multi</td></tr>
+<tr><td>JSN_VISIBILITY_FIELDS</td><td>Champs visibles aux autres</td><td>J</td><td>—</td><td>N</td><td>JSON array</td><td>TREEYEAR</td><td></td><td>Multi §3</td></tr>
+<tr><td>BOL_ACTIVE</td><td>Config active</td><td>B</td><td>1</td><td>O</td><td></td><td>TREEYEAR</td><td></td><td></td></tr>
+<tr><td>DAT_CREATED</td><td>Création</td><td>DT</td><td>—</td><td>O</td><td></td><td>TREEYEAR</td><td></td><td></td></tr>
+</table>
+<h3>BAND (bandes horaires — <strong>7 bandes CDC</strong>, pas MORNING/WORK…)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_BAND</td><td>Code bande</td><td>A</td><td>20</td><td>O</td><td><code>SLEEP</code>\</td><td><code>SPORT</code>\</td><td><code>SOCIETE</code>\</td><td><code>RESURGENCES</code>\</td><td><code>TRANSITION</code>\</td><td><code>CULTURE</code>\</td><td><code>PERSO</code></td><td>BAND</td><td>PK</td><td>CDC p.03 · Exigences §2</td></tr>
+<tr><td>LIB_BAND</td><td>Libellé FR</td><td>A</td><td>40</td><td>O</td><td></td><td>BAND</td><td></td><td></td></tr>
+<tr><td>LIB_HOURS</td><td>Plage</td><td>A</td><td>20</td><td>O</td><td>ex. <code>23–07</code></td><td>BAND</td><td></td><td></td></tr>
+<tr><td>NBR_SLOTS_TYPICAL</td><td>n blocs typiques/j</td><td>N</td><td>3</td><td>O</td><td>80,10,40,60,10,10,30</td><td>BAND</td><td></td><td>CDC p.03</td></tr>
+<tr><td>NBR_ORDER</td><td>Ordre</td><td>N</td><td>2</td><td>O</td><td>0–6</td><td>BAND</td><td></td><td></td></tr>
+<tr><td>COD_COLOR</td><td>Couleur UI</td><td>A</td><td>7</td><td>N</td><td>Hex</td><td>BAND</td><td></td><td>Charte</td></tr>
+<tr><td>TXT_ROLE</td><td>Rôle métier</td><td>T</td><td>—</td><td>N</td><td></td><td>BAND</td><td></td><td>CDC</td></tr>
+</table>
+<h3>THEME (thèmes / rotation SOCIETE)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_THEME</td><td>Code thème</td><td>A</td><td>40</td><td>O</td><td>ex. <code>Discord_bonjour</code></td><td>THEME</td><td>PK</td><td>slots seed</td></tr>
+<tr><td>LIB_THEME</td><td>Libellé</td><td>A</td><td>80</td><td>O</td><td></td><td>THEME</td><td></td><td></td></tr>
+<tr><td>COD_BAND_DEFAULT</td><td>Bande défaut</td><td>A</td><td>20</td><td>N</td><td>→ BAND</td><td>THEME</td><td></td><td></td></tr>
+<tr><td>COD_WEEKDAY</td><td>Jour rotation</td><td>A</td><td>10</td><td>N</td><td><code>MON</code>…<code>FRI</code> \</td><td>NULL</td><td>THEME</td><td>Lun Plan…Ven Admin</td><td>CDC p.03</td></tr>
+<tr><td>BOL_SYSTEM</td><td>Thème système</td><td>B</td><td>1</td><td>O</td><td></td><td>THEME</td><td>Discord punches</td><td>Exigences</td></tr>
+</table>
+<p>Thèmes système cités : <code>Discord_bonjour</code> (12:42–12:47) · <code>Discord_aurevoir</code> (18:00–18:05) · rotation SOCIETE Lun Plan · Mar Factu · Mer Pi · Jeu Moon · Ven Admin.</p>
+<h3>SLOT_BLOCK (bloc 6 min = 5+1)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_SLOT</td><td>Id ISO start</td><td>A</td><td>40</td><td>O</td><td><code>YYYY-MM-DDTHH:MM:00+01:00</code></td><td>SLOT_BLOCK</td><td>PK</td><td>slots_2027</td></tr>
+<tr><td>FK_USER</td><td>Propriétaire</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>SLOT_BLOCK</td><td>FK</td><td>TreeYear</td></tr>
+<tr><td>FK_TREEYEAR</td><td>Config année</td><td>N</td><td>10</td><td>N</td><td>→ TREEYEAR</td><td>SLOT_BLOCK</td><td>FK</td><td></td></tr>
+<tr><td>FK_TASK</td><td>Tâche CRUD liée</td><td>N</td><td>10</td><td>N</td><td>→ TASK</td><td>SLOT_BLOCK</td><td>FK nullable</td><td>Plan unif.</td></tr>
+<tr><td>DAT_SLOT</td><td>Date</td><td>D</td><td>—</td><td>O</td><td></td><td>SLOT_BLOCK</td><td></td><td>slots</td></tr>
+<tr><td>NBR_HOUR</td><td>Heure 0–23</td><td>N</td><td>2</td><td>O</td><td>0–23</td><td>SLOT_BLOCK</td><td>CHECK</td><td></td></tr>
+<tr><td>NBR_BLOCK_INDEX</td><td>Index / heure</td><td>N</td><td>1</td><td>O</td><td><strong>0–9</strong></td><td>SLOT_BLOCK</td><td>CHECK</td><td></td></tr>
+<tr><td>COD_BAND</td><td>Bande</td><td>A</td><td>20</td><td>O</td><td>→ BAND</td><td>SLOT_BLOCK</td><td>FK</td><td></td></tr>
+<tr><td>COD_THEME</td><td>Thème</td><td>A</td><td>40</td><td>N</td><td>→ THEME</td><td>SLOT_BLOCK</td><td></td><td></td></tr>
+<tr><td>TXT_OBJECTIVE</td><td>Objectif</td><td>T</td><td>—</td><td>N</td><td></td><td>SLOT_BLOCK</td><td>predefined</td><td>Exigences §4</td></tr>
+<tr><td>COD_SLOT_STATUS</td><td>Statut bloc</td><td>A</td><td>15</td><td>O</td><td><code>todo</code>\</td><td><code>doing</code>\</td><td><code>done</code>\</td><td><code>skipped</code>\</td><td><code>OFF</code></td><td>SLOT_BLOCK</td><td></td><td>Multi §1</td></tr>
+<tr><td>DT_WORK_STARTS</td><td>Début focus</td><td>DT</td><td>—</td><td>O</td><td></td><td>SLOT_BLOCK</td><td></td><td>slots</td></tr>
+<tr><td>DT_WORK_ENDS</td><td>Fin focus</td><td>DT</td><td>—</td><td>O</td><td></td><td>SLOT_BLOCK</td><td>+5 min</td><td></td></tr>
+<tr><td>DT_PAUSE_ENDS</td><td>Fin pause</td><td>DT</td><td>—</td><td>O</td><td></td><td>SLOT_BLOCK</td><td>+1 min</td><td></td></tr>
+<tr><td>NBR_WORK_MINUTES</td><td>Durée focus</td><td>N</td><td>2</td><td>O</td><td><strong>5</strong></td><td>SLOT_BLOCK</td><td></td><td>atom</td></tr>
+<tr><td>NBR_PAUSE_MINUTES</td><td>Durée pause</td><td>N</td><td>2</td><td>O</td><td><strong>1</strong></td><td>SLOT_BLOCK</td><td>pause <strong>ne paye pas</strong></td><td>Exigences</td></tr>
+<tr><td>NBR_REWARD_M4T3R</td><td>Reward</td><td>N</td><td>4</td><td>O</td><td><strong>1</strong></td><td>SLOT_BLOCK</td><td>DEFAULT 1</td><td>Faucet</td></tr>
+<tr><td>COD_TOKEN</td><td>Jeton</td><td>A</td><td>10</td><td>O</td><td><code>M4T3R</code></td><td>SLOT_BLOCK</td><td></td><td>faucet JSON</td></tr>
+<tr><td>COD_FAUCET</td><td>Faucet</td><td>A</td><td>40</td><td>O</td><td><code>R4V3chain</code></td><td>SLOT_BLOCK</td><td></td><td></td></tr>
+<tr><td>BOL_M4T3R_CLAIMED</td><td>Claimé</td><td>B</td><td>1</td><td>O</td><td>0\</td><td>1</td><td>SLOT_BLOCK</td><td>DEF 0</td><td></td></tr>
+<tr><td>BOL_PREDEFINED</td><td>Seed année</td><td>B</td><td>1</td><td>O</td><td>1 pour 87600</td><td>SLOT_BLOCK</td><td></td><td>Exigences</td></tr>
+<tr><td>BOL_WEEKEND</td><td>Week-end</td><td>B</td><td>1</td><td>O</td><td></td><td>SLOT_BLOCK</td><td></td><td>slots JSON</td></tr>
+<tr><td>COD_PRIORITY</td><td>Priorité alignée</td><td>A</td><td>10</td><td>N</td><td>BASSE\</td><td>MOYENNE\</td><td>HAUTE</td><td>SLOT_BLOCK</td><td></td><td>Client/TY</td></tr>
+<tr><td>COD_APPLY_STATE</td><td>Apply mental</td><td>A</td><td>20</td><td>N</td><td><code>idle</code>\</td><td><code>prepare</code>\</td><td><code>armed</code></td><td>SLOT_BLOCK</td><td></td><td>Multi Apply</td></tr>
+<tr><td>DAT_UPDATED</td><td>MAJ</td><td>DT</td><td>—</td><td>N</td><td></td><td>SLOT_BLOCK</td><td></td><td></td></tr>
+</table>
+<h3>FAUCET_CLAIM</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_CLAIM</td><td>Id claim</td><td>N</td><td>12</td><td>O</td><td>Auto</td><td>FAUCET_CLAIM</td><td>PK</td><td>faucet contract</td></tr>
+<tr><td>FK_SLOT</td><td>Slot</td><td>A</td><td>40</td><td>O</td><td>→ SLOT_BLOCK</td><td>FAUCET_CLAIM</td><td><strong>UNIQUE</strong> idempotent</td><td></td></tr>
+<tr><td>FK_USER</td><td>Claimant</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>FAUCET_CLAIM</td><td>FK</td><td></td></tr>
+<tr><td>NBR_AMOUNT</td><td>Montant</td><td>N</td><td>4</td><td>O</td><td><strong>=1</strong></td><td>FAUCET_CLAIM</td><td>CHECK=1</td><td></td></tr>
+<tr><td>COD_TOKEN</td><td>Token</td><td>A</td><td>10</td><td>O</td><td><code>M4T3R</code></td><td>FAUCET_CLAIM</td><td></td><td></td></tr>
+<tr><td>COD_TXID</td><td>Tx mock/réel</td><td>A</td><td>80</td><td>N</td><td></td><td>FAUCET_CLAIM</td><td></td><td>response</td></tr>
+<tr><td>URL_PROOF</td><td>Preuve optionnelle</td><td>A</td><td>255</td><td>N</td><td></td><td>FAUCET_CLAIM</td><td></td><td>body proof_url</td></tr>
+<tr><td>COD_WALLET_OR_USER</td><td>Wallet/user claim</td><td>A</td><td>128</td><td>N</td><td></td><td>FAUCET_CLAIM</td><td></td><td>body</td></tr>
+<tr><td>DAT_CLAIMED</td><td>Horodatage</td><td>DT</td><td>—</td><td>O</td><td></td><td>FAUCET_CLAIM</td><td></td><td></td></tr>
+<tr><td>NBR_SKUAD_TAX_BP</td><td>Taxe Skuad (bp)</td><td>N</td><td>4</td><td>O</td><td><strong>500</strong> = 5%</td><td>FAUCET_CLAIM</td><td>DEF 500</td><td>Monitor §3</td></tr>
+</table>
+<h3>CHALLENGE (wager)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_CHALLENGE</td><td>Id</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>CHALLENGE</td><td>PK</td><td>Multi §4</td></tr>
+<tr><td>FK_CHALLENGER</td><td>Challenger</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>CHALLENGE</td><td>FK</td><td></td></tr>
+<tr><td>FK_OPPONENT</td><td>Adversaire</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>CHALLENGE</td><td>≠ challenger · seed Rutkarf</td><td></td></tr>
+<tr><td>NBR_WAGER</td><td>Mise</td><td>N</td><td>3</td><td>O</td><td><strong>1–100</strong></td><td>CHALLENGE</td><td>CHECK · ≤ balance · ≤ earned_today</td><td>Monitor §2</td></tr>
+<tr><td>COD_METRIC</td><td>Métrique</td><td>A</td><td>40</td><td>O</td><td><code>slots_done</code>\</td><td><code>streak</code>\</td><td><code>m4t3r_day</code>…</td><td>CHALLENGE</td><td></td><td>Multi classements</td></tr>
+<tr><td>NBR_DURATION_H</td><td>Durée h</td><td>N</td><td>4</td><td>O</td><td>&gt;0</td><td>CHALLENGE</td><td></td><td></td></tr>
+<tr><td>COD_CH_STATUS</td><td>Statut</td><td>A</td><td>20</td><td>O</td><td><code>OPEN</code>\</td><td><code>ACTIVE</code>\</td><td><code>DONE</code>\</td><td><code>CANCELLED</code></td><td>CHALLENGE</td><td></td><td></td></tr>
+<tr><td>FK_WINNER</td><td>Gagnant</td><td>N</td><td>10</td><td>N</td><td>→ USER</td><td>CHALLENGE</td><td></td><td></td></tr>
+<tr><td>FK_SKUAD_A</td><td>Skuad A (coll.)</td><td>N</td><td>10</td><td>N</td><td>→ SKUAD</td><td>CHALLENGE</td><td>wager collectif</td><td>Monitor</td></tr>
+<tr><td>FK_SKUAD_B</td><td>Skuad B</td><td>N</td><td>10</td><td>N</td><td>→ SKUAD</td><td>CHALLENGE</td><td></td><td></td></tr>
+<tr><td>DAT_CREATED</td><td>Création</td><td>DT</td><td>—</td><td>O</td><td></td><td>CHALLENGE</td><td></td><td></td></tr>
+<tr><td>DAT_ENDS</td><td>Fin</td><td>DT</td><td>—</td><td>N</td><td></td><td>CHALLENGE</td><td></td><td></td></tr>
+</table>
+<h3>SKUAD / SKUAD_MEMBER / SKUAD_UNION / SKUAD_TREASURY_LEDGER</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_SKUAD</td><td>Id</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>SKUAD</td><td>PK</td><td>Multi</td></tr>
+<tr><td>LIB_SKUAD</td><td>Nom</td><td>A</td><td>80</td><td>O</td><td></td><td>SKUAD</td><td></td><td></td></tr>
+<tr><td>TXT_MOTTO</td><td>Devise</td><td>A</td><td>160</td><td>N</td><td></td><td>SKUAD</td><td></td><td></td></tr>
+<tr><td>FK_OWNER</td><td>Créateur</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>SKUAD</td><td>FK</td><td></td></tr>
+<tr><td>NBR_MAX_MEMBERS</td><td>Capacité</td><td>N</td><td>4</td><td>N</td><td><strong>NULL = ∞</strong> (taille libre)</td><td>SKUAD</td><td></td><td>Monitor §4 (corrige max 8 v1)</td></tr>
+<tr><td>FK_LEAGUE</td><td>Ligue optionnelle</td><td>N</td><td>10</td><td>N</td><td>→ LEAGUE</td><td>SKUAD</td><td>dans ou hors ligue</td><td>Multi</td></tr>
+<tr><td>DAT_CREATED</td><td>Création</td><td>DT</td><td>—</td><td>O</td><td></td><td>SKUAD</td><td></td><td></td></tr>
+<tr><td>COD_SM</td><td>Id membre</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>SKUAD_MEMBER</td><td>PK</td><td></td></tr>
+<tr><td>FK_SKUAD</td><td>Skuad</td><td>N</td><td>10</td><td>O</td><td></td><td>SKUAD_MEMBER</td><td>FK</td><td></td></tr>
+<tr><td>FK_USER</td><td>Membre</td><td>N</td><td>10</td><td>O</td><td></td><td>SKUAD_MEMBER</td><td>UNIQUE(skuad,user)</td><td></td></tr>
+<tr><td>COD_SM_ROLE</td><td>Rôle</td><td>A</td><td>20</td><td>O</td><td><code>LEADER</code>\</td><td><code>MEMBER</code></td><td>SKUAD_MEMBER</td><td></td><td></td></tr>
+<tr><td>DAT_JOINED</td><td>Adhésion</td><td>DT</td><td>—</td><td>O</td><td></td><td>SKUAD_MEMBER</td><td></td><td></td></tr>
+<tr><td>COD_UNION</td><td>Id union</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>SKUAD_UNION</td><td>PK</td><td>Monitor défi/union</td></tr>
+<tr><td>FK_SKUAD_LEFT</td><td>Skuad A</td><td>N</td><td>10</td><td>O</td><td></td><td>SKUAD_UNION</td><td></td><td></td></tr>
+<tr><td>FK_SKUAD_RIGHT</td><td>Skuad B</td><td>N</td><td>10</td><td>O</td><td></td><td>SKUAD_UNION</td><td>CHECK ≠</td><td></td></tr>
+<tr><td>COD_UNION_KIND</td><td>Type</td><td>A</td><td>20</td><td>O</td><td><code>UNION</code>\</td><td><code>RIVAL</code></td><td>SKUAD_UNION</td><td></td><td></td></tr>
+<tr><td>DAT_UNION</td><td>Date</td><td>DT</td><td>—</td><td>O</td><td></td><td>SKUAD_UNION</td><td></td><td></td></tr>
+<tr><td>COD_LEDGER</td><td>Id écriture caisse</td><td>N</td><td>12</td><td>O</td><td>Auto</td><td>SKUAD_TREASURY_LEDGER</td><td>PK</td><td>5% claim</td></tr>
+<tr><td>FK_SKUAD_LEDGER</td><td>Skuad</td><td>N</td><td>10</td><td>O</td><td></td><td>SKUAD_TREASURY_LEDGER</td><td>FK</td><td></td></tr>
+<tr><td>FK_CLAIM</td><td>Claim source</td><td>N</td><td>12</td><td>N</td><td>→ FAUCET_CLAIM</td><td>SKUAD_TREASURY_LEDGER</td><td>auto 5%</td><td></td></tr>
+<tr><td>FK_USER_DEPOT</td><td>Dépôt manuel</td><td>N</td><td>10</td><td>N</td><td>→ USER</td><td>SKUAD_TREASURY_LEDGER</td><td></td><td></td></tr>
+<tr><td>NBR_DELTA</td><td>Mouvement M4T3R</td><td>N</td><td>12</td><td>O</td><td>signed</td><td>SKUAD_TREASURY_LEDGER</td><td></td><td></td></tr>
+<tr><td>COD_LEDGER_REASON</td><td>Motif</td><td>A</td><td>40</td><td>O</td><td><code>TAX_5PCT</code>\</td><td><code>MANUAL</code>\</td><td><code>WAGER</code></td><td>SKUAD_TREASURY_LEDGER</td><td></td><td></td></tr>
+<tr><td>DAT_LEDGER</td><td>Horodatage</td><td>DT</td><td>—</td><td>O</td><td></td><td>SKUAD_TREASURY_LEDGER</td><td></td><td></td></tr>
+</table>
+<h3>LEAGUE / LEAGUE_MEMBER</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_LEAGUE</td><td>Id</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>LEAGUE</td><td>PK</td><td>Multi · taille ∞</td></tr>
+<tr><td>LIB_LEAGUE</td><td>Nom</td><td>A</td><td>80</td><td>O</td><td></td><td>LEAGUE</td><td>UNIQUE</td><td></td></tr>
+<tr><td>COD_SEASON</td><td>Saison</td><td>A</td><td>20</td><td>O</td><td><code>2027-S1</code></td><td>LEAGUE</td><td></td><td></td></tr>
+<tr><td>DAT_START</td><td>Début</td><td>D</td><td>—</td><td>N</td><td></td><td>LEAGUE</td><td></td><td></td></tr>
+<tr><td>DAT_END</td><td>Fin</td><td>D</td><td>—</td><td>N</td><td></td><td>LEAGUE</td><td></td><td></td></tr>
+<tr><td>COD_LM</td><td>Id</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>LEAGUE_MEMBER</td><td>PK</td><td>multi-appartenance OK</td></tr>
+<tr><td>FK_LEAGUE</td><td>Ligue</td><td>N</td><td>10</td><td>O</td><td></td><td>LEAGUE_MEMBER</td><td>FK</td><td></td></tr>
+<tr><td>FK_USER</td><td>Joueur</td><td>N</td><td>10</td><td>O</td><td></td><td>LEAGUE_MEMBER</td><td>UNIQUE(league,user)</td><td></td></tr>
+<tr><td>NBR_SCORE</td><td>Score</td><td>N</td><td>10</td><td>O</td><td>≥0</td><td>LEAGUE_MEMBER</td><td>DEF 0</td><td></td></tr>
+<tr><td>DAT_JOINED</td><td>Adhésion</td><td>DT</td><td>—</td><td>O</td><td></td><td>LEAGUE_MEMBER</td><td></td><td></td></tr>
+</table>
+<h3>GUILD_MEMBER (HolloR4V3nation ouverte)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_GM</td><td>Id</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>GUILD_MEMBER</td><td>PK</td><td>Multi</td></tr>
+<tr><td>FK_USER</td><td>Joueur</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>GUILD_MEMBER</td><td>UNIQUE</td><td></td></tr>
+<tr><td>LIB_GUILD</td><td>Guilde</td><td>A</td><td>64</td><td>O</td><td><code>HolloR4V3nation</code></td><td>GUILD_MEMBER</td><td>DEF</td><td></td></tr>
+<tr><td>COD_RANK</td><td>Rang</td><td>A</td><td>30</td><td>N</td><td></td><td>GUILD_MEMBER</td><td></td><td></td></tr>
+<tr><td>DAT_JOINED</td><td>Adhésion</td><td>DT</td><td>—</td><td>O</td><td></td><td>GUILD_MEMBER</td><td></td><td></td></tr>
+</table>
+<h3>NAME_MIRROR (pseudo + hébergement sans domaine)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_MIRROR</td><td>Id</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>NAME_MIRROR</td><td>PK</td><td>Multi §7 · Host</td></tr>
+<tr><td>FK_USER</td><td>User</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>NAME_MIRROR</td><td>UNIQUE</td><td></td></tr>
+<tr><td>LIB_DISCORD</td><td>Pseudo Discord</td><td>A</td><td>64</td><td>N</td><td></td><td>NAME_MIRROR</td><td></td><td></td></tr>
+<tr><td>LIB_INGAME</td><td>Pseudo in-game</td><td>A</td><td>64</td><td>N</td><td></td><td>NAME_MIRROR</td><td></td><td></td></tr>
+<tr><td>LIB_WEB_ALIAS</td><td>Alias web</td><td>A</td><td>128</td><td>N</td><td>path/tunnel</td><td>NAME_MIRROR</td><td></td><td>Hébergement</td></tr>
+<tr><td>COD_MIRROR_KIND</td><td>Type miroir</td><td>A</td><td>20</td><td>N</td><td><code>PATH</code>\</td><td><code>TUNNEL</code>\</td><td><code>NGROK</code>\</td><td><code>TOR</code></td><td>NAME_MIRROR</td><td></td><td>Mesh</td></tr>
+<tr><td>URL_TARGET</td><td>Cible reverse-proxy</td><td>A</td><td>255</td><td>N</td><td></td><td>NAME_MIRROR</td><td></td><td></td></tr>
+<tr><td>DAT_SYNCED</td><td>Sync</td><td>DT</td><td>—</td><td>N</td><td></td><td>NAME_MIRROR</td><td></td><td></td></tr>
+</table>
+<h3>DISCORD_PUNCH</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_PUNCH</td><td>Id</td><td>N</td><td>12</td><td>O</td><td>Auto</td><td>DISCORD_PUNCH</td><td>PK</td><td>Exigences pointeuse</td></tr>
+<tr><td>FK_USER</td><td>User</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>DISCORD_PUNCH</td><td>FK</td><td></td></tr>
+<tr><td>FK_SLOT</td><td>Slot lié</td><td>A</td><td>40</td><td>N</td><td>→ SLOT_BLOCK</td><td>DISCORD_PUNCH</td><td>hello/bye</td><td></td></tr>
+<tr><td>COD_CHANNEL</td><td>Canal</td><td>A</td><td>40</td><td>N</td><td></td><td>DISCORD_PUNCH</td><td></td><td></td></tr>
+<tr><td>DAT_PUNCH</td><td>Horodatage</td><td>DT</td><td>—</td><td>O</td><td></td><td>DISCORD_PUNCH</td><td></td><td></td></tr>
+<tr><td>COD_PUNCH_TYPE</td><td>Type</td><td>A</td><td>20</td><td>O</td><td><code>IN</code>\</td><td><code>OUT</code>\</td><td><code>KEEPALIVE</code>\</td><td><code>HELLO_1242</code>\</td><td><code>BYE_1800</code></td><td>DISCORD_PUNCH</td><td></td><td></td></tr>
+</table>
+<h3>ASSET_3D (10 GLTF/STL)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_ASSET</td><td>Id métier</td><td>A</td><td>40</td><td>O</td><td><code>01_marche_escalier</code>…<code>10_cendre_off</code></td><td>ASSET_3D</td><td>PK</td><td>MANIFEST</td></tr>
+<tr><td>LIB_ASSET</td><td>Nom</td><td>A</td><td>80</td><td>O</td><td></td><td>ASSET_3D</td><td></td><td></td></tr>
+<tr><td>COD_KIND</td><td>Kind</td><td>A</td><td>20</td><td>O</td><td>stairs\</td><td>box\</td><td>star\</td><td>door\</td><td>capsule\</td><td>column\</td><td>tree\</td><td>nest\</td><td>shield\</td><td>ash</td><td>ASSET_3D</td><td></td><td></td></tr>
+<tr><td>LIB_PATH_GLTF</td><td>Chemin gltf</td><td>A</td><td>255</td><td>O</td><td></td><td>ASSET_3D</td><td></td><td></td></tr>
+<tr><td>LIB_PATH_STL</td><td>Chemin stl</td><td>A</td><td>255</td><td>N</td><td></td><td>ASSET_3D</td><td></td><td></td></tr>
+<tr><td>COD_COLOR_TOKEN</td><td>Token couleur</td><td>A</td><td>20</td><td>O</td><td>baltic\</td><td>grey\</td><td>gold</td><td>ASSET_3D</td><td></td><td></td></tr>
+<tr><td>BOL_USABLE_STRUCTURE</td><td>Structure</td><td>B</td><td>1</td><td>O</td><td>1</td><td>ASSET_3D</td><td></td><td>Multi</td></tr>
+<tr><td>BOL_USABLE_TEXTURE</td><td>Texture</td><td>B</td><td>1</td><td>O</td><td>1</td><td>ASSET_3D</td><td></td><td></td></tr>
+<tr><td>NBR_COST_M4T3R</td><td>Coût redeem</td><td>N</td><td>6</td><td>N</td><td></td><td>ASSET_3D</td><td></td><td></td></tr>
+<tr><td>BOL_PUBLIC</td><td>Store</td><td>B</td><td>1</td><td>O</td><td>1</td><td>ASSET_3D</td><td></td><td></td></tr>
+</table>
+<h3>AUDIO_REDEEM</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_AUDIO</td><td>Id</td><td>A</td><td>40</td><td>O</td><td><code>m4t3r_redeem_rawtekno</code></td><td>AUDIO_REDEEM</td><td>PK</td><td>Monitor §6</td></tr>
+<tr><td>LIB_PATH_WAV</td><td>WAV</td><td>A</td><td>255</td><td>O</td><td></td><td>AUDIO_REDEEM</td><td></td><td></td></tr>
+<tr><td>LIB_PATH_RAW</td><td>RAW s16le</td><td>A</td><td>255</td><td>N</td><td></td><td>AUDIO_REDEEM</td><td></td><td></td></tr>
+<tr><td>LIB_STYLE</td><td>Style</td><td>A</td><td>80</td><td>O</td><td>RAW TEKNO cypherpunk</td><td>AUDIO_REDEEM</td><td></td><td></td></tr>
+<tr><td>COD_TRIGGER</td><td>Déclencheur</td><td>A</td><td>20</td><td>O</td><td><code>done_claim</code></td><td>AUDIO_REDEEM</td><td></td><td></td></tr>
+</table>
+<h3>WEEKLY_EXPORT</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_EXPORT</td><td>Id</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>WEEKLY_EXPORT</td><td>PK</td><td>Multi §5</td></tr>
+<tr><td>FK_USER</td><td>User</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>WEEKLY_EXPORT</td><td>FK</td><td></td></tr>
+<tr><td>DAT_WEEK_START</td><td>Lundi</td><td>D</td><td>—</td><td>O</td><td></td><td>WEEKLY_EXPORT</td><td></td><td></td></tr>
+<tr><td>COD_FORMAT</td><td>Format</td><td>A</td><td>10</td><td>O</td><td><code>CSV</code>\</td><td><code>JSON</code>\</td><td><code>DOCX</code>\</td><td><code>PPTX</code></td><td>WEEKLY_EXPORT</td><td>(PDF optionnel)</td><td>Multi API</td></tr>
+<tr><td>BOL_RITUAL_SUNDAY</td><td>Rituel dim 20h</td><td>B</td><td>1</td><td>O</td><td></td><td>WEEKLY_EXPORT</td><td>minotOR weekly</td><td>Monitor</td></tr>
+<tr><td>LIB_PATH</td><td>Fichier</td><td>A</td><td>255</td><td>N</td><td></td><td>WEEKLY_EXPORT</td><td></td><td></td></tr>
+<tr><td>DAT_GENERATED</td><td>Génération</td><td>DT</td><td>—</td><td>O</td><td></td><td>WEEKLY_EXPORT</td><td></td><td></td></tr>
+</table>
+<h3>LEADERBOARD_CACHE (dérivé des 3 classements)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_LB</td><td>Id</td><td>N</td><td>12</td><td>O</td><td>Auto</td><td>LEADERBOARD_CACHE</td><td>PK</td><td>Multi §4</td></tr>
+<tr><td>COD_SCOPE</td><td>Scope</td><td>A</td><td>20</td><td>O</td><td><code>all_time</code>\</td><td><code>day_24h</code>\</td><td><code>streak</code></td><td>LEADERBOARD_CACHE</td><td></td><td></td></tr>
+<tr><td>FK_USER</td><td>Joueur</td><td>N</td><td>10</td><td>O</td><td></td><td>LEADERBOARD_CACHE</td><td>UNIQUE(scope,user)</td><td></td></tr>
+<tr><td>NBR_VALUE</td><td>Valeur</td><td>N</td><td>12</td><td>O</td><td></td><td>LEADERBOARD_CACHE</td><td></td><td></td></tr>
+<tr><td>DAT_COMPUTED</td><td>Calcul</td><td>DT</td><td>—</td><td>O</td><td></td><td>LEADERBOARD_CACHE</td><td></td><td></td></tr>
+</table>
+<h3>PLAYER_SEED (pool 26)</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_SEED</td><td>Id</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>PLAYER_SEED</td><td>PK</td><td>players_seed_pool</td></tr>
+<tr><td>LIB_PSEUDO</td><td>Pseudo seed</td><td>A</td><td>50</td><td>O</td><td></td><td>PLAYER_SEED</td><td>UNIQUE</td><td></td></tr>
+<tr><td>BOL_ADMIN_DEFAULT</td><td>Adversaire base</td><td>B</td><td>1</td><td>O</td><td>Rutkarf=1</td><td>PLAYER_SEED</td><td></td><td>Monitor §5</td></tr>
+<tr><td>BOL_PROVISIONED</td><td>Créé en USER</td><td>B</td><td>1</td><td>O</td><td></td><td>PLAYER_SEED</td><td></td><td></td></tr>
+</table>
+<h3>MINOTOR_PREF</h3>
+<table>
+<tr><th>Code</th><th>Libellé</th><th>Type</th><th>Long.</th><th>Obl.</th><th>Domaine</th><th>Entité</th><th>Contrainte</th><th>Source</th></tr>
+<tr><td>COD_MINO</td><td>Id</td><td>N</td><td>10</td><td>O</td><td>Auto</td><td>MINOTOR_PREF</td><td>PK</td><td>Monitor §3</td></tr>
+<tr><td>FK_USER</td><td>User</td><td>N</td><td>10</td><td>O</td><td>→ USER</td><td>MINOTOR_PREF</td><td>UNIQUE</td><td></td></tr>
+<tr><td>BOL_ENABLED</td><td>Actif</td><td>B</td><td>1</td><td>O</td><td>1</td><td>MINOTOR_PREF</td><td></td><td></td></tr>
+<tr><td>COD_TONE</td><td>Ton</td><td>A</td><td>20</td><td>O</td><td><code>safe_kind</code></td><td>MINOTOR_PREF</td><td>no shame</td><td></td></tr>
+<tr><td>COD_SILHOUETTE</td><td>Silhouette</td><td>A</td><td>40</td><td>O</td><td><code>minotaure_soft_baltic_gold</code></td><td>MINOTOR_PREF</td><td></td><td></td></tr>
+<tr><td>BOL_WEEKLY_SUN_20H</td><td>Weekly auto</td><td>B</td><td>1</td><td>O</td><td>1</td><td>MINOTOR_PREF</td><td></td><td></td></tr>
+<tr><td>BOL_APPLY_COACH</td><td>Coach Apply</td><td>B</td><td>1</td><td>O</td><td>1</td><td>MINOTOR_PREF</td><td></td><td></td></tr>
+</table>
+<hr/>
+<h2>Enums récapitulatifs (corrigés)</h2>
+<table>
+<tr><th>Domaine</th><th>Valeurs</th></tr>
+<tr><td>TASK.COD_STATUS</td><td>A_FAIRE, EN_COURS, TERMINE</td></tr>
+<tr><td>TASK.COD_PRIORITY</td><td>BASSE, MOYENNE, HAUTE</td></tr>
+<tr><td>USER.COD_ROLE</td><td>PLAYER, ADMIN_GLOBAL</td></tr>
+<tr><td>USER.COD_AUTH_PROVIDER</td><td>PASSWORD, OAUTH2, DISCORD</td></tr>
+<tr><td>USER.COD_AVATAR_VISIBILITY</td><td>public, private</td></tr>
+<tr><td>BAND.COD_BAND</td><td>SLEEP, SPORT, SOCIETE, RESURGENCES, TRANSITION, CULTURE, PERSO</td></tr>
+<tr><td>SLOT_BLOCK.COD_SLOT_STATUS</td><td>todo, doing, done, skipped, OFF</td></tr>
+<tr><td>CHALLENGE.COD_CH_STATUS</td><td>OPEN, ACTIVE, DONE, CANCELLED</td></tr>
+<tr><td>WEEKLY_EXPORT.COD_FORMAT</td><td>CSV, JSON, DOCX, PPTX</td></tr>
+<tr><td>LEADERBOARD_CACHE.COD_SCOPE</td><td>all_time, day_24h, streak</td></tr>
+<tr><td>FAUCET_CLAIM.COD_TOKEN</td><td>M4T3R</td></tr>
+<tr><td>SKUAD_TREASURY.COD_LEDGER_REASON</td><td>TAX_5PCT, MANUAL, WAGER</td></tr>
+</table>
+<hr/>
+<h2>Attributs dérivés / non persistés (cités pour résilience UI)</h2>
+<table>
+<tr><th>Dérivé</th><th>Calcul</th><th>Usage</th></tr>
+<tr><td>overdue_visual</td><td>due &lt; today ∧ status ≠ TERMINE</td><td>T12 · badges</td></tr>
+<tr><td>empty_dashboard_msg</td><td>count(tasks)=0</td><td>Client §4.4</td></tr>
+<tr><td>progress_pct</td><td>terminées / total</td><td>Bonus barre</td></tr>
+<tr><td>day_conform</td><td>240 slots + HELLO + BYE done</td><td>Exigences §5</td></tr>
+<tr><td>year_cap_remaining</td><td>87600 − claims user year</td><td>Faucet year_cap</td></tr>
+</table>
+<hr/>
+<h1 class="">MCD — Modèle Conceptuel de Données (Merise) v2</h1>
+<div class="gold-rule"></div>
+<p><strong>Référence</strong> : <code>01_DICTIONNAIRE_DONNEES.md</code></p>
+<p><strong>Sources</strong> : CDC v4.2 · client PDF · Exigences 5+1 · Multi · Monitor/Skuad · faucet · slots_2027</p>
+<hr/>
+<h2>1. Inventaire entités (complet)</h2>
+<h3>Package A — Socle</h3>
+<table>
+<tr><th>Entité</th><th>Description</th><th>Id</th></tr>
+<tr><td>USER</td><td>Compte (mdp / OAuth2 / Discord)</td><td>COD_USER</td></tr>
+<tr><td>TASK</td><td>Tâche CRUD personnelle</td><td>COD_TASK</td></tr>
+<tr><td>TAG</td><td>Étiquette bonus</td><td>COD_TAG</td></tr>
+<tr><td>TASK_TAG</td><td>Liaison N-N</td><td>COD_TASK_TAG</td></tr>
+<tr><td>LOGIN_ATTEMPT</td><td>Rate-limit auth</td><td>COD_ATTEMPT</td></tr>
+<tr><td>SESSION</td><td>Session PHP (+ CSRF) — souvent technique</td><td>COD_SESSION</td></tr>
+</table>
+<h3>Package B — TreeYear</h3>
+<table>
+<tr><th>Entité</th><th>Description</th><th>Id</th></tr>
+<tr><td>TREEYEAR</td><td>Config année 87600</td><td>COD_TREEYEAR</td></tr>
+<tr><td>BAND</td><td>7 bandes CDC</td><td>COD_BAND</td></tr>
+<tr><td>THEME</td><td>Thèmes + rotation SOCIETE + Discord</td><td>COD_THEME</td></tr>
+<tr><td>SLOT_BLOCK</td><td>Bloc 5+1</td><td>COD_SLOT</td></tr>
+<tr><td>FAUCET_CLAIM</td><td>+1 M4T3R idempotent</td><td>COD_CLAIM</td></tr>
+<tr><td>CHALLENGE</td><td>Wager 1–100</td><td>COD_CHALLENGE</td></tr>
+<tr><td>SKUAD</td><td>Squad taille libre</td><td>COD_SKUAD</td></tr>
+<tr><td>SKUAD_MEMBER</td><td>Adhésion</td><td>COD_SM</td></tr>
+<tr><td>SKUAD_UNION</td><td>Union / rivalité</td><td>COD_UNION</td></tr>
+<tr><td>SKUAD_TREASURY_LEDGER</td><td>Caisse 5%</td><td>COD_LEDGER</td></tr>
+<tr><td>LEAGUE</td><td>Ligue ∞</td><td>COD_LEAGUE</td></tr>
+<tr><td>LEAGUE_MEMBER</td><td>Multi-appartenance</td><td>COD_LM</td></tr>
+<tr><td>GUILD_MEMBER</td><td>HolloR4V3nation</td><td>COD_GM</td></tr>
+<tr><td>NAME_MIRROR</td><td>Pseudos + miroir host</td><td>COD_MIRROR</td></tr>
+<tr><td>DISCORD_PUNCH</td><td>Pointeuse hello/bye</td><td>COD_PUNCH</td></tr>
+<tr><td>ASSET_3D</td><td>10 GLTF/STL</td><td>COD_ASSET</td></tr>
+<tr><td>AUDIO_REDEEM</td><td>Son claim</td><td>COD_AUDIO</td></tr>
+<tr><td>WEEKLY_EXPORT</td><td>CSV/JSON/DOCX/PPTX</td><td>COD_EXPORT</td></tr>
+<tr><td>LEADERBOARD_CACHE</td><td>3 scopes</td><td>COD_LB</td></tr>
+<tr><td>PLAYER_SEED</td><td>Pool 26</td><td>COD_SEED</td></tr>
+<tr><td>MINOTOR_PREF</td><td>Coach minotOR</td><td>COD_MINO</td></tr>
+</table>
+<hr/>
+<h2>2. Associations &amp; cardinalités</h2>
+<table>
+<tr><th>Association</th><th>A</th><th>Card A</th><th>Card B</th><th>B</th><th>Règle / source</th></tr>
+<tr><td>possède</td><td>USER</td><td>(0,n)</td><td>(1,1)</td><td>TASK</td><td>RG03 RG04 — 0 tâche OK (empty msg)</td></tr>
+<tr><td>étiquette</td><td>TASK</td><td>(0,n)</td><td>(0,n)</td><td>TAG</td><td>via TASK_TAG · bonus</td></tr>
+<tr><td>tente</td><td>—</td><td>—</td><td>—</td><td>LOGIN_ATTEMPT</td><td>lié email/IP</td></tr>
+<tr><td>sessionne</td><td>USER</td><td>(0,n)</td><td>(1,1)</td><td>SESSION</td><td>RG02</td></tr>
+<tr><td>configure</td><td>USER</td><td>(0,1)</td><td>(1,1)</td><td>TREEYEAR</td><td>1 année active</td></tr>
+<tr><td>contient</td><td>TREEYEAR</td><td>(1,n)</td><td>(0,1)</td><td>SLOT_BLOCK</td><td>87600 seed</td></tr>
+<tr><td>classifie</td><td>BAND</td><td>(1,n)</td><td>(1,1)</td><td>SLOT_BLOCK</td><td>7 bandes</td></tr>
+<tr><td>thématise</td><td>THEME</td><td>(0,n)</td><td>(0,1)</td><td>SLOT_BLOCK</td><td></td></tr>
+<tr><td>unifie</td><td>TASK</td><td>(0,n)</td><td>(0,1)</td><td>SLOT_BLOCK</td><td>FK_TASK nullable</td></tr>
+<tr><td>claim</td><td>USER</td><td>(0,n)</td><td>(1,1)</td><td>FAUCET_CLAIM</td><td></td></tr>
+<tr><td>déclenche</td><td>SLOT_BLOCK</td><td>(0,1)</td><td>(1,1)</td><td>FAUCET_CLAIM</td><td>1 claim / slot</td></tr>
+<tr><td>taxe</td><td>FAUCET_CLAIM</td><td>(0,1)</td><td>(0,n)</td><td>SKUAD_TREASURY_LEDGER</td><td>5%</td></tr>
+<tr><td>challenger</td><td>USER</td><td>(0,n)</td><td>(1,1)</td><td>CHALLENGE</td><td></td></tr>
+<tr><td>opponent</td><td>USER</td><td>(0,n)</td><td>(1,1)</td><td>CHALLENGE</td><td>défaut Rutkarf</td></tr>
+<tr><td>compose_s</td><td>SKUAD</td><td>(1,n)*</td><td>(1,1)</td><td>SKUAD_MEMBER</td><td>*taille libre</td></tr>
+<tr><td>rejoint_s</td><td>USER</td><td>(0,n)</td><td>(1,1)</td><td>SKUAD_MEMBER</td><td></td></tr>
+<tr><td>unit</td><td>SKUAD</td><td>(0,n)</td><td>(0,n)</td><td>SKUAD</td><td>via SKUAD_UNION</td></tr>
+<tr><td>compose_l</td><td>LEAGUE</td><td>(0,n)</td><td>(1,1)</td><td>LEAGUE_MEMBER</td><td>∞</td></tr>
+<tr><td>rejoint_l</td><td>USER</td><td>(0,n)</td><td>(1,1)</td><td>LEAGUE_MEMBER</td><td>multi-ligues OK</td></tr>
+<tr><td>appartient_g</td><td>USER</td><td>(0,1)</td><td>(1,1)</td><td>GUILD_MEMBER</td><td>ouverte à tous</td></tr>
+<tr><td>miroir</td><td>USER</td><td>(0,1)</td><td>(1,1)</td><td>NAME_MIRROR</td><td></td></tr>
+<tr><td>pointe</td><td>USER</td><td>(0,n)</td><td>(1,1)</td><td>DISCORD_PUNCH</td><td></td></tr>
+<tr><td>punch_slot</td><td>SLOT_BLOCK</td><td>(0,n)</td><td>(0,1)</td><td>DISCORD_PUNCH</td><td>HELLO/BYE</td></tr>
+<tr><td>génère</td><td>USER</td><td>(0,n)</td><td>(1,1)</td><td>WEEKLY_EXPORT</td><td></td></tr>
+<tr><td>score</td><td>USER</td><td>(1,1)</td><td>(0,n)</td><td>LEADERBOARD_CACHE</td><td>3 scopes</td></tr>
+<tr><td>seed</td><td>PLAYER_SEED</td><td>(0,1)</td><td>(0,1)</td><td>USER</td><td>provision</td></tr>
+<tr><td>coach</td><td>USER</td><td>(0,1)</td><td>(1,1)</td><td>MINOTOR_PREF</td><td></td></tr>
+<tr><td>catalogue</td><td>ASSET_3D</td><td>—</td><td>—</td><td>—</td><td>référentiel</td></tr>
+<tr><td>son</td><td>AUDIO_REDEEM</td><td>—</td><td>—</td><td>—</td><td>référentiel</td></tr>
+</table>
+<p>\* Skuad : pas de plafond membres (corrige v1 « max 8 »).</p>
+<hr/>
+<h2>3. Diagramme EA principal</h2>
+<div class="diagram-note">Diagramme Mermaid : voir <code>docs/merise/02_MCD.md</code> (rendu interactif dans Cursor).</div>
+<hr/>
+<h2>4. UML classes (lecture Cursor)</h2>
+<div class="diagram-note">Diagramme Mermaid : voir <code>docs/merise/02_MCD.md</code> (rendu interactif dans Cursor).</div>
+<hr/>
+<h2>5. Règles métier MCD (socle + produit + résilience)</h2>
+<table>
+<tr><th>ID</th><th>Énoncé</th><th>Source</th></tr>
+<tr><td>RM-RG01</td><td>Email UNIQUE</td><td>RG01</td></tr>
+<tr><td>RM-RG02</td><td>Pas de CRUD TASK sans session</td><td>RG02</td></tr>
+<tr><td>RM-RG03-06</td><td>Isolation propriétaire serveur</td><td>RG03–06</td></tr>
+<tr><td>RM-RG07-11</td><td>Title/status/priority domaines</td><td>RG07–11</td></tr>
+<tr><td>RM-RG12</td><td>due nullable · overdue UI</td><td>RG12 T12</td></tr>
+<tr><td>RM-RG13</td><td>TERMINE reste listé si non delete/archive</td><td>RG13</td></tr>
+<tr><td>RM-SEC</td><td>password_hash · PDO · htmlspecialchars · owner check · CSRF · rate-limit</td><td>Client §8 + p.15</td></tr>
+<tr><td>RM-ATOM</td><td>5+1 · 10/h · 240/j · 87600/an</td><td>Exigences</td></tr>
+<tr><td>RM-FAUCET</td><td>claim si done · amount=1 · UNIQUE slot · year_cap 87600</td><td>faucet JSON</td></tr>
+<tr><td>RM-PAUSE</td><td>pause_minutes ne génère pas M4T3R</td><td>Exigences</td></tr>
+<tr><td>RM-WAGER</td><td>1–100 · ≤ balance · ≤ earned_today ≤240</td><td>Monitor</td></tr>
+<tr><td>RM-SKUAD</td><td>taille libre · 5% claim · défi/union</td><td>Monitor</td></tr>
+<tr><td>RM-GUILD</td><td>HolloR4V3nation ouverte</td><td>Multi</td></tr>
+<tr><td>RM-BAND</td><td>7 codes CDC (pas MORNING/WORK inventés)</td><td>CDC p.03</td></tr>
+<tr><td>RM-DISCORD</td><td>HELLO 12:42 · BYE 18:00 pour jour conforme</td><td>Exigences §5</td></tr>
+<tr><td>RM-EXPORT</td><td>CSV JSON DOCX PPTX</td><td>Multi API</td></tr>
+<tr><td>RM-MINO</td><td>ton safe · weekly dim 20h · no shame</td><td>Monitor</td></tr>
+</table>
+<hr/>
+<h2>6. Hors modèle relationnel (cité volontairement)</h2>
+<table>
+<tr><th>Élément</th><th>Pourquoi hors MCD table</th></tr>
+<tr><td>Filtres JavaScript statut/priorité</td><td>UI · T08 T09</td></tr>
+<tr><td>Viewport 375/768/1280</td><td>UI CDC p.06</td></tr>
+<tr><td>Charte couleurs</td><td>Design tokens non-entité</td></tr>
+<tr><td>Paths API <code>/api/...</code></td><td>Contrat HTTP · voir Multi §8</td></tr>
+<tr><td>Mesh Tor/HackRF/Cardputer/Bruce</td><td>Infra · HEBERGEMENT</td></tr>
+<tr><td>Tokens IA R4V3 / SAWT / Merch Caps</td><td>Économie future · pas MVP socle</td></tr>
+<tr><td>Confessionnel</td><td><strong>Hors scope</strong> explicite CDC</td></tr>
+</table>
+<hr/>
+<h1 class="">MLD — Modèle Logique de Données v2 (CI4 / MySQL|MariaDB)</h1>
+<div class="gold-rule"></div>
+<p><strong>Convention</strong> : tables <code>snake_case</code> · Models CI4 · PDO Query Builder</p>
+<p><strong>Pas d’exécution live</strong> : prépare <code>database.sql</code> livrable client (§12)</p>
+<hr/>
+<h2>1. Mapping entité → table</h2>
+<table>
+<tr><th>Entité</th><th>Table</th><th>PK</th></tr>
+<tr><td>USER</td><td><code>users</code></td><td><code>id</code></td></tr>
+<tr><td>TASK</td><td><code>tasks</code></td><td><code>id</code></td></tr>
+<tr><td>TAG</td><td><code>tags</code></td><td><code>id</code></td></tr>
+<tr><td>TASK_TAG</td><td><code>task_tags</code></td><td><code>id</code></td></tr>
+<tr><td>LOGIN_ATTEMPT</td><td><code>login_attempts</code></td><td><code>id</code></td></tr>
+<tr><td>TREEYEAR</td><td><code>treeyears</code></td><td><code>id</code></td></tr>
+<tr><td>BAND</td><td><code>bands</code></td><td><code>code</code></td></tr>
+<tr><td>THEME</td><td><code>themes</code></td><td><code>code</code></td></tr>
+<tr><td>SLOT_BLOCK</td><td><code>slot_blocks</code></td><td><code>id</code> VARCHAR(40)</td></tr>
+<tr><td>FAUCET_CLAIM</td><td><code>faucet_claims</code></td><td><code>id</code></td></tr>
+<tr><td>CHALLENGE</td><td><code>challenges</code></td><td><code>id</code></td></tr>
+<tr><td>SKUAD</td><td><code>skuads</code></td><td><code>id</code></td></tr>
+<tr><td>SKUAD_MEMBER</td><td><code>skuad_members</code></td><td><code>id</code></td></tr>
+<tr><td>SKUAD_UNION</td><td><code>skuad_unions</code></td><td><code>id</code></td></tr>
+<tr><td>SKUAD_TREASURY_LEDGER</td><td><code>skuad_treasury_ledger</code></td><td><code>id</code></td></tr>
+<tr><td>LEAGUE</td><td><code>leagues</code></td><td><code>id</code></td></tr>
+<tr><td>LEAGUE_MEMBER</td><td><code>league_members</code></td><td><code>id</code></td></tr>
+<tr><td>GUILD_MEMBER</td><td><code>guild_members</code></td><td><code>id</code></td></tr>
+<tr><td>NAME_MIRROR</td><td><code>name_mirrors</code></td><td><code>id</code></td></tr>
+<tr><td>DISCORD_PUNCH</td><td><code>discord_punches</code></td><td><code>id</code></td></tr>
+<tr><td>ASSET_3D</td><td><code>assets_3d</code></td><td><code>code</code></td></tr>
+<tr><td>AUDIO_REDEEM</td><td><code>audio_redeems</code></td><td><code>code</code></td></tr>
+<tr><td>WEEKLY_EXPORT</td><td><code>weekly_exports</code></td><td><code>id</code></td></tr>
+<tr><td>LEADERBOARD_CACHE</td><td><code>leaderboard_cache</code></td><td><code>id</code></td></tr>
+<tr><td>PLAYER_SEED</td><td><code>player_seeds</code></td><td><code>id</code></td></tr>
+<tr><td>MINOTOR_PREF</td><td><code>minotor_prefs</code></td><td><code>id</code></td></tr>
+</table>
+<p>Session PHP / CSRF : <strong>pas de table obligatoire</strong> (CI4 Session + Security filter).</p>
+<hr/>
+<h2>2. Tables socle (SQL logique)</h2>
+<h3><code>users</code></h3>
+<table>
+<tr><th>Colonne</th><th>Type SQL</th><th>Null</th><th>Défaut</th><th>Notes</th></tr>
+<tr><td>id</td><td>INT UNSIGNED AI</td><td>N</td><td></td><td>PK</td></tr>
+<tr><td>pseudo</td><td>VARCHAR(50)</td><td>N</td><td></td><td>affichage multi = pseudo only</td></tr>
+<tr><td>email</td><td>VARCHAR(180)</td><td>N</td><td></td><td><strong>UNIQUE</strong> RG01</td></tr>
+<tr><td>password_hash</td><td>VARCHAR(255)</td><td>O</td><td>NULL</td><td>NOT NULL si auth=PASSWORD</td></tr>
+<tr><td>auth_provider</td><td>VARCHAR(20)</td><td>N</td><td><code>&#x27;PASSWORD&#x27;</code></td><td>PASSWORD\</td><td>OAUTH2\</td><td>DISCORD</td></tr>
+<tr><td>oauth_sub</td><td>VARCHAR(128)</td><td>O</td><td>NULL</td><td>UNIQUE nullable</td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>N</td><td>CURRENT_TIMESTAMP</td><td></td></tr>
+<tr><td>updated_at</td><td>DATETIME</td><td>O</td><td>NULL</td><td></td></tr>
+<tr><td>avatar_mode</td><td>VARCHAR(10)</td><td>O</td><td><code>&#x27;2D&#x27;</code></td><td></td></tr>
+<tr><td>avatar_visibility</td><td>VARCHAR(10)</td><td>N</td><td><code>&#x27;public&#x27;</code></td><td></td></tr>
+<tr><td>avatar_style</td><td>VARCHAR(40)</td><td>N</td><td><code>&#x27;pixel_glass_cyberpunk&#x27;</code></td><td></td></tr>
+<tr><td>role</td><td>VARCHAR(20)</td><td>N</td><td><code>&#x27;PLAYER&#x27;</code></td><td>ADMIN_GLOBAL=Rutkarf</td></tr>
+<tr><td>m4t3r_balance</td><td>INT UNSIGNED</td><td>N</td><td>0</td><td></td></tr>
+<tr><td>m4t3r_earned_today</td><td>SMALLINT UNSIGNED</td><td>N</td><td>0</td><td>cap wager</td></tr>
+<tr><td>earned_day</td><td>DATE</td><td>O</td><td>NULL</td><td>reset compteur</td></tr>
+<tr><td>wallet</td><td>VARCHAR(128)</td><td>O</td><td>NULL</td><td></td></tr>
+<tr><td>leaderboard_public</td><td>TINYINT(1)</td><td>N</td><td>1</td><td></td></tr>
+<tr><td>leaderboard_private_url</td><td>VARCHAR(255)</td><td>O</td><td>NULL</td><td></td></tr>
+<tr><td>is_demo</td><td>TINYINT(1)</td><td>N</td><td>0</td><td>demo@resurgences.local</td></tr>
+<tr><td>is_active</td><td>TINYINT(1)</td><td>N</td><td>1</td><td></td></tr>
+</table>
+<p><strong>Index</strong> : <code>uk_users_email</code> · <code>uk_users_oauth_sub</code> · <code>idx_users_pseudo</code></p>
+<p><strong>Seed démo</strong> : <code>demo@resurgences.local</code> / hash de <code>DemoResurgences2027!</code> · <code>is_demo=1</code></p>
+<h3><code>tasks</code></h3>
+<table>
+<tr><th>Colonne</th><th>Type</th><th>Null</th><th>Défaut</th><th>Notes</th></tr>
+<tr><td>id</td><td>INT UNSIGNED AI</td><td>N</td><td></td><td>PK</td></tr>
+<tr><td>user_id</td><td>INT UNSIGNED</td><td>N</td><td></td><td>FK CASCADE RG03</td></tr>
+<tr><td>title</td><td>VARCHAR(120)</td><td>N</td><td></td><td>RG07</td></tr>
+<tr><td>description</td><td>TEXT</td><td>O</td><td>NULL</td><td></td></tr>
+<tr><td>status</td><td>VARCHAR(20)</td><td>N</td><td><code>&#x27;A_FAIRE&#x27;</code></td><td>RG08 RG10</td></tr>
+<tr><td>priority</td><td>VARCHAR(10)</td><td>N</td><td><code>&#x27;MOYENNE&#x27;</code></td><td>RG09 RG11</td></tr>
+<tr><td>due_date</td><td>DATE</td><td>O</td><td>NULL</td><td>RG12</td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>N</td><td>NOW</td><td></td></tr>
+<tr><td>updated_at</td><td>DATETIME</td><td>N</td><td>ON UPDATE</td><td></td></tr>
+<tr><td>archived</td><td>TINYINT(1)</td><td>N</td><td>0</td><td>bonus soft-delete</td></tr>
+<tr><td>archived_at</td><td>DATETIME</td><td>O</td><td>NULL</td><td></td></tr>
+</table>
+<p><strong>CHECK</strong> : <code>status IN (&#x27;A_FAIRE&#x27;,&#x27;EN_COURS&#x27;,&#x27;TERMINE&#x27;)</code> · <code>priority IN (&#x27;BASSE&#x27;,&#x27;MOYENNE&#x27;,&#x27;HAUTE&#x27;)</code></p>
+<p><strong>Index</strong> : <code>idx_tasks_user_status (user_id, status)</code> · <code>idx_tasks_user_priority (user_id, priority)</code> · <code>idx_tasks_user_due (user_id, due_date)</code></p>
+<p><strong>RG13</strong> : pas de filtre SQL qui cache <code>TERMINE</code> par défaut (sauf <code>archived=1</code> bonus).</p>
+<h3><code>tags</code> / <code>task_tags</code></h3>
+<table>
+<tr><th>tags</th><th>task_tags</th></tr>
+<tr><td>id, user_id FK, name VARCHAR(40), UNIQUE(user_id,name)</td><td>id, task_id FK, tag_id FK, UNIQUE(task_id,tag_id)</td></tr>
+</table>
+<h3><code>login_attempts</code></h3>
+<p><code>id, email_tried, ip VARCHAR(45), success TINYINT, attempted_at</code> · index <code>(email_tried, attempted_at)</code> · <code>(ip, attempted_at)</code></p>
+<hr/>
+<h2>3. Tables TreeYear</h2>
+<h3><code>treeyears</code></h3>
+<table>
+<tr><th>Colonne</th><th>Type</th><th>Notes</th></tr>
+<tr><td>id</td><td>INT PK</td><td></td></tr>
+<tr><td>user_id</td><td>INT UNIQUE FK</td><td>1 config active</td></tr>
+<tr><td>product</td><td>VARCHAR(64) DEFAULT &#x27;TreeYear Resurgence&#x27;</td><td></td></tr>
+<tr><td>year</td><td>SMALLINT</td><td>2027</td></tr>
+<tr><td>tz</td><td>VARCHAR(64) DEFAULT &#x27;Europe/Paris&#x27;</td><td></td></tr>
+<tr><td>slot_total</td><td>INT DEFAULT 87600 CHECK</td><td></td></tr>
+<tr><td>slots_day</td><td>SMALLINT DEFAULT 240</td><td></td></tr>
+<tr><td>blocks_per_hour</td><td>TINYINT DEFAULT 10</td><td></td></tr>
+<tr><td>work_min</td><td>TINYINT DEFAULT 5</td><td></td></tr>
+<tr><td>pause_min</td><td>TINYINT DEFAULT 1</td><td></td></tr>
+<tr><td>sleep_start</td><td>CHAR(5) DEFAULT &#x27;23:00&#x27;</td><td></td></tr>
+<tr><td>sleep_end</td><td>CHAR(5) DEFAULT &#x27;07:00&#x27;</td><td></td></tr>
+<tr><td>ping_sleep</td><td>TINYINT DEFAULT 1</td><td></td></tr>
+<tr><td>reward_night</td><td>TINYINT DEFAULT 1</td><td></td></tr>
+<tr><td>all_nighter_ok</td><td>TINYINT DEFAULT 1</td><td></td></tr>
+<tr><td>themes_modifiable</td><td>TINYINT DEFAULT 1</td><td></td></tr>
+<tr><td>perso_editable</td><td>TINYINT DEFAULT 1</td><td></td></tr>
+<tr><td>visibility_fields</td><td>JSON NULL</td><td></td></tr>
+<tr><td>active</td><td>TINYINT DEFAULT 1</td><td></td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td></td></tr>
+</table>
+<h3><code>bands</code> (seed 7 — <strong>corrige v1</strong>)</h3>
+<table>
+<tr><th>code</th><th>label</th><th>hours</th><th>slots_typical</th><th>sort</th></tr>
+<tr><td>SLEEP</td><td>Sommeil</td><td>23–07</td><td>80</td><td>0</td></tr>
+<tr><td>SPORT</td><td>Sport</td><td>07–08</td><td>10</td><td>1</td></tr>
+<tr><td>SOCIETE</td><td>Studio</td><td>08–12</td><td>40</td><td>2</td></tr>
+<tr><td>RESURGENCES</td><td>Resurgences</td><td>12–18</td><td>60</td><td>3</td></tr>
+<tr><td>TRANSITION</td><td>Transition</td><td>18–19</td><td>10</td><td>4</td></tr>
+<tr><td>CULTURE</td><td>Culture</td><td>19–20</td><td>10</td><td>5</td></tr>
+<tr><td>PERSO</td><td>Perso</td><td>20–23</td><td>30</td><td>6</td></tr>
+</table>
+<h3><code>themes</code></h3>
+<p><code>code PK, label, band_default FK NULL, weekday VARCHAR(10) NULL, is_system TINYINT</code></p>
+<p>Seed minimal : <code>Discord_bonjour</code>, <code>Discord_aurevoir</code>, <code>Plan</code>, <code>Factu</code>, <code>Pi</code>, <code>Moon</code>, <code>Admin_Societe</code>, thèmes SLEEP/CULTURE…</p>
+<h3><code>slot_blocks</code></h3>
+<table>
+<tr><th>Colonne</th><th>Type</th><th>Notes</th></tr>
+<tr><td>id</td><td>VARCHAR(40) PK</td><td>ISO + offset</td></tr>
+<tr><td>user_id</td><td>INT FK</td><td></td></tr>
+<tr><td>treeyear_id</td><td>INT FK NULL</td><td></td></tr>
+<tr><td>task_id</td><td>INT FK NULL ON DELETE SET NULL</td><td>unification</td></tr>
+<tr><td>slot_date</td><td>DATE</td><td></td></tr>
+<tr><td>hour</td><td>TINYINT CHECK 0–23</td><td></td></tr>
+<tr><td>block_index</td><td>TINYINT CHECK 0–9</td><td></td></tr>
+<tr><td>band</td><td>VARCHAR(20) FK bands</td><td></td></tr>
+<tr><td>theme_code</td><td>VARCHAR(40) FK themes NULL</td><td></td></tr>
+<tr><td>objective</td><td>TEXT NULL</td><td></td></tr>
+<tr><td>status</td><td>VARCHAR(15) DEFAULT &#x27;todo&#x27;</td><td>todo\</td><td>doing\</td><td>done\</td><td>skipped\</td><td>OFF</td></tr>
+<tr><td>work_starts_at</td><td>DATETIME</td><td></td></tr>
+<tr><td>work_ends_at</td><td>DATETIME</td><td></td></tr>
+<tr><td>pause_ends_at</td><td>DATETIME</td><td></td></tr>
+<tr><td>work_minutes</td><td>TINYINT DEFAULT 5</td><td></td></tr>
+<tr><td>pause_minutes</td><td>TINYINT DEFAULT 1</td><td></td></tr>
+<tr><td>reward_m4t3r</td><td>SMALLINT DEFAULT 1</td><td></td></tr>
+<tr><td>token</td><td>VARCHAR(10) DEFAULT &#x27;M4T3R&#x27;</td><td></td></tr>
+<tr><td>faucet</td><td>VARCHAR(40) DEFAULT &#x27;R4V3chain&#x27;</td><td></td></tr>
+<tr><td>m4t3r_claimed</td><td>TINYINT DEFAULT 0</td><td></td></tr>
+<tr><td>predefined</td><td>TINYINT DEFAULT 1</td><td></td></tr>
+<tr><td>weekend</td><td>TINYINT DEFAULT 0</td><td></td></tr>
+<tr><td>priority</td><td>VARCHAR(10) NULL</td><td></td></tr>
+<tr><td>apply_state</td><td>VARCHAR(20) NULL</td><td></td></tr>
+<tr><td>updated_at</td><td>DATETIME NULL</td><td></td></tr>
+</table>
+<p><strong>Index</strong> : <code>idx_slot_user_date_band (user_id, slot_date, band)</code> · <code>idx_slot_user_status (user_id, status)</code> · <code>idx_slot_task (task_id)</code> · <code>idx_slot_theme (theme_code)</code></p>
+<h3><code>faucet_claims</code></h3>
+<table>
+<tr><th>Colonne</th><th>Type</th><th>Notes</th></tr>
+<tr><td>id</td><td>BIGINT AI PK</td><td></td></tr>
+<tr><td>slot_id</td><td>VARCHAR(40) <strong>UNIQUE</strong> FK</td><td>idempotence</td></tr>
+<tr><td>user_id</td><td>INT FK</td><td></td></tr>
+<tr><td>amount</td><td>SMALLINT DEFAULT 1 CHECK (=1)</td><td></td></tr>
+<tr><td>token</td><td>VARCHAR(10) DEFAULT &#x27;M4T3R&#x27;</td><td></td></tr>
+<tr><td>txid_or_mock</td><td>VARCHAR(80) NULL</td><td></td></tr>
+<tr><td>proof_url</td><td>VARCHAR(255) NULL</td><td></td></tr>
+<tr><td>wallet_or_user</td><td>VARCHAR(128) NULL</td><td></td></tr>
+<tr><td>skuad_tax_bp</td><td>SMALLINT DEFAULT 500</td><td>5%</td></tr>
+<tr><td>claimed_at</td><td>DATETIME</td><td></td></tr>
+</table>
+<h3><code>challenges</code></h3>
+<p><code>id, challenger_id FK, opponent_id FK, wager_m4t3r SMALLINT CHECK (1..100), metric, duration_h, status, winner_id NULL, skuad_a_id NULL, skuad_b_id NULL, created_at, ends_at</code></p>
+<p>Index : <code>(status)</code>, <code>(challenger_id, opponent_id)</code></p>
+<h3>Skuad cluster</h3>
+<table>
+<tr><th>Table</th><th>Colonnes clés</th><th>Contraintes</th></tr>
+<tr><td>skuads</td><td>id, name, motto, owner_id, max_members <strong>NULL=∞</strong>, league_id NULL, created_at</td><td></td></tr>
+<tr><td>skuad_members</td><td>id, skuad_id, user_id, role, joined_at</td><td>UNIQUE(skuad_id,user_id)</td></tr>
+<tr><td>skuad_unions</td><td>id, skuad_left_id, skuad_right_id, kind UNION\</td><td>RIVAL, created_at</td><td>CHECK left≠right · UNIQUE pair</td></tr>
+<tr><td>skuad_treasury_ledger</td><td>id, skuad_id, claim_id NULL, user_id NULL, delta_m4t3r, reason, created_at</td><td></td></tr>
+</table>
+<h3>Ligues / guilde / miroirs / punches</h3>
+<p>Identiques dictionnaire ; indexes UNIQUE membership ; <code>guild_members.user_id UNIQUE</code> ; <code>discord_punches (user_id, punched_at)</code> + <code>slot_id</code> nullable.</p>
+<h3>Assets / audio / export / LB / seed / minotOR</h3>
+<table>
+<tr><th>Table</th><th>PK / notes</th></tr>
+<tr><td>assets_3d</td><td><code>code</code> VARCHAR(40) · paths gltf/stl · usable flags</td></tr>
+<tr><td>audio_redeems</td><td><code>code</code> · wav/raw · trigger <code>done_claim</code></td></tr>
+<tr><td>weekly_exports</td><td>UNIQUE(user_id, week_start, format) · format CSV\</td><td>JSON\</td><td>DOCX\</td><td>PPTX</td></tr>
+<tr><td>leaderboard_cache</td><td>UNIQUE(scope, user_id) · scopes all_time\</td><td>day_24h\</td><td>streak</td></tr>
+<tr><td>player_seeds</td><td>pseudo UNIQUE · is_admin_default · provisioned</td></tr>
+<tr><td>minotor_prefs</td><td>user_id UNIQUE · tone safe_kind · weekly_sun_20h</td></tr>
+</table>
+<hr/>
+<h2>4. FK résumé</h2>
+<div class="diagram-note">Bloc code (<code>code</code>) omis à l’export print.</div>
+<hr/>
+<h2>5. Index prioritaires (recette + perf)</h2>
+<table>
+<tr><th>Besoin</th><th>Index</th></tr>
+<tr><td>T02 / RG01</td><td>UNIQUE users.email</td></tr>
+<tr><td>T05–T09 listes</td><td>(user_id, status) (user_id, priority)</td></tr>
+<tr><td>T10 isolation</td><td>filtre <code>user_id = session</code> obligatoire en Model</td></tr>
+<tr><td>T12 overdue</td><td>(user_id, due_date, status)</td></tr>
+<tr><td>Faucet idempotent</td><td>UNIQUE faucet_claims.slot_id</td></tr>
+<tr><td>Vue jour TreeYear</td><td>(user_id, slot_date, band)</td></tr>
+<tr><td>Wager / multi</td><td>challenges players · leaderboard_cache scope</td></tr>
+<tr><td>Rate-limit</td><td>login_attempts (email, attempted_at)</td></tr>
+</table>
+<hr/>
+<h2>6. Enums / CHECK stratégie</h2>
+<p>VARCHAR + CHECK (portable) <strong>ou</strong> ENUM MySQL pour domaines stables.</p>
+<p>Validation <strong>serveur obligatoire</strong> même si Angular valide (CDC p.15).</p>
+<hr/>
+<h2>7. Livrable SQL client (§12) — contenu minimal attendu</h2>
+<ol>
+<li>CREATE DATABASE + tables <code>users</code>, <code>tasks</code> (+ index)</li>
+<li>Option TreeYear : reste des tables</li>
+<li>SEED bands ×7 · themes Discord · assets ×10 · audio · player_seeds ×26 · user demo · admin Rutkarf</li>
+<li>README installation (hors MLD fichier)</li>
+</ol>
+<hr/>
+<h2>8. Alignement Models CI4 (prévision)</h2>
+<p><code>UserModel</code>, <code>TaskModel</code>, <code>SlotBlockModel</code>, <code>FaucetClaimModel</code>, <code>ChallengeModel</code>, <code>SkuadModel</code>, …</p>
+<p><code>$useTimestamps = true</code> où <code>created_at</code>/<code>updated_at</code> · <code>$allowedFields</code> hors PK · callbacks owner-check.</p>
+<hr/>
+<h1 class="">Matrice RG / T → attributs Merise v2</h1>
+<div class="gold-rule"></div>
+<p><strong>Source de vérité RG/T</strong> : CDC TreeYear p.13–16 + client PDF §5 et §10 (verbatim).</p>
+<p><strong>v1 erronée</strong> : les libellés RG/T avaient été inventés — <strong>corrigés ci-dessous</strong>.</p>
+<hr/>
+<h2>0. Verbatim règles de gestion (client)</h2>
+<table>
+<tr><th>RG</th><th>Texte intégral</th><th>Impact données</th></tr>
+<tr><td><strong>RG01</strong></td><td>Une adresse e-mail ne peut appartenir qu’à un seul compte.</td><td><code>users.email</code> <strong>UNIQUE</strong></td></tr>
+<tr><td><strong>RG02</strong></td><td>Un utilisateur doit être connecté pour gérer ses tâches.</td><td>Session <code>user_id</code> · pas d’API TASK anonyme</td></tr>
+<tr><td><strong>RG03</strong></td><td>Une tâche appartient à un seul utilisateur.</td><td><code>tasks.user_id</code> FK (1,1)</td></tr>
+<tr><td><strong>RG04</strong></td><td>Un utilisateur peut posséder plusieurs tâches.</td><td>Cardinalité USER (0,n) TASK</td></tr>
+<tr><td><strong>RG05</strong></td><td>Un utilisateur ne peut modifier que ses propres tâches.</td><td>WHERE user_id=session avant UPDATE</td></tr>
+<tr><td><strong>RG06</strong></td><td>Un utilisateur ne peut supprimer que ses propres tâches.</td><td>idem DELETE</td></tr>
+<tr><td><strong>RG07</strong></td><td>Une tâche possède obligatoirement un titre.</td><td><code>title</code> NOT NULL · trim ≠ &#x27;&#x27;</td></tr>
+<tr><td><strong>RG08</strong></td><td>Une tâche possède obligatoirement un statut.</td><td><code>status</code> NOT NULL</td></tr>
+<tr><td><strong>RG09</strong></td><td>Une tâche possède obligatoirement une priorité.</td><td><code>priority</code> NOT NULL</td></tr>
+<tr><td><strong>RG10</strong></td><td>Les statuts disponibles sont : À faire, En cours et Terminé.</td><td>ENUM <code>A_FAIRE</code>\</td><td><code>EN_COURS</code>\</td><td><code>TERMINE</code></td></tr>
+<tr><td><strong>RG11</strong></td><td>Les priorités disponibles sont : Basse, Moyenne et Haute.</td><td>ENUM <code>BASSE</code>\</td><td><code>MOYENNE</code>\</td><td><code>HAUTE</code></td></tr>
+<tr><td><strong>RG12</strong></td><td>La date limite est facultative.</td><td><code>due_date</code> NULL OK · signalement UI si overdue</td></tr>
+<tr><td><strong>RG13</strong></td><td>Une tâche terminée reste visible tant qu’elle n’est pas supprimée.</td><td>Pas de hide auto sur <code>TERMINE</code> · delete explicite (ou archive bonus)</td></tr>
+</table>
+<hr/>
+<h2>1. Verbatim recette T01–T12 (CDC p.16)</h2>
+<table>
+<tr><th>ID</th><th>Action</th><th>Résultat attendu</th><th>RG liés</th><th>Attributs / tables</th><th>Assertion technique</th></tr>
+<tr><td><strong>T01</strong></td><td>Compte données valides</td><td>Compte créé</td><td>—</td><td>users.pseudo, email, password_hash, created_at</td><td>INSERT OK · hash ≠ clair</td></tr>
+<tr><td><strong>T02</strong></td><td>Deux comptes même e-mail</td><td>Second <strong>refusé</strong></td><td>RG01</td><td>users.email UNIQUE</td><td>contrainte ou 409</td></tr>
+<tr><td><strong>T03</strong></td><td>Bons identifiants</td><td>Dashboard</td><td>RG02</td><td>email + password_verify · session</td><td>session user_id set</td></tr>
+<tr><td><strong>T04</strong></td><td>Mauvais mdp</td><td>Message d’erreur</td><td>—</td><td>password_hash</td><td>pas de session · login_attempts</td></tr>
+<tr><td><strong>T05</strong></td><td>Créer tâche</td><td>En liste</td><td>RG04,07–09</td><td>title, status, priority, user_id</td><td>FK=session · list refresh</td></tr>
+<tr><td><strong>T06</strong></td><td>Modifier tâche</td><td>Données enregistrées</td><td>RG05,07–09</td><td>title, description, status, priority, due_date, updated_at</td><td>owner check</td></tr>
+<tr><td><strong>T07</strong></td><td>Supprimer</td><td>Disparu BDD + liste</td><td>RG06</td><td>tasks.id</td><td>DELETE owner · confirmation UI</td></tr>
+<tr><td><strong>T08</strong></td><td>Filtrer terminées</td><td>Seules terminées</td><td>RG10,13</td><td>status=<code>TERMINE</code></td><td>filtre · terminées <strong>encore en BDD</strong></td></tr>
+<tr><td><strong>T09</strong></td><td>Filtrer priorité haute</td><td>Seules hautes</td><td>RG11</td><td>priority=<code>HAUTE</code></td><td>index (user_id,priority)</td></tr>
+<tr><td><strong>T10</strong></td><td>Modifier tâche d’autrui</td><td><strong>Refusé</strong></td><td>RG03,05</td><td>user_id ≠ session</td><td>403/404 · pas d’update</td></tr>
+<tr><td><strong>T11</strong></td><td>Dashboard sans connexion</td><td>Redirect connexion</td><td>RG02</td><td>SESSION absente</td><td>middleware auth</td></tr>
+<tr><td><strong>T12</strong></td><td>Deadline dépassée non terminée</td><td>Identifiable visuellement</td><td>RG12</td><td>due_date + status≠TERMINE</td><td>classe CSS overdue (dérivé)</td></tr>
+</table>
+<hr/>
+<h2>2. Matrice croisée attributs socle × RG × T</h2>
+<table>
+<tr><th>Attribut</th><th>RG</th><th>T</th><th>Notes</th></tr>
+<tr><td>users.id</td><td>RG02 RG03 RG05 RG06</td><td>T01 T03 T05–T12</td><td>session pivot</td></tr>
+<tr><td>users.email</td><td><strong>RG01</strong></td><td>T01 <strong>T02</strong> T03 T04</td><td>UNIQUE</td></tr>
+<tr><td>users.password_hash</td><td>§8 sécu</td><td>T01 T03 <strong>T04</strong></td><td>password_hash/verify</td></tr>
+<tr><td>users.pseudo</td><td>§4.1</td><td>T01</td><td></td></tr>
+<tr><td>users.created_at</td><td>—</td><td>T01</td><td></td></tr>
+<tr><td>users.auth_provider</td><td>Multi (ext.)</td><td>—</td><td>PASSWORD défaut socle</td></tr>
+<tr><td>tasks.id</td><td>RG03–06</td><td>T05–T10 T07</td><td></td></tr>
+<tr><td>tasks.user_id</td><td><strong>RG03 RG04 RG05 RG06</strong></td><td>T05–T10 T12</td><td>isolation</td></tr>
+<tr><td>tasks.title</td><td><strong>RG07</strong></td><td>T05 T06</td><td></td></tr>
+<tr><td>tasks.description</td><td>§4.3</td><td>T05 T06</td><td>nullable</td></tr>
+<tr><td>tasks.status</td><td><strong>RG08 RG10 RG13</strong></td><td>T05 T06 <strong>T08</strong> T12</td><td></td></tr>
+<tr><td>tasks.priority</td><td><strong>RG09 RG11</strong></td><td>T05 T06 <strong>T09</strong></td><td></td></tr>
+<tr><td>tasks.due_date</td><td><strong>RG12</strong></td><td>T05 T06 <strong>T12</strong></td><td>nullable</td></tr>
+<tr><td>tasks.created_at / updated_at</td><td>SQL client</td><td>T05 T06</td><td></td></tr>
+<tr><td>tasks.archived</td><td>bonus §11</td><td>—</td><td>n’invalide pas T07 hard delete min.</td></tr>
+<tr><td>SESSION / CSRF</td><td>RG02 · §8 · résilient</td><td>T03 T11</td><td></td></tr>
+<tr><td>login_attempts</td><td>résilient p.15</td><td>T04</td><td>rate-limit</td></tr>
+</table>
+<hr/>
+<h2>3. Sécurité minimale §8 → contrôles (cités)</h2>
+<table>
+<tr><th>Exigence §8</th><th>Couverture Merise / MLD</th></tr>
+<tr><td>Jamais mdp clair</td><td>password_hash NOT plaintext</td></tr>
+<tr><td>password_hash / password_verify</td><td>USER colonnes + T01/T03/T04</td></tr>
+<tr><td>PDO préparé</td><td>MLD CI4 Models (pas de concat SQL)</td></tr>
+<tr><td>htmlspecialchars affichage</td><td>hors BDD · contrainte front</td></tr>
+<tr><td>Session avant pages privées</td><td>RG02 T11</td></tr>
+<tr><td>Owner serveur</td><td>RG05 RG06 T10</td></tr>
+<tr><td>Ne pas faire confiance aux IDs URL</td><td>bind + owner WHERE</td></tr>
+<tr><td><strong>CSRF</strong> mutative</td><td>session CSRF token</td></tr>
+<tr><td><strong>Rate-limit login</strong></td><td>login_attempts</td></tr>
+<tr><td><strong>.env hors Git</strong></td><td>hors table · livrable README</td></tr>
+<tr><td><strong>HTTPS exposé</strong></td><td>infra</td></tr>
+<tr><td><strong>Validation serveur</strong></td><td>CHECK + Model validation</td></tr>
+</table>
+<hr/>
+<h2>4. Pages / parcours §6–7 → entités</h2>
+<table>
+<tr><th>Page / étape</th><th>Entités touchées</th></tr>
+<tr><td>Inscription</td><td>USER</td></tr>
+<tr><td>Connexion / déconnexion</td><td>USER · SESSION · LOGIN_ATTEMPT</td></tr>
+<tr><td>Dashboard + filtres JS</td><td>TASK (status, priority)</td></tr>
+<tr><td>Ajouter</td><td>TASK INSERT</td></tr>
+<tr><td>Modifier</td><td>TASK UPDATE owner</td></tr>
+<tr><td>Détail (facultatif)</td><td>TASK READ</td></tr>
+<tr><td>Parcours 1→10 CDC</td><td>USER+TASK+SESSION boucle complète</td></tr>
+</table>
+<hr/>
+<h2>5. TreeYear — règles produit → attributs (hors RG client, cités)</h2>
+<table>
+<tr><th>Règle produit</th><th>Attributs</th><th>Test produit (futur)</th></tr>
+<tr><td>Atome 5+1 · 10/h · 240/j · 87600/an</td><td>treeyears.* · slot_blocks work/pause/index</td><td>TY-ATOM</td></tr>
+<tr><td>Bandes SLEEP…PERSO (7)</td><td>bands.code · slot_blocks.band</td><td>TY-BAND</td></tr>
+<tr><td>Claim +1 idempotent</td><td>faucet_claims.slot_id UNIQUE · amount=1 · m4t3r_claimed</td><td>TY-FAUCET</td></tr>
+<tr><td>Pause ne paye pas</td><td>pause_minutes hors earn</td><td>TY-PAUSE</td></tr>
+<tr><td>Wager 1–100 · ≤ balance · ≤ earned_today</td><td>challenges.wager · users.m4t3r_*</td><td>TY-WAGER</td></tr>
+<tr><td>Skuad libre · 5% · union</td><td>skuads.max_members NULL · ledger · unions</td><td>TY-SKUAD</td></tr>
+<tr><td>Guild ouverte</td><td>guild_members</td><td>TY-GUILD</td></tr>
+<tr><td>Discord 12:42 / 18:00</td><td>themes + discord_punches + slot</td><td>TY-PUNCH</td></tr>
+<tr><td>Exports CSV/JSON/DOCX/PPTX</td><td>weekly_exports.format</td><td>TY-EXPORT</td></tr>
+<tr><td>Leaderboards 3 scopes</td><td>leaderboard_cache.scope</td><td>TY-LB</td></tr>
+<tr><td>minotOR safe · dim 20h</td><td>minotor_prefs</td><td>TY-MINO</td></tr>
+<tr><td>10 assets + audio</td><td>assets_3d · audio_redeems</td><td>TY-ASSET</td></tr>
+<tr><td>Seed 26 · adversaire Rutkarf</td><td>player_seeds · users.role</td><td>TY-SEED</td></tr>
+<tr><td>Auth OAuth2/Discord</td><td>users.auth_provider · oauth_sub</td><td>TY-AUTH</td></tr>
+<tr><td>Name mirror sans domaine</td><td>name_mirrors.*</td><td>TY-MIRROR</td></tr>
+<tr><td>Lien TASK↔SLOT</td><td>slot_blocks.task_id NULL</td><td>TY-UNIFY</td></tr>
+</table>
+<hr/>
+<h2>6. Bonus client §11 (non bloquants socle — cités)</h2>
+<table>
+<tr><th>Bonus</th><th>Attributs</th></tr>
+<tr><td>Recherche mot-clé</td><td>FULLTEXT title/description (index optionnel)</td></tr>
+<tr><td>Tri due/priority</td><td>ORDER BY due_date / priority</td></tr>
+<tr><td>Compteur par statut</td><td>agrégat GROUP BY status</td></tr>
+<tr><td>Barre % terminées</td><td>dérivé</td></tr>
+<tr><td>Mode sombre</td><td>préférence UI (hors BDD ou JSN user)</td></tr>
+<tr><td>Catégories/étiquettes</td><td>tags · task_tags</td></tr>
+<tr><td>Archivage</td><td>tasks.archived</td></tr>
+<tr><td>DnD statut</td><td>UPDATE status</td></tr>
+<tr><td>AJAX / API REST</td><td>couche accès · déjà cible TreeYear</td></tr>
+</table>
+<hr/>
+<h2>7. Livrables §12 → artefacts données</h2>
+<table>
+<tr><th>Livrable</th><th>Lien Merise</th></tr>
+<tr><td>Code source</td><td>Models ↔ MLD</td></tr>
+<tr><td><strong>Fichier SQL</strong></td><td>CREATE + seed MLD §7</td></tr>
+<tr><td>README install</td><td>.env · PDO · demo</td></tr>
+<tr><td>Compte démo</td><td>users.is_demo seed</td></tr>
+<tr><td>Git propre</td><td>pas de .env / secrets</td></tr>
+<tr><td>Doc user courte</td><td>hors DD</td></tr>
+</table>
+<hr/>
+<h2>8. Checklist conformité dictionnaire</h2>
+<table>
+<tr><th>Item</th><th>Statut v2</th></tr>
+<tr><td>RG01–13 verbatim mappés</td><td>OK</td></tr>
+<tr><td>T01–T12 verbatim mappés</td><td>OK</td></tr>
+<tr><td>Bandes CDC (7) pas inventées</td><td>OK</td></tr>
+<tr><td>Faucet proof_url / tax 5%</td><td>OK</td></tr>
+<tr><td>Skuad ∞ / union / ledger</td><td>OK</td></tr>
+<tr><td>Export DOCX/PPTX</td><td>OK</td></tr>
+<tr><td>Auth OAuth2/Discord</td><td>OK</td></tr>
+<tr><td>Résilience CSRF/rate-limit/demo</td><td>OK</td></tr>
+<tr><td>Omissions v1 listées dans README</td><td>OK</td></tr>
+</table>
+<hr/>
+<h2>9. Synthèse couverture</h2>
+<table>
+<tr><th>Périmètre</th><th>RG</th><th>T</th><th>Dictionnaire</th></tr>
+<tr><td>Socle USER/TASK</td><td>RG01–13</td><td>T01–T12</td><td>Package A + bonus</td></tr>
+<tr><td>Sécurité §8 + résilient</td><td>—</td><td>T03 T04 T10 T11</td><td>LOGIN_ATTEMPT · SESSION</td></tr>
+<tr><td>TreeYear slots/faucet/multi</td><td>produit</td><td>TY-* futurs</td><td>Package B complet</td></tr>
+<tr><td>Hors scope confessionnel</td><td>—</td><td>—</td><td>exclu explicitement</td></tr>
+</table>
+</body></html>
