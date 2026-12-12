@@ -1,11 +1,13 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { tap, catchError, of, finalize } from 'rxjs';
 import { ApiService } from './api.service';
+import { AuthService } from './auth.service';
 import { ApiOk, Task, TaskPriority, TaskStatus } from '../models/models';
 
 @Injectable({ providedIn: 'root' })
 export class TasksService {
   private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   readonly tasks = signal<Task[]>([]);
   readonly filter = signal<'ALL' | TaskStatus>('ALL');
   readonly priorityFilter = signal<'ALL' | TaskPriority>('ALL');
@@ -23,6 +25,8 @@ export class TasksService {
   });
 
   load() {
+    // Anonymous boot must not fire /tasks (401 in console + interceptor redirect).
+    if (!this.auth.isLoggedIn()) return of(null);
     this.loading.set(true);
     this.error.set(null);
     return this.api.get<ApiOk<{ tasks: Task[] }>>('/tasks').pipe(

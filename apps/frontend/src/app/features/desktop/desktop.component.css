@@ -104,7 +104,8 @@
 
 .ty-nav--fit .nav-link {
   white-space: nowrap;
-  padding: 0.2rem 0.45rem;
+  padding: 0.5rem 0.8rem;
+  min-height: 2.75rem;
 }
 
 .ty-line--end {
@@ -128,7 +129,7 @@
 }
 
 .ty-lab span {
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--fog-3, #8ea0b5);
@@ -153,7 +154,8 @@
 .ty-submit {
   white-space: nowrap;
   width: auto;
-  padding-inline: 0.7rem;
+  padding-inline: 1rem;
+  min-height: 2.75rem;
 }
 
 .ty-actions {
@@ -167,9 +169,10 @@
   overflow: visible;
   white-space: normal;
   text-align: center;
-  padding: 0.22rem 0.4rem;
-  font-size: 0.68rem;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.875rem;
   line-height: 1.2;
+  min-height: 2.75rem;
 }
 
 .ty-stats {
@@ -213,7 +216,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   color: var(--fog-3, #8ea0b5);
   white-space: nowrap;
 }
@@ -312,8 +315,8 @@
 }
 
 :host .field {
-  padding: 0.28rem 0.45rem;
-  font-size: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  font-size: 1rem;
 }
 
 :host-context(app-root.ty-center-space) .panel--in-shell {
@@ -323,7 +326,7 @@
 }
 
 .panel-heading {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   letter-spacing: 0.1em;
   min-width: 0;
 }
@@ -422,14 +425,15 @@
 
 .stage3d-top .stage-label {
   position: static;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .stage3d-top .m4t3r-hud {
   position: static;
   animation: none;
-  padding: 0.18rem 0.55rem;
-  font-size: 0.62rem;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.8rem;
+  min-height: 2.75rem;
   box-shadow: none;
 }
 
@@ -506,8 +510,8 @@ input[type='date'].field {
   }
 
   .ty-footer--fit .nav-link {
-    padding: 0.16rem 0.38rem;
-    font-size: 0.7rem;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.82rem;
   }
 
   :host .panel--in-shell .panel-b {

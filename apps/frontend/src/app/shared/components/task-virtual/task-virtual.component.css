@@ -11,14 +11,15 @@
   left: 0.35rem;
   top: 50%;
   margin: 0;
-  padding: 0.35rem 0.2rem;
+  padding: 0.6rem 0.45rem;
+  min-height: 2.75rem;
   border: 0;
   background: transparent;
   transform: translateY(-50%);
   writing-mode: vertical-rl;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: rgba(217, 179, 64, 0.92);
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
@@ -45,7 +46,7 @@
 
 .ty-task-virtual.show {
   visibility: visible;
-  transform: none;
+  transform: perspective(1400px) rotateY(var(--drag-yaw, 0deg)) rotateX(var(--drag-pitch, 0deg));
 }
 
 .ty-task-virtual .offcanvas-body {

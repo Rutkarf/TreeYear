@@ -90,11 +90,11 @@
 }
 
 .ty-preface__brand {
-  font-family: var(--display, Georgia, serif);
-  font-size: clamp(2rem, 6vw, 3.4rem);
+  font-family: var(--font-fraktur, 'UnifrakturMaguntia', serif);
+  font-size: clamp(2.4rem, 6vw, 3.8rem);
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.15;
   color: var(--gold-2, #e3bf55);
   text-shadow: 0 2px 28px hsl(43 90% 55% / 0.35);
 }
@@ -105,7 +105,7 @@
   gap: 0.4rem;
   font-size: clamp(0.72rem, 1.6vw, 0.95rem);
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--baltic-3, #3b8bd9);
 }
@@ -120,7 +120,9 @@
 }
 
 .ty-preface .nav-pills .nav-link {
-  font-size: 0.78rem;
+  font-size: 0.88rem;
+  min-height: 2.75rem;
+  display: inline-flex; align-items: center; justify-content: center;
   color: var(--fog-2, #b6bfc8);
   border: 1px solid var(--stroke, rgb(255 255 255 / 10%));
 }
@@ -164,7 +166,7 @@
 }
 
 .ty-plan__badge {
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   color: #0a1320;
   background: var(--gold-2, #e3bf55);
 }
@@ -177,13 +179,14 @@
 }
 
 .ty-plan__price small {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--fog-3, #8896a3);
 }
 
 .ty-plan__list {
   flex: 1;
-  font-size: 0.74rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
   color: var(--fog-2, #b6bfc8);
 }
 
@@ -249,6 +252,10 @@
   .ty-preface__stage {
     transition-duration: 0.01ms !important;
   }
+
+  .ty-preface--beside .ty-preface__stage {
+    transform: none;
+  }
 }
 
 /*
@@ -256,13 +263,14 @@
  * du jeton, en miroir du tiroir O.V.N.I. à gauche.
  * Sous la séquence d’appel (z 40000) pour que Decline / Answer restent le premier plan.
  * Emplacement = variables partagées --ty-beside-* (styles.css) : bord interne
- * arrêté au couloir central (280px), inset écran commun, inclinaison de repos
- * commune (12° xl / 14° tablette md+lg / 6° phone) — plus de calc() ±148px ni
- * d'allongement clamp() dupliqués dans chaque composant.
+ * arrêté au couloir central (280px), bord droit plaqué au bord du navigateur
+ * (right: 0 — charnière alignée sur perspective-origin 100%, collée à l'écran
+ * à toute inclinaison jusqu'à 90°), inclinaison de repos commune
+ * (12° xl / 14° tablette md+lg / 6° phone).
  */
 .ty-preface.ty-preface--beside {
   top: var(--ty-beside-inset, 0.75rem);
-  right: var(--ty-beside-inset, 0.75rem);
+  right: 0;
   bottom: var(--ty-beside-inset, 0.75rem);
   left: calc(50% + var(--ty-beside-corridor, 280px) / 2);
   z-index: 30000;
@@ -279,15 +287,18 @@
 }
 
 .ty-preface--beside .ty-preface__stage {
+  position: relative;
   width: 100%;
   max-height: 100%;
   overflow: auto;
   pointer-events: auto !important;
   transform-style: preserve-3d;
   transform-origin: right center;
-  transform: rotateY(calc(-1 * var(--ty-beside-yaw, 12deg))) rotateX(var(--ty-beside-pitch, 3deg));
+  /* rotateX avant rotateY : charnière droite x=100% jamais tordue par le pitch. */
+  transform: rotateX(var(--ty-beside-pitch, 3deg)) rotateY(calc(-1 * var(--ty-beside-yaw, 12deg)));
   padding: 0.8rem 0.85rem 1rem;
-  border-radius: 16px;
+  /* Coins carrés côté navigateur (bord droit plaqué), arrondis côté couloir. */
+  border-radius: 16px 0 0 16px;
   border: 1px solid rgba(217, 179, 64, 0.42);
   /* Fond unifié avec la colonne du jeton (--ty-beside-bg) : le panneau
      reste incliné (rotateY ci-dessus), seul son fond rejoint celui du centre. */
@@ -305,15 +316,65 @@
   box-shadow: -22px 28px 48px rgba(0, 0, 0, 0.34);
 }
 
+/*
+ * Poignée-charnière : la bordure droite elle-même (pleine hauteur, plaquée au
+ * bord du navigateur) se drag pour incliner le panneau (±90° via DragTilt).
+ * Beside uniquement ; en pleine modale elle reste masquée.
+ */
+.ty-edge-handle {
+  display: none;
+}
+
+.ty-preface--beside .ty-edge-handle--right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 0.85rem;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid rgba(217, 179, 64, 0.45);
+  background: linear-gradient(270deg, rgba(217, 179, 64, 0.18), rgba(217, 179, 64, 0.04) 75%, transparent);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ty-edge-handle--right::before {
+  content: '';
+  width: 3px;
+  height: 3.5rem;
+  border-radius: 999px;
+  background: repeating-linear-gradient(180deg, rgba(217, 179, 64, 0.85) 0 4px, transparent 4px 9px);
+}
+
+.ty-edge-handle--right:hover,
+.ty-edge-handle--right:focus-visible {
+  background: linear-gradient(270deg, rgba(217, 179, 64, 0.34), rgba(217, 179, 64, 0.08) 75%, transparent);
+}
+
+.ty-edge-handle--right:focus-visible {
+  outline: 2px solid rgba(217, 179, 64, 0.9);
+  outline-offset: -2px;
+}
+
 .ty-preface--beside .ty-preface__brand {
   font-size: clamp(1.35rem, 2.2vw, 1.85rem);
 }
 
+/* Cards empilées en beside (auth au-dessus des plans) : les colonnes
+   du split passent en pleine largeur. Les plans, eux, gardent la grille
+   Bootstrap row-cols-md-3 (3 cartes côte à côte) — le forçage 100%
+   précédent les empilait et explosait la hauteur du panneau. */
 .ty-preface--beside .col-lg-7,
 .ty-preface--beside .col-lg-5,
 .ty-preface--beside .col-lg-4,
-.ty-preface--beside .col-lg-8,
-.ty-preface--beside .ty-preface__plans > .col {
+.ty-preface--beside .col-lg-8 {
   flex: 0 0 auto;
   width: 100%;
   max-width: 100%;
@@ -331,15 +392,16 @@
   .ty-preface.ty-preface--beside {
     left: auto;
     top: auto;
-    right: 0.5rem;
+    /* Charnière toujours au bord du navigateur, carte adossée à droite. */
+    right: 0;
     bottom: 8.75rem;
-    width: min(23rem, calc(100% - 1rem));
+    width: min(23rem, calc(100% - 0.5rem));
     max-height: min(46dvh, 27rem);
   }
 
   .ty-preface--beside .ty-preface__stage {
     transform-origin: right bottom;
-    transform: rotateY(calc(-1 * var(--ty-beside-yaw, 14deg))) rotateX(var(--ty-beside-pitch, 4deg));
+    transform: rotateX(var(--ty-beside-pitch, 4deg)) rotateY(calc(-1 * var(--ty-beside-yaw, 14deg)));
     /* Contenu plus haut que la carte : défilement visible (barre fine + fondu bas). */
     scrollbar-width: thin;
     -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
@@ -407,6 +469,28 @@
     padding: 0.25rem 0.4rem;
   }
 
+  .ty-preface--beside .ty-plan__head {
+    flex-wrap: wrap;
+    gap: 0.2rem;
+  }
+
+  .ty-preface--beside .ty-plan__badge {
+    font-size: 0.5rem;
+    white-space: nowrap;
+  }
+
+  /* Même fond opaque que le tiroir O.V.N.I. en tablette (voir organism css). */
+  .ty-preface--beside .ty-preface__stage {
+    background: linear-gradient(
+      180deg,
+      rgba(8, 16, 28, 0.96) 0%,
+      rgba(8, 16, 28, 0.9) 14%,
+      rgba(8, 16, 28, 0.84) 48%,
+      rgba(8, 16, 28, 0.9) 86%,
+      rgba(8, 16, 28, 0.96) 100%
+    );
+  }
+
   /* « TO DO LIST TREE YEAR PLANS » ne doit plus finir en « PL… ». */
   .ty-preface--beside .panel-h {
     flex-wrap: wrap;
@@ -427,7 +511,7 @@
 @media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
   .ty-preface.ty-preface--beside {
     top: var(--ty-beside-inset, 0.75rem);
-    right: var(--ty-beside-inset, 0.75rem);
+    right: 0;
     bottom: var(--ty-beside-inset, 0.75rem);
     left: calc(50% + var(--ty-beside-corridor, 240px) / 2 + var(--ty-beside-inset, 0.75rem));
     width: auto;
@@ -449,7 +533,8 @@
     --ty-beside-yaw: 5deg;
     --ty-beside-pitch: 1deg;
     left: 0.5rem;
-    right: 0.5rem;
+    /* Rangée pleine largeur : seul le bord droit est plaqué (charnière). */
+    right: 0;
     top: auto;
     bottom: 9.5rem;
     width: auto;
@@ -460,6 +545,7 @@
   .ty-preface--beside .ty-preface__stage {
     transform-origin: right bottom;
   }
+
 }
 
 /* Plans sur une ligne en tablette ≥768 (colonnes comme rangées) :
@@ -486,138 +572,95 @@
 }
 
 /*
- * Init @R4V3army + après le bouton vert : plaque tarifaire à droite du couloir
- * du jeton, en miroir du tiroir O.V.N.I. à gauche.
- * Sous la séquence d’appel (z 40000) pour que Decline / Answer restent le premier plan.
- * Emplacement = variables partagées --ty-beside-* (styles.css) : bord interne
- * arrêté au couloir central (280px), inset écran commun, inclinaison de repos
- * commune (12° xl / 14° tablette md+lg / 6° phone) — plus de calc() ±148px ni
- * d'allongement clamp() dupliqués dans chaque composant.
+ * Option A — no-scroll réel (≥ xl, 1200px)
+ * ---------------------------------------
+ * Le stage beside devient une colonne flex pleine hauteur sans aucun
+ * scroll : hero restauré en côte à côte (7/5 Bootstrap), split en
+ * colonne flex (auth en hauteur auto, plans en 1fr min-height 0),
+ * plans en 3 colonnes, corps de cartes clippés (overflow:hidden).
+ * Le palier < 1200px ci-dessus conserve le repli scroll interne
+ * (cartes empilées tablette) : la géométrie y est trop étroite
+ * pour un no-scroll lisible.
  */
-.ty-preface.ty-preface--beside {
-  top: var(--ty-beside-inset, 0.75rem);
-  right: var(--ty-beside-inset, 0.75rem);
-  bottom: var(--ty-beside-inset, 0.75rem);
-  left: calc(50% + var(--ty-beside-corridor, 280px) / 2);
-  z-index: 30000;
-  display: flex;
-  align-items: stretch;
-  justify-content: stretch;
-  overflow: hidden;
-  padding: 0;
-  margin: 0;
-  background: transparent !important;
-  pointer-events: none !important;
-  perspective: var(--ty-beside-perspective, 1400px);
-  perspective-origin: 100% 42%;
-}
-
-.ty-preface--beside .ty-preface__stage {
-  width: 100%;
-  max-height: 100%;
-  overflow: auto;
-  pointer-events: auto !important;
-  transform-style: preserve-3d;
-  transform-origin: right center;
-  transform: rotateY(calc(-1 * var(--ty-beside-yaw, 12deg))) rotateX(var(--ty-beside-pitch, 3deg));
-  padding: 0.8rem 0.85rem 1rem;
-  border-radius: 16px;
-  border: 1px solid rgba(217, 179, 64, 0.42);
-  /* Fond unifié avec la colonne du jeton (--ty-beside-bg) : le panneau
-     reste incliné (rotateY ci-dessus), seul son fond rejoint celui du centre. */
-  background: var(
-    --ty-beside-bg,
-    linear-gradient(
-      180deg,
-      rgba(8, 16, 28, 0.92) 0%,
-      rgba(8, 16, 28, 0.5) 14%,
-      rgba(8, 16, 28, 0.28) 48%,
-      rgba(8, 16, 28, 0.55) 86%,
-      rgba(8, 16, 28, 0.92) 100%
-    )
-  );
-  box-shadow: -22px 28px 48px rgba(0, 0, 0, 0.34);
-}
-
-.ty-preface--beside .ty-preface__brand {
-  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
-}
-
-.ty-preface--beside .col-lg-7,
-.ty-preface--beside .col-lg-5,
-.ty-preface--beside .col-lg-4,
-.ty-preface--beside .col-lg-8,
-.ty-preface--beside .ty-preface__plans > .col {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 100%;
-}
-
-/*
- * < xl (tablette, fenêtre demi-largeur) : le couloir central + deux panneaux
- * côte à côte ne tiennent plus — carte bas-droite au-dessus des boutons
- * d'appel, en vis-à-vis diagonal de la carte O.V.N.I. haut-gauche (aucun
- * recouvrement entre les deux). Hauteur = moitié du viewport, contenu
- * défilant dans la stage (overflow:auto) au lieu d'être tronqué à 40dvh.
- * L'inclinaison suit --ty-beside-yaw (14° tablette md+lg, 6° phone, 0° en reduced-motion).
- */
-@media (max-width: 1199.98px) {
+@media (min-width: 1200px) {
   .ty-preface.ty-preface--beside {
-    left: auto;
-    top: auto;
-    right: 0.5rem;
-    bottom: 8.75rem;
-    width: min(23rem, calc(100% - 1rem));
-    max-height: min(46dvh, 27rem);
+    overflow: hidden;
   }
 
   .ty-preface--beside .ty-preface__stage {
-    transform-origin: right bottom;
-    transform: rotateY(calc(-1 * var(--ty-beside-yaw, 14deg))) rotateX(var(--ty-beside-pitch, 4deg));
-    /* Contenu plus haut que la carte : défilement visible (barre fine + fondu bas). */
-    scrollbar-width: thin;
-    -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
-  }
-
-  .ty-preface--beside .ty-preface__brand {
-    font-size: 1.3rem;
-  }
-
-  /* Compaction tablette : la colonne préface déplie tout son contenu
-     sur la hauteur (768–1080px) sans scroll interne subi. */
-  .ty-preface--beside .ty-preface__stage {
-    padding: 0.65rem 0.7rem 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .ty-preface--beside .ty-preface__hero {
-    margin-bottom: 0.4rem;
+    flex: 0 0 auto;
   }
 
-  .ty-preface--beside .ty-preface__acronym {
-    font-size: 0.68rem;
-    letter-spacing: 0.12em;
+  /* Annule le width:100% du palier commun pour le hero uniquement. */
+  .ty-preface--beside .col-lg-7 {
+    flex: 0 0 auto;
+    width: 58.3333%;
+    max-width: 58.3333%;
   }
 
-  .ty-preface--beside .ty-preface__skip {
-    padding: 0.25rem 0.6rem;
-    font-size: 0.78rem;
+  .ty-preface--beside .col-lg-5 {
+    flex: 0 0 auto;
+    width: 41.6667%;
+    max-width: 41.6667%;
   }
 
   .ty-preface--beside .ty-preface__split {
-    --bs-gutter-y: 0.6rem;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
   }
 
-  .ty-preface--beside .panel-h {
-    padding: 0.45rem 0.65rem;
+  .ty-preface--beside .ty-preface__split > section:first-child {
+    flex: 0 1 auto;
+    width: 100%;
+    max-width: 100%;
+    min-height: 0;
+  }
+
+  .ty-preface--beside .ty-preface__split > section:last-child {
+    flex: 1 1 0;
+    width: 100%;
+    max-width: 100%;
+    min-height: 0;
   }
 
   .ty-preface--beside .panel-b {
-    padding: 0.4rem 0.55rem;
+    overflow: hidden;
   }
 
   .ty-preface--beside .panel-b .mb-3 {
     margin-bottom: 0.6rem !important;
+  }
+}
+
+/*
+ * Fenêtres courtes (≥ xl, hauteur < 900px) : compaction + modules
+ * secondaires masqués pour garder auth et plans visibles sans scroll.
+ */
+@media (min-width: 1200px) and (max-height: 900px) {
+  .ty-preface--beside .ty-preface__stage {
+    gap: 0.4rem;
+    padding: 0.6rem 0.7rem 0.7rem;
+  }
+
+  .ty-preface--beside .ty-preface__brand {
+    font-size: 1.4rem;
+  }
+
+  .ty-preface--beside .panel-b {
+    padding: 0.4rem 0.55rem;
   }
 
   .ty-preface--beside .ty-plan {
@@ -632,65 +675,88 @@
     font-size: 0.66rem;
   }
 
-  .ty-preface--beside .ty-plan__list li {
-    padding-left: 0.75rem;
+  .ty-preface--beside .ty-preface__modules,
+  .ty-preface--beside .ty-preface__foot {
+    display: none;
   }
 
-  .ty-preface--beside .ty-plan .btn {
-    font-size: 0.68rem;
-    padding: 0.25rem 0.4rem;
+  /* Compaction du formulaire et des plans (fenêtres courtes) : la carte
+     auth rétrécit pour rendre la hauteur à la carte plans en 1fr. */
+  .ty-preface--beside .ty-preface__blurb {
+    display: none;
   }
 
-  /* « TO DO LIST TREE YEAR PLANS » ne doit plus finir en « PL… ». */
-  .ty-preface--beside .panel-h {
+  .ty-preface--beside .panel-b form + p {
+    display: none;
+  }
+
+  .ty-preface--beside .field {
+    padding: 0.3rem 0.55rem;
+  }
+
+  .ty-preface--beside .form-label {
+    margin-bottom: 0.25rem;
+  }
+
+  .ty-preface--beside .panel-b .mb-2 {
+    margin-bottom: 0.35rem !important;
+  }
+
+  .ty-preface--beside .nav-pills .nav-link {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.72rem;
+  }
+
+  .ty-preface--beside .ty-preface__profile > .col-12 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .ty-preface--beside .ty-preface__profile .form-label {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+  }
+
+  .ty-preface--beside .ty-preface__profile select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* Très courtes (≥ xl, hauteur < 820px) : les listes des plans passent
+   en détail optionnel — nom, prix et CTA restent visibles sans scroll.
+   Les labels du formulaire passent en visually-hidden (restent lus par
+   les lecteurs d'écran) et la note de prix est masquée : la carte auth
+   rétrécit et rend la hauteur à la carte plans. */
+@media (min-width: 1200px) and (max-height: 820px) {
+  .ty-preface--beside .ty-plan__list {
+    display: none;
+  }
+
+  .ty-preface--beside .ty-plan__price small {
+    display: none;
+  }
+
+  .ty-preface--beside .form-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Panneau latéral xl étroit (1200–1399px) : le badge des plans passe
+   sous le nom au lieu de déborder sur la carte voisine. */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .ty-preface--beside .ty-plan__head {
     flex-wrap: wrap;
+    gap: 0.15rem 0.4rem;
   }
 
-  .ty-preface--beside .panel-h h2 {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-  }
-}
-
-/* Paysage tablette : hauteur quasi pleine (ancrée bas, au-dessus des
-   boutons d’appel), la zone x reste hors du couloir central. */
-@media (min-width: 900px) and (max-width: 1199.98px) and (orientation: landscape) {
-  .ty-preface.ty-preface--beside {
-    max-height: min(86dvh, 36rem, calc(100dvh - 9.5rem));
-  }
-}
-
-/* Paysage tablette étroit (md 768–899) : hauteur intermédiaire. */
-@media (min-width: 768px) and (max-width: 899.98px) and (orientation: landscape) {
-  .ty-preface.ty-preface--beside {
-    max-height: min(72dvh, 32rem, calc(100dvh - 9.5rem));
-  }
-}
-
-/* Portrait tablette (md, moitié d'écran comprise) : carte resserrée
-   (19rem) pour libérer le jeton central, hauteur relevée à 58dvh —
-   disjointe en x de la carte O.V.N.I. haut-gauche. */
-@media (max-width: 991.98px) and (min-width: 768px) and (orientation: portrait) {
-  .ty-preface.ty-preface--beside {
-    width: min(19rem, 58vw);
-    max-height: min(58dvh, 34rem);
-  }
-}
-
-@media (max-width: 767.98px) {
-  .ty-preface.ty-preface--beside {
-    bottom: 9rem;
-    max-height: min(30dvh, 22rem);
-  }
-
-  .ty-preface--beside .ty-preface__brand {
-    font-size: 1.25rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ty-preface--beside .ty-preface__stage {
-    transform: none;
+  .ty-preface--beside .ty-plan__badge {
+    font-size: 0.5rem;
   }
 }

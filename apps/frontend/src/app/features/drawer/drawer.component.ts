@@ -8,11 +8,12 @@ import { TreeYearService } from '../../core/services/treeyear.service';
 import { AudioService } from '../../core/services/audio.service';
 import { Task, TaskPriority, TaskStatus } from '../../core/models/models';
 import { TaskBoardComponent } from '../../shared/components/task-board/task-board.component';
+import { DragTiltDirective } from '../../core/directives/drag-tilt.directive';
 
 @Component({
   selector: 'app-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule, TaskBoardComponent],
+  imports: [CommonModule, FormsModule, TaskBoardComponent, DragTiltDirective],
   templateUrl: './drawer.component.html',
   styleUrl: './drawer.component.css',
 })

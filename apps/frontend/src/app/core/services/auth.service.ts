@@ -13,12 +13,15 @@ export class AuthService {
 
   refresh() {
     this.loading.set(true);
-    return this.api.get<ApiOk<{ user: User }>>('/auth/me').pipe(
+    return this.api.get<ApiOk<{ user: User | null }>>('/auth/me').pipe(
       tap((res) => {
-        this.user.set(res.user);
+        this.user.set(res.user ?? null);
         this.loading.set(false);
         this.error.set(null);
       }),
+      // Emit the user itself (null when anonymous) so guards/callers can
+      // branch on the session without a truthy {user: null} envelope.
+      map((res) => res.user ?? null),
       catchError(() => {
         this.user.set(null);
         this.loading.set(false);

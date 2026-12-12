@@ -29,10 +29,6 @@ import {
   type LogoHoloCenterDarkUniforms,
 } from '../logo-stl-viewer/logo-stl-holo';
 import { LOGO_TIP6_EULER, LOGO_TIP6_PITCH } from '../logo-stl-viewer/logo-stl-orient';
-import {
-  createTokenGalaxyRing,
-  type TokenGalaxyRing,
-} from './token-galaxy-ring';
 import { firstValueFrom, timeout } from 'rxjs';
 import type {
   BufferAttribute,
@@ -125,7 +121,6 @@ type TokenAssets = {
 })
 export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('token') private tokenRef?: ElementRef<HTMLDivElement>;
-  @ViewChild('codecRing') private codecRingRef?: ElementRef<HTMLAudioElement>;
 
   private readonly age = inject(AgeGateService);
   private readonly handoffSvc = inject(AgeIntroHandoffService);
@@ -210,12 +205,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   /** Token R4V3 3D prêt — le reste de l’appel est déjà visible cash. */
   protected readonly tokenReady = signal(false);
 
-  private ringTimer = 0;
-  private ringWanted = false;
-  private ringPlaying = false;
-  private ringFadeTimer = 0;
-  private ringRetryTimer = 0;
-  private ringUnlockBound?: (event: Event) => void;
   private tokenRaf = 0;
   private tokenRenderer?: WebGLRenderer;
   private tokenScene?: Scene;
@@ -226,8 +215,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   private tokenMaterial?: MeshPhysicalMaterial;
   /** Étincelles idle — même FX que Feed The R4V3. */
   private tokenIdleSparks?: Points;
-  /** ENG galaxy ring around the token, same scene and rAF as the token. */
-  private galaxyRing?: TokenGalaxyRing;
   private idleSparkVel: Float32Array = new Float32Array(0);
   private nozzleEmbers: Mesh[] = [];
   private emberVel: Float32Array = new Float32Array(0);
@@ -285,8 +272,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     // Prefetch token tout de suite, sans bloquer le thread UI.
     this.assetsPromise = this.warmTokenAssets();
     this.cdr.detectChanges();
-    this.armRingUnlock();
-    this.ringTimer = window.setTimeout(() => this.startBeeps(), 280);
 
     void this.checkRemoteBan().then((banned) => {
       if (banned && !this.accepting) this.kickOffSite();
@@ -348,9 +333,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.disposed = true;
-    this.stopBeeps(true);
     this.teardownToken();
-    window.clearTimeout(this.ringTimer);
     if (this.age.active()) this.age.end();
   }
 
@@ -376,7 +359,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     event?.stopPropagation();
     if (this.accepting || !this.visible()) return;
     this.accepting = true;
-    this.stopBeeps(false);
     this.ringing.set(false);
     if (this.controls) {
       this.controls.enabled = false;
@@ -617,7 +599,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     event?.stopPropagation();
     if (this.accepting || !this.visible()) return;
     this.accepting = true;
-    this.stopBeeps(true);
     this.ringing.set(false);
     // Rideau noir synchrone AVANT toute requête / state Angular.
     this.kickOffSite();
@@ -760,7 +741,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
       launch.add(pivot);
       this.attachTokenSparks(THREE, launch);
       scene.add(launch);
-      this.attachGalaxyRing(THREE, scene);
 
       this.tokenThree = THREE;
       this.tokenScene = scene;
@@ -985,7 +965,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
 
     this.clock?.update(now);
     const dt = Math.min(0.05, this.clock?.getDelta() ?? 0.016);
-    this.galaxyRing?.tick(dt);
 
     if (this.diveActive) {
       const u = Math.min(1, (performance.now() - this.diveStart) / DIVE_MS);
@@ -1080,38 +1059,9 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   };
 
 
-  /**
-   * ENG galaxy ring around the token (5 family galaxies on the tilted
-   * Star Conquest circle, counter-rotating around the token axis).
-   * Same scene, same frame, pixel ratio already 1, no shadow/antialias.
-   * The OrbitControls below orbit the camera around the token, so the
-   * 3D arc parallaxes under drag (horizontal polar band).
-   */
-  private attachGalaxyRing(THREE: typeof import('three'), scene: Scene): void {
-    const ring = createTokenGalaxyRing(THREE, {
-      fovDeg: 34,
-      cameraZ: TOKEN_CAM_Z,
-      tokenRadius: TOKEN_MESH_SCALE / 2,
-    });
-    scene.add(ring.group);
-    this.galaxyRing = ring;
-    this.slotCanvas?.setAttribute('data-galaxy-ring', 'eng-star-conquest');
-    this.slotCanvas?.setAttribute('data-galaxy-count', String(ring.galaxyCount));
-    this.slotCanvas?.setAttribute('data-star-count', String(ring.starCount));
-  }
-
-  private disposeGalaxyRing(): void {
-    this.galaxyRing?.dispose();
-    this.galaxyRing = undefined;
-    this.slotCanvas?.removeAttribute('data-galaxy-ring');
-    this.slotCanvas?.removeAttribute('data-galaxy-count');
-    this.slotCanvas?.removeAttribute('data-star-count');
-  }
-
   private teardownToken(): void {
     cancelAnimationFrame(this.tokenRaf);
     this.tokenRaf = 0;
-    this.disposeGalaxyRing();
     this.tokenReady.set(false);
     this.controls?.dispose();
     this.controls = undefined;
@@ -1184,137 +1134,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     return new Promise((resolve) => window.setTimeout(resolve, ms));
   }
 
-  private startBeeps(): void {
-    if (!this.ringing() || !this.visible() || this.disposed) return;
-    this.ringWanted = true;
-    this.armRingUnlock();
-    // HTMLAudio muted = autoplay OK, zéro AudioContext → zéro warning console.
-    void this.tryPlayHtmlMuted();
-    window.clearInterval(this.ringRetryTimer);
-    this.ringRetryTimer = window.setInterval(() => {
-      if (!this.ringWanted || !this.ringing() || this.disposed) {
-        window.clearInterval(this.ringRetryTimer);
-        this.ringRetryTimer = 0;
-        return;
-      }
-      if (this.isAudioUnlocked()) {
-        void this.unmuteRing();
-      } else if (!this.ringPlaying) {
-        void this.tryPlayHtmlMuted();
-      }
-    }, 900);
-  }
-
-  private isAudioUnlocked(): boolean {
-    const shared = (
-      window as unknown as { __R4V3CHAIN_AUDIO__?: { unlocked?: boolean } }
-    ).__R4V3CHAIN_AUDIO__;
-    return Boolean(shared?.unlocked);
-  }
-
-  private armRingUnlock(): void {
-    if (this.ringUnlockBound) return;
-    this.ringUnlockBound = () => {
-      const shared = (
-        window as unknown as { __R4V3CHAIN_AUDIO__?: { unlock?: () => void } }
-      ).__R4V3CHAIN_AUDIO__;
-      shared?.unlock?.();
-      if (this.ringWanted && this.ringing()) void this.unmuteRing();
-    };
-    window.addEventListener('pointerdown', this.ringUnlockBound, true);
-    window.addEventListener('touchstart', this.ringUnlockBound, true);
-    window.addEventListener('keydown', this.ringUnlockBound, true);
-  }
-
-  private disarmRingUnlock(): void {
-    if (!this.ringUnlockBound) return;
-    window.removeEventListener('pointerdown', this.ringUnlockBound, true);
-    window.removeEventListener('touchstart', this.ringUnlockBound, true);
-    window.removeEventListener('keydown', this.ringUnlockBound, true);
-    this.ringUnlockBound = undefined;
-  }
-
-  /** Autoplay silencieux — autorisé sans geste. */
-  private async tryPlayHtmlMuted(): Promise<void> {
-    if (!this.ringWanted || !this.ringing() || this.disposed) return;
-    const el = this.codecRingRef?.nativeElement;
-    if (!el) return;
-    el.loop = true;
-    el.volume = 0.85;
-    el.muted = true;
-    try {
-      await el.play();
-      this.ringPlaying = true;
-      if (this.isAudioUnlocked()) el.muted = false;
-    } catch {
-      this.ringPlaying = false;
-    }
-  }
-
-  /** Après geste : unmute la piste déjà en lecture. */
-  private async unmuteRing(): Promise<void> {
-    if (!this.ringWanted || !this.ringing() || this.disposed) return;
-    const el = this.codecRingRef?.nativeElement;
-    if (!el) return;
-    el.loop = true;
-    el.volume = 0.85;
-    el.muted = false;
-    try {
-      if (el.paused) await el.play();
-      this.ringPlaying = true;
-    } catch {
-      this.ringPlaying = false;
-    }
-  }
-
-  /**
-   * @param hard true = coupe immédiat ; false = fondu court (Répondre).
-   */
-  private stopBeeps(hard = true): void {
-    this.ringWanted = false;
-    window.clearInterval(this.ringRetryTimer);
-    this.ringRetryTimer = 0;
-    window.cancelAnimationFrame(this.ringFadeTimer);
-    this.disarmRingUnlock();
-
-    const el = this.codecRingRef?.nativeElement;
-    const finish = () => {
-      this.ringPlaying = false;
-      if (!el) return;
-      try {
-        el.pause();
-        el.currentTime = 0;
-        el.muted = true;
-        el.volume = 0.85;
-      } catch {
-        /* ignore */
-      }
-    };
-
-    if (hard || !el || el.paused) {
-      finish();
-      return;
-    }
-
-    // Fondu volume ~350 ms.
-    const from = el.volume;
-    const started = performance.now();
-    const tick = (now: number) => {
-      const u = Math.min(1, (now - started) / 350);
-      try {
-        el.volume = Math.max(0.0001, from * (1 - u));
-      } catch {
-        finish();
-        return;
-      }
-      if (u >= 1) {
-        finish();
-        return;
-      }
-      this.ringFadeTimer = window.requestAnimationFrame(tick);
-    };
-    this.ringFadeTimer = window.requestAnimationFrame(tick);
-  }
 }
 
 function lerp(a: number, b: number, t: number): number {

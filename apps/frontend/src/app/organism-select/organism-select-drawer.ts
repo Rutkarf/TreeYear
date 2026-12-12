@@ -55,6 +55,7 @@ import {
   randomPickOrganism,
 } from './hybrid-composition';
 import { InstrumentStore } from '../core/instrument.store';
+import { DragTiltDirective } from '../core/directives/drag-tilt.directive';
 
 type RankQueryMap = Record<TaxonRank, string>;
 type SlotQueryMap = Record<string, string>;
@@ -212,7 +213,7 @@ function suggestFrom(list: string[], query: string, limit = 8): string[] {
 
 @Component({
   selector: 'app-organism-select-drawer',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, DragTiltDirective],
   templateUrl: './organism-select-drawer.html',
   styleUrl: './organism-select-drawer.css',
 })

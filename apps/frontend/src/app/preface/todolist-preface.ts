@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/services/auth.service';
+import { DragTiltDirective } from '../core/directives/drag-tilt.directive';
 import type { StagePhase } from '../core/services/stage-entry';
 import { TODO_PROFILES, TodoPlan, ProfileId } from './todolist-pricing';
-import { StarConquestStage } from '../star-conquest/star-conquest-stage';
 
 const PLAN_KEY = 'ty.preface.plan';
 
@@ -13,7 +13,7 @@ const PLAN_KEY = 'ty.preface.plan';
  */
 @Component({
   selector: 'app-todolist-preface',
-  imports: [FormsModule, StarConquestStage],
+  imports: [FormsModule, DragTiltDirective],
   templateUrl: './todolist-preface.html',
   styleUrl: './todolist-preface.css',
 })
@@ -35,8 +35,8 @@ export class TodolistPreface {
 
   readonly profile = computed(() => this.profiles.find((p) => p.id === this.profileId()) ?? this.profiles[0]);
 
-  email = 'demo@resurgences.local';
-  password = 'DemoResurgences2027!';
+  email = '';
+  password = '';
   pseudo = '';
 
   constructor() {
@@ -57,6 +57,13 @@ export class TodolistPreface {
     } catch {
       /* stockage indisponible */
     }
+  }
+
+  /** Axe PhD 90 : compte demo explicite, plus d'identifiants en clair dans l'UI. */
+  fillDemoAccount(): void {
+    this.email = 'demo@resurgences.local';
+    this.password = 'DemoResurgences2027!';
+    this.mode.set('login');
   }
 
   setMode(mode: 'login' | 'register'): void {

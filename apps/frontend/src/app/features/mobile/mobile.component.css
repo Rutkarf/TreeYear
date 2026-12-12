@@ -220,7 +220,7 @@
 }
 
 .panel-title {
-  font-size: 0.58rem !important;
+  font-size: 0.75rem !important;
   letter-spacing: 0.08em;
   min-width: 0;
 }
@@ -238,14 +238,15 @@
 }
 
 .peek-name {
-  font-size: 0.72rem;
+  font-size: 0.9rem;
 }
 
 .task-peek {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.2rem 0.35rem;
-  padding: 0.3rem 0.4rem;
+  padding: 0.6rem 0.6rem;
+  min-height: 2.75rem;
   margin-bottom: 0;
   cursor: pointer;
   width: 100%;
@@ -256,7 +257,7 @@
 }
 
 .task-peek .title {
-  font-size: 0.68rem;
+  font-size: 0.88rem;
   font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
@@ -288,8 +289,9 @@
   background: var(--shell-bg, #070b10);
   border: 1px solid var(--stroke-gold);
   border-radius: 999px;
-  padding: 0.12rem 0.4rem;
-  font-size: 0.55rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.8rem;
+  min-height: 2.75rem;
   color: var(--gold-2);
   font-weight: 750;
   cursor: pointer;
@@ -306,7 +308,7 @@
 }
 
 .shell-peek .shell-body {
-  font-size: 0.55rem;
+  font-size: 0.72rem;
   overflow: hidden;
   flex: 1 1 auto;
   min-height: 0;
@@ -321,12 +323,12 @@
 }
 
 .versus-mini .vs {
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   background: linear-gradient(180deg, var(--gold-2), var(--gold));
   color: var(--ink-0);
-  font-size: 0.5rem;
+  font-size: 0.65rem;
   font-weight: 900;
   display: grid;
   place-items: center;
@@ -343,7 +345,7 @@
 }
 
 .dock-btn {
-  font-size: 0.5rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: hsl(210 14% 78% / 0.75);
   border: 0;
@@ -352,15 +354,16 @@
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  padding: 0.2rem 0.05rem;
+  padding: 0.45rem 0.2rem;
+  min-height: 2.75rem;
   width: 100%;
   min-width: 0;
   transition: color 0.15s;
 }
 
 .dock-btn .glyph {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 0.55rem;
   display: grid;
   place-items: center;
@@ -515,8 +518,8 @@
     flex: 3.2 1 0;
   }
   .dock-btn .glyph {
-    width: 1.4rem;
-    height: 1.4rem;
+    width: 1.75rem;
+    height: 1.75rem;
   }
 }
 
@@ -525,10 +528,10 @@
     font-size: 0.5rem !important;
   }
   .dock-btn {
-    font-size: 0.45rem;
+    font-size: 0.72rem;
   }
   .pill-balance {
     padding: 0.15rem 0.4rem;
-    font-size: 0.6rem;
+    font-size: 0.75rem;
   }
 }

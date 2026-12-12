@@ -164,6 +164,15 @@
   display: none;
 }
 
+/* Accueil / initialisation : le HUD slot (band · h00b0 · todo · claim 0/240)
+   et la carte STEP · Palier (chip de selection, bas-gauche) ne s'affichent pas.
+   Ils restent visibles en vue spatiale centre (dashboard), pas a cette etape. */
+:host(.ty-world):not(.ty-world--center) .stairs-canvas__hud,
+:host(.ty-world):not(.ty-world--center) .stairs-canvas__chip,
+:host(.ty-world):not(.ty-world--center) .stairs-canvas__slot-hud {
+  display: none;
+}
+
 :host(.ty-world):not(.ty-world--center) .stairs-canvas__minutes {
   display: none;
 }
@@ -245,7 +254,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 :host(.ty-world--center) .stairs-canvas__chip {

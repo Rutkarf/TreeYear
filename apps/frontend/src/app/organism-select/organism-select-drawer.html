@@ -2,17 +2,32 @@
   <div class="fond" role="presentation" [attr.data-phase]="phase()" [class.is-browsed]="browsed()" [class.fond--smoked]="smoked()" [class.fond--beside]="beside()">
     <aside
       class="tiroir"
+      [appDragTilt]="'ovni-beside-edge'"
+      tiltYawVar="--ty-ovni-rest-yaw"
+      tiltPitchVar="--ty-ovni-rest-pitch"
+      tiltDefaultYaw="12"
+      tiltDefaultPitch="3"
       [attr.inert]="phase() !== 'settled' ? '' : null"
       [attr.role]="smoked() ? (beside() ? 'region' : 'presentation') : 'dialog'"
       [attr.aria-modal]="smoked() ? null : 'true'"
       aria-labelledby="org-select-titre"
       (click)="$event.stopPropagation()"
     >
-      <header class="bandeau">
+      <!-- Charnière gauche : la bordure elle-même, plaquée au bord du navigateur,
+           se drag pour incliner le panneau jusqu'à 90° (flèches + double-clic = reset). -->
+      <button
+        type="button"
+        class="ty-edge-handle ty-edge-handle--left"
+        data-tilt-handle
+        aria-label="Drag the left edge to tilt this panel up to 90 degrees · arrow keys adjust · double-click resets"
+        title="Left edge = hinge on the browser edge · drag to tilt up to 90° · arrow keys · double-click = reset"
+      ></button>
+      <header class="bandeau" data-drag-handle title="Drag to move · tilt handle = inclination">
         <div class="titre-bloc">
           <h2 id="org-select-titre" class="h1">Choose Your O.V.N.I.</h2>
           <p class="acronym">O.rganisme V.ivant N.umerique I.ntelligent</p>
         </div>
+        <button type="button" class="ty-tilthandle" data-tilt-handle aria-label="Drag to tilt this panel · arrow keys adjust · double-click resets" title="Drag to tilt · arrow keys · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
       </header>
 
       <div class="corps">
@@ -127,6 +142,7 @@
                 [class.lead]="$first"
                 [class.on]="!!filter()[r]"
                 [class.here]="axis() === 'taxon' && searchRank() === r"
+                [attr.title]="rankLabels[r]"
               >
                 <small>{{ rankLabels[r] }}</small>
                 <span class="fil-saisie">

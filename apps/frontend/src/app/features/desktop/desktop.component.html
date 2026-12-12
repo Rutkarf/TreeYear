@@ -33,13 +33,13 @@
           <form class="row g-1 align-items-end ty-pack flex-shrink-0" (submit)="$event.preventDefault(); createTask()" aria-label="Create a task">
             <div class="col-12 min-w-0">
               <label class="ty-lab ty-lab--title" for="task-title">
-                <span>LIB_TITLE * · RG07</span>
+                <span>Title *</span>
                 <input id="task-title" name="title" class="form-control form-control-sm field" placeholder="Task title…" maxlength="120" [(ngModel)]="title" required />
               </label>
             </div>
             <div class="col-4 min-w-0">
               <label class="ty-lab" for="task-status">
-                <span>COD_STATUS *</span>
+                <span>Status *</span>
                 <select id="task-status" name="status" class="form-select field form-select-sm" [(ngModel)]="status" required>
                   <option value="A_FAIRE">To do</option>
                   <option value="EN_COURS">In progress</option>
@@ -49,7 +49,7 @@
             </div>
             <div class="col-4 min-w-0">
               <label class="ty-lab" for="task-priority">
-                <span>COD_PRIORITY *</span>
+                <span>Priority *</span>
                 <select id="task-priority" name="priority" class="form-select field form-select-sm" [(ngModel)]="priority" required>
                   <option value="BASSE">Low</option>
                   <option value="MOYENNE">Medium</option>
@@ -59,7 +59,7 @@
             </div>
             <div class="col-4 min-w-0">
               <label class="ty-lab" for="task-due">
-                <span>DAT_DUE · RG12</span>
+                <span>Due date</span>
                 <input id="task-due" name="due_date" type="date" class="form-control form-control-sm field w-100" [(ngModel)]="due_date" />
               </label>
             </div>
@@ -68,15 +68,9 @@
             </div>
           </form>
 
-          <div class="ty-line" aria-hidden="true">
-            <span class="code-chip">FK_USER</span>
-            <span class="code-chip">COD_TASK</span>
-            <span class="code-chip">RG13</span>
-          </div>
-
           @if (!auth.isLoggedIn()) {
             <div class="ty-line">
-              <p class="meta mb-0 text-truncate">Sign in to manage your tasks (RG02 / T11).</p>
+              <p class="meta mb-0">Sign in to manage your tasks.</p>
               <button type="button" class="btn btn-sm btn-ghost" (click)="footer('auth')">Open auth</button>
             </div>
           } @else {
@@ -96,8 +90,8 @@
             <div class="auth-hero">
               <div class="avatar flex-shrink-0" aria-hidden="true">{{ u.pseudo.slice(0,2).toUpperCase() }}</div>
               <div class="min-w-0">
-                <p class="fw-semibold mb-0 text-truncate">{{ u.pseudo }}</p>
-                <p class="meta mb-0 text-truncate">EML_EMAIL · {{ u.email }}</p>
+                <p class="fw-semibold mb-0 text-truncate" [title]="u.pseudo">{{ u.pseudo }}</p>
+                <p class="meta mb-0 text-truncate" [title]="u.email">{{ u.email }}</p>
               </div>
               <div class="ty-line ty-line--end">
                 <span class="code-chip">{{ u.role }}</span>
@@ -115,7 +109,6 @@
             <a class="btn btn-sm btn-ghost text-decoration-none" routerLink="/register">Register · password_hash</a>
             <button type="button" class="btn btn-sm btn-ghost" disabled>OAuth2 / Discord</button>
           </div>
-          <p class="meta mb-0">COD_AUTH_PROVIDER · CSRF · LOGIN_ATTEMPT · RG01</p>
         </div>
       </section>
     </app-bg-shell>
@@ -130,14 +123,14 @@
             <div class="col min-w-0">
               <div class="stat">
                 <div class="v text-truncate">{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</div>
-                <div class="k">all_time</div>
+                <div class="k">All time</div>
                 <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpAll()"></i></div>
               </div>
             </div>
             <div class="col min-w-0">
               <div class="stat">
                 <div class="v text-truncate">{{ auth.user()?.m4t3r_earned_today ?? ty.dayScore() }}</div>
-                <div class="k">day_24h</div>
+                <div class="k">Today</div>
                 <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpDay()" style="animation-delay:.15s"></i></div>
               </div>
             </div>
@@ -161,18 +154,18 @@
             <div class="versus mb-0">
               <div class="min-w-0">
                 <p class="fw-semibold mb-0 text-truncate">you</p>
-                <p class="meta mb-0">FK_CHALLENGER</p>
+                <p class="meta mb-0">Challenger</p>
               </div>
               <div class="vs flex-shrink-0" aria-hidden="true">VS</div>
               <div class="text-end min-w-0">
                 <p class="fw-semibold mb-0 text-truncate" style="color:var(--gold-2)">Rutkarf</p>
-                <p class="meta mb-0">ADMIN_GLOBAL</p>
+                <p class="meta mb-0">Champion</p>
               </div>
             </div>
             <button type="button" class="btn btn-sm btn-gold" (click)="footer('challenge')">Start CHALLENGE</button>
           </div>
           <div class="ty-line">
-            <span class="meta text-truncate">NBR_WAGER 1–100 · slots_done · OPEN</span>
+            <span class="meta text-truncate">Wager 1–100 · slots done · Open</span>
             <span class="code-chip">{{ auth.user()?.m4t3r_earned_today ?? 0 }}/240</span>
             <span class="code-chip">SKUAD</span>
             <span class="code-chip">LEAGUE</span>

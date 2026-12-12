@@ -159,7 +159,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private hover?: THREE.Object3D;
   private textures: THREE.Texture[] = [];
   private particles?: THREE.Points;
-  private clock = new THREE.Clock();
+  private readonly timer = new THREE.Timer();
   private beacons: THREE.Mesh[] = [];
   private gltfRoots: THREE.Object3D[] = [];
   /** R4V3chain standing hexagonal coins — one per floor grid square */
@@ -260,7 +260,20 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() {
-    queueMicrotask(() => this.init());
+    // init() measures the canvas (clientWidth/Height via ResizeObserver +
+    // immediate resize). Reading layout before the page/stylesheets have
+    // loaded makes Firefox log "Layout was forced before the page was
+    // fully loaded" (FOUC warning). The scene is covered by the age-call
+    // gate at boot, so waiting for `load` + fonts costs nothing visually.
+    const start = () => {
+      if (!this.disposed) this.init();
+    };
+    if (document.readyState === 'complete') {
+      queueMicrotask(start);
+    } else {
+      // `load` only fires once stylesheets (incl. webfonts) are in.
+      window.addEventListener('load', start, { once: true });
+    }
   }
 
   ngOnDestroy() {
@@ -293,6 +306,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     window.removeEventListener('gamepadconnected', this.onGamepadConnected);
     window.removeEventListener('gamepaddisconnected', this.onGamepadDisconnected);
     window.removeEventListener('wheel', this.onWheel, true);
+    this.timer.dispose();
   }
 
   focusNext(dir: 1 | -1) {
@@ -815,8 +829,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       }
       cancelAnimationFrame(this.raf);
       this.raf = requestAnimationFrame(animate);
-      const dt = Math.min(0.05, this.clock.getDelta());
-      const t = this.clock.elapsedTime;
+      this.timer.update();
+      const dt = Math.min(0.05, this.timer.getDelta());
+      const t = this.timer.getElapsed();
       this.placeCooldown = Math.max(0, this.placeCooldown - dt);
 
       this.mergeControlInputs();

@@ -1,0 +1,31 @@
+/*
+ * Fond Star Conquest ENG (particle-background) monté à la racine TreeYear :
+ * plein fenêtre, sous les panneaux inclinés (préface z 30000, tiroir
+ * O.V.N.I. z 10010) et sous l'écran d'appel (z 40000, jeton + boutons),
+ * au-dessus du backdrop Trident et de la scène stairs (z 0/1).
+ */
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  /* Ciel sombre ENG (.app-game-background #0a1220) : sans lui, les étoiles
+     additives se lavent sur la scène stairs claire derrière l'appel. */
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 45%, #0d1830 0%, #0a1220 55%, #05080f 100%);
+  pointer-events: none;
+}
+
+.particle-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  display: block;
+  background: transparent;
+  pointer-events: none;
+}

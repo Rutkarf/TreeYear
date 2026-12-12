@@ -31,7 +31,7 @@ export class OrganismCarousel {
   private slide = 0;
   private targetSlide = 0;
   private disposed = false;
-  private readonly clock = new THREE.Clock();
+  private readonly timer = new THREE.Timer();
   private readonly spot: THREE.SpotLight;
   private readonly rim = new THREE.PointLight(0x1faa56, 0.8, 12);
   private onFrame: number | null = null;
@@ -116,7 +116,7 @@ export class OrganismCarousel {
       this.spot.color.setHex(item.accent);
       this.rim.color.setHex(item.accent);
     }
-    this.applyPose(this.clock.elapsedTime);
+    this.applyPose(this.timer.getElapsed());
   }
 
   /** Compat : liste finie (petits rangs) */
@@ -156,7 +156,7 @@ export class OrganismCarousel {
       this.rim.color.setHex(item.accent);
       this.targetZoom = item.kind === 'organism' ? 0.35 : 0.12;
     }
-    this.applyPose(this.clock.elapsedTime);
+    this.applyPose(this.timer.getElapsed());
   }
 
   step(dir: 1 | -1): void {
@@ -220,6 +220,7 @@ export class OrganismCarousel {
     this.disposeSlots();
     this.renderer?.dispose();
     this.renderer = null;
+    this.timer.dispose();
   }
 
   private shortestDelta(from: number, to: number, total: number): number {
@@ -474,8 +475,9 @@ export class OrganismCarousel {
       return;
     }
     this.onFrame = requestAnimationFrame(this.animate);
-    const dt = Math.min(0.05, Math.max(0.001, this.clock.getDelta()));
-    const t = this.clock.elapsedTime;
+    this.timer.update();
+    const dt = Math.min(0.05, Math.max(0.001, this.timer.getDelta()));
+    const t = this.timer.getElapsed();
 
     this.slide += (this.targetSlide - this.slide) * Math.min(1, dt * 10);
     if (this.pendingRefresh && Math.abs(this.targetSlide - this.slide) < 0.04) {

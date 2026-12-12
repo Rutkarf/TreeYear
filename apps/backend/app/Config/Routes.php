@@ -15,8 +15,21 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
     $routes->post('auth/register', 'Api\AuthController::register');
     $routes->post('auth/login', 'Api\AuthController::login');
     $routes->post('auth/logout', 'Api\AuthController::logout');
-    $routes->get('auth/me', 'Api\AuthController::me', ['filter' => 'auth']);
+    // Soft probe: anonymous callers get 200 {user: null} instead of a 401
+    // (the splash/dashboard checks the session on every boot).
+    $routes->get('auth/me', 'Api\AuthController::me');
     $routes->patch('auth/me', 'Api\AuthController::patchMe', ['filter' => 'auth']);
+
+    // Age-gate access control (called before sign-in, no CSRF-sensible body)
+    $routes->get('access/status', 'Api\AccessController::status');
+    $routes->post('access/age-decline', 'Api\AccessController::ageDecline');
+
+    // Public catalogues (no per-user data — browsable before sign-in)
+    $routes->get('treeyear/bands', 'Api\TreeYearController::bands');
+    $routes->get('treeyear/themes', 'Api\TreeYearController::themes');
+    $routes->get('treeyear/leagues', 'Api\OrgController::leagues');
+    $routes->get('assets/3d', 'Api\OrgController::assets');
+    $routes->get('assets/audio', 'Api\OrgController::audio');
 
     // Public
     $routes->get('public/leaderboard', 'Api\PublicController::leaderboard');
@@ -41,8 +54,6 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
 
         $routes->get('treeyear', 'Api\TreeYearController::config');
         $routes->get('treeyear/conformite', 'Api\TreeYearController::conformite');
-        $routes->get('treeyear/bands', 'Api\TreeYearController::bands');
-        $routes->get('treeyear/themes', 'Api\TreeYearController::themes');
         $routes->get('treeyear/slots', 'Api\TreeYearController::slots');
         $routes->get('treeyear/slots/current', 'Api\TreeYearController::currentSlot');
         $routes->get('treeyear/slots/(:segment)', 'Api\TreeYearController::slot/$1');
@@ -72,11 +83,7 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
         $routes->post('treeyear/skuad/(:num)/join', 'Api\OrgController::joinSkuad/$1');
         $routes->get('treeyear/skuad/(:num)/treasury', 'Api\OrgController::treasury/$1');
         $routes->post('treeyear/guild/join', 'Api\OrgController::joinGuild');
-        $routes->get('treeyear/leagues', 'Api\OrgController::leagues');
         $routes->post('treeyear/leagues/(:num)/join', 'Api\OrgController::joinLeague/$1');
-
-        $routes->get('assets/3d', 'Api\OrgController::assets');
-        $routes->get('assets/audio', 'Api\OrgController::audio');
         $routes->post('treeyear/skuad/(:num)/union', 'Api\OrgController::union/$1');
         $routes->post('treeyear/skuad/(:num)/rival', 'Api\OrgController::rival/$1');
         $routes->get('export/weekly.(:segment)', 'Api\OrgController::exportWeekly/$1');

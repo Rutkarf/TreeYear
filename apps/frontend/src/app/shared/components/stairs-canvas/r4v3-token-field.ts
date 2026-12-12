@@ -253,7 +253,7 @@ export class R4v3TokenField {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       ctx.clearRect(0, 0, 128, 64);
-      ctx.font = '700 42px Inter, sans-serif';
+      ctx.font = '700 42px Roboto, sans-serif';
       ctx.fillStyle = '#d9b340';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -273,7 +273,7 @@ export class R4v3TokenField {
     const ctx = map?.image instanceof HTMLCanvasElement ? map.image.getContext('2d') : null;
     if (ctx && map) {
       ctx.clearRect(0, 0, 128, 64);
-      ctx.font = '700 42px Inter, sans-serif';
+      ctx.font = '700 42px Roboto, sans-serif';
       ctx.fillStyle = '#d9b340';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

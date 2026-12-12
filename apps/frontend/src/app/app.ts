@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { SpatialBus } from './core/services/spatial-bus.service';
@@ -13,9 +13,10 @@ import { OrganismSelectDrawer } from './organism-select/organism-select-drawer';
 import { OvniEntryService } from './organism-select/ovni-entry.service';
 import { TodolistPreface } from './preface/todolist-preface';
 import { PrefaceEntryService } from './preface/preface-entry.service';
+import { ParticleBackgroundComponent } from './star-conquest/particle-background';
 
 @Component({
-  imports: [RouterOutlet, StairsCanvasComponent, TaskVirtualComponent, AgeCallGate, OrganismSelectDrawer, TodolistPreface],
+  imports: [RouterOutlet, StairsCanvasComponent, TaskVirtualComponent, AgeCallGate, OrganismSelectDrawer, TodolistPreface, ParticleBackgroundComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -28,6 +29,9 @@ export class App {
   readonly ovni = inject(OvniEntryService);
   readonly preface = inject(PrefaceEntryService);
   readonly centerSpace = signal(false);
+  /** Fond galactique ENG autour du jeton : scène d'appel + panneaux beside,
+      détruit dès l'entrée au laboratoire (pas de cumul avec la scène stairs). */
+  readonly particleBackgroundVisible = computed(() => this.age.active() || this.preface.beside());
   /** Continue déverrouille le carrousel même sans session. */
   private readonly ovniReleased = signal(false);
 

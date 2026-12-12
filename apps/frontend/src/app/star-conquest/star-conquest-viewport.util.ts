@@ -3,9 +3,20 @@ import {
   type StarConquestGpuQuality,
 } from './star-conquest-scale';
 
-/** Viewport produit exclusif — dev = prod = 250×550. */
+/**
+ * Viewport produit source : 250×550 (R4V3chain, cadre téléphone exclusif).
+ * Adaptation TreeYear fond plein écran : le layout épouse la fenêtre réelle
+ * (ces constantes restent le repli SSR/test sans fenêtre).
+ */
 export const SC_LAYOUT_W = STAR_CONQUEST_DESIGN_VIEWPORT.w;
 export const SC_LAYOUT_H = STAR_CONQUEST_DESIGN_VIEWPORT.h;
+
+function layoutViewportNow(): { width: number; height: number } {
+  if (typeof window !== 'undefined' && window.innerWidth > 0 && window.innerHeight > 0) {
+    return { width: window.innerWidth, height: window.innerHeight };
+  }
+  return { width: SC_LAYOUT_W, height: SC_LAYOUT_H };
+}
 
 export function starConquestLayoutYToDomPx(layoutY: number): number {
   const { scaleY } = starConquestDomToLayoutScale();
@@ -17,24 +28,22 @@ export function starConquestLayoutHeightToDomPx(layoutH: number): number {
 }
 
 export function starConquestRenderSize(): { width: number; height: number } {
-  return { width: SC_LAYOUT_W, height: SC_LAYOUT_H };
+  return layoutViewportNow();
 }
 
 export function starConquestLayoutWidth(): number {
-  return SC_LAYOUT_W;
+  return layoutViewportNow().width;
 }
 
 export function starConquestLayoutHeight(): number {
-  return SC_LAYOUT_H;
+  return layoutViewportNow().height;
 }
 
 /**
- * Échelle DOM → espace layout 250×550.
- * Adaptation TreeYear (copie dans la préface ToDoList) : la source R4V3chain
- * déduit l'échelle de `window.innerWidth/innerHeight` car son canvas est
- * plein fenêtre. Ici le stage est un cadre 250×550 embarqué dans la page :
- * ses px DOM valent par construction des px layout, donc échelle 1 — c'est
- * le cas « viewport design » de la source, indépendant de la fenêtre TreeYear.
+ * Échelle DOM → espace layout.
+ * Adaptation TreeYear fond plein écran : layout = fenêtre réelle en px DOM,
+ * donc échelle 1 (même résultat que la source quand son viewport 250×550
+ * est plein fenêtre, sans l'étirement du buffer fixe en paysage).
  */
 export function starConquestDomToLayoutScale(): { scaleX: number; scaleY: number } {
   return { scaleX: 1, scaleY: 1 };
@@ -57,14 +66,14 @@ export function starConquestClientToLayout(
   return { x: clientX * scaleX, y: clientY * scaleY };
 }
 
-/** NDC Three.js → px layout 250×550. */
+/** NDC Three.js → px layout (fenêtre réelle en fond plein écran). */
 export function starConquestNdcToLayout(
   ndcX: number,
   ndcY: number
 ): { x: number; y: number } {
   return {
-    x: (ndcX * 0.5 + 0.5) * SC_LAYOUT_W,
-    y: (-ndcY * 0.5 + 0.5) * SC_LAYOUT_H,
+    x: (ndcX * 0.5 + 0.5) * starConquestLayoutWidth(),
+    y: (-ndcY * 0.5 + 0.5) * starConquestLayoutHeight(),
   };
 }
 

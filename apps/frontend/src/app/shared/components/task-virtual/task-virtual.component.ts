@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { DrawerService } from '../../../core/services/drawer.service';
 import { TasksService } from '../../../core/services/tasks.service';
+import { DragTiltDirective } from '../../../core/directives/drag-tilt.directive';
 import { TreeYearService } from '../../../core/services/treeyear.service';
 import { Task, TaskPriority, TaskStatus } from '../../../core/models/models';
 
 @Component({
   selector: 'app-task-virtual',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DragTiltDirective],
   templateUrl: './task-virtual.component.html',
   styleUrl: './task-virtual.component.css',
 })

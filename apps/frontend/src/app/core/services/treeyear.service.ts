@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { tap, catchError, of, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { AudioService } from './audio.service';
+import { AuthService } from './auth.service';
 import { environment } from '../../../environments/environment';
 import { ApiOk, SlotBlock } from '../models/models';
 
@@ -13,6 +14,17 @@ export class TreeYearService {
   private readonly api = inject(ApiService);
   private readonly http = inject(HttpClient);
   private readonly audio = inject(AudioService);
+  private readonly auth = inject(AuthService);
+
+  /**
+   * Per-user loaders must stay silent while anonymous: firing them anyway
+   * only earns a 401 per call in the console (and an interceptor redirect).
+   * Public catalogues (bands/themes/leagues/assets/seeds/mirrors/leaderboard)
+   * are not gated — the backend serves them without a session.
+   */
+  private get signedIn(): boolean {
+    return this.auth.isLoggedIn();
+  }
 
   readonly slots = signal<SlotBlock[]>([]);
   readonly currentSlot = signal<SlotBlock | null>(null);
@@ -45,6 +57,7 @@ export class TreeYearService {
   });
 
   loadSlots(date?: string) {
+    if (!this.signedIn) return of(null);
     const q = date ? `?date=${date}` : '';
     this.loadingSlots.set(true);
     this.error.set(null);
@@ -59,6 +72,7 @@ export class TreeYearService {
   }
 
   loadCurrent() {
+    if (!this.signedIn) return of(null);
     return this.api.get<ApiOk<{ slot: SlotBlock | null }>>('/treeyear/slots/current').pipe(
       tap((res) => this.currentSlot.set(res.slot)),
       catchError((err) => {
@@ -126,6 +140,7 @@ export class TreeYearService {
   }
 
   loadSkuads() {
+    if (!this.signedIn) return of(null);
     return this.api.get<ApiOk<{ skuads: Array<Record<string, unknown>> }>>('/treeyear/skuad').pipe(
       tap((res) => this.skuads.set(res.skuads || [])),
       catchError(() => of(null)),
@@ -161,6 +176,7 @@ export class TreeYearService {
   }
 
   loadChallenges() {
+    if (!this.signedIn) return of(null);
     return this.api.get<ApiOk<{ challenges: Array<Record<string, unknown>> }>>('/treeyear/challenges').pipe(
       tap((res) => this.challenges.set(res.challenges || [])),
       catchError(() => of(null)),
@@ -168,6 +184,7 @@ export class TreeYearService {
   }
 
   loadMinotorPrefs() {
+    if (!this.signedIn) return of(null);
     return this.api.get<ApiOk<{ minotor: Record<string, unknown> }>>('/minotor/prefs').pipe(
       tap((res) => this.minotorPrefs.set(res.minotor || null)),
       catchError(() => of(null)),
@@ -325,6 +342,7 @@ export class TreeYearService {
   }
 
   loadConformite(date?: string) {
+    if (!this.signedIn) return of(null);
     const q = date ? `?date=${date}` : '';
     return this.api.get<ApiOk<Record<string, unknown>>>(`/treeyear/conformite${q}`).pipe(
       tap((res) => this.conformite.set(res)),

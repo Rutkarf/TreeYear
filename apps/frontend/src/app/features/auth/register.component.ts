@@ -3,17 +3,19 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { DragTiltDirective } from '../../core/directives/drag-tilt.directive';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DragTiltDirective],
   template: `
-    <main class="auth-page anim-in container">
+    <main class="auth-page anim-in container" [appDragTilt]="'auth'" tiltYawVar="--drag-yaw" tiltPitchVar="--drag-pitch" tiltDefaultYaw="0" tiltDefaultPitch="0">
       <section class="panel auth-card mx-auto" aria-labelledby="register-heading">
-        <div class="panel-h">
+        <div class="panel-h" data-drag-handle title="Drag to move · tilt handle = inclination">
           <h1 id="register-heading" class="h6 mb-0">Register</h1>
           <span class="code-chip">T01 · RG01</span>
+        <button type="button" class="ty-tilthandle" data-tilt-handle  aria-label="Drag to tilt this panel · arrow keys adjust · double-click resets" title="Tilt 12° / 3° — drag · arrows · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
         </div>
         <div class="panel-b">
           <a class="ty-brand mb-3 d-inline-block" routerLink="/">TreeYear <span>Resurgence</span></a>

@@ -24,7 +24,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.22rem 0.35rem;
+  gap: 0.4rem 0.5rem;
   min-width: 0;
   overflow: visible;
   flex: 0 0 auto;
@@ -43,9 +43,10 @@
 }
 
 .task-board__toolbar .btn {
-  padding: 0.12rem 0.38rem;
-  font-size: 0.62rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.82rem;
   line-height: 1.2;
+  min-height: 2.75rem;
   white-space: nowrap;
 }
 
@@ -72,12 +73,12 @@
 .task-board__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.78rem;
+  font-size: 0.88rem;
 }
 
 .task-board__table th,
 .task-board__table td {
-  padding: 0.35rem 0.4rem;
+  padding: 0.6rem 0.6rem;
   border-bottom: 1px solid var(--stroke);
   text-align: left;
   vertical-align: middle;
@@ -86,7 +87,7 @@
 
 .task-board__table th {
   color: var(--fog-3);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -141,7 +142,7 @@
 
 .task-board__column-h h3 {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -151,19 +152,20 @@
   flex-direction: row;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 0.25rem;
+  gap: 0.5rem;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
   overflow: hidden;
   margin-bottom: 0.22rem;
-  padding: 0.18rem 0.3rem;
+  padding: 0.55rem 0.65rem;
+  min-height: 2.75rem;
   border: 1px solid var(--stroke);
   border-left: 3px solid var(--baltic-2);
   border-radius: 0.55rem;
   background: var(--shell-bg);
-  touch-action: none;
+  touch-action: pan-y; /* scroll vertical libre, drag sur la poignee */
   cursor: grab;
   user-select: none;
 }
@@ -198,7 +200,7 @@
   margin: 0;
   flex: 1 1 0;
   min-width: 0;
-  font-size: 0.72rem;
+  font-size: 0.88rem;
   font-weight: 650;
   line-height: 1.25;
   white-space: normal;
@@ -257,23 +259,23 @@
   overflow: hidden;
   white-space: nowrap;
   text-align: left;
-  padding: 0.12rem 0.28rem;
+  padding: 0.5rem 0.55rem;
+  min-height: 2.75rem;
   border: 1px solid var(--stroke);
   border-radius: 0.35rem;
   background: transparent;
   color: inherit;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
-.pillz-task__minute span:nth-child(n + 2) {
-  display: none;
-}
+/* Toutes les infos de minute restent accessibles (scroll horizontal si besoin). */
+.pillz-task__minutes { overflow-x: auto; }
 
 @media (max-height: 860px) {
-  .pillz-task__minutes,
   .pillz-task__rail {
-    display: none;
+    display: none; /* les boutons-minute restent : pas de perte de fonction */
   }
+  .pillz-task__minutes { overflow-x: auto; }
 }
 
 .pillz-task__minute.is-on,
@@ -284,7 +286,7 @@
 
 .pillz-task__rail {
   position: relative;
-  height: 1.4rem;
+  height: 2.75rem;
   margin-bottom: 0.55rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--shell-bg, #10161c) 70%, transparent);
@@ -295,10 +297,10 @@
 
 .pillz-task__rail-knob {
   position: absolute;
-  top: 0.2rem;
-  width: 0.9rem;
-  height: 0.9rem;
-  margin-left: -0.45rem;
+  top: 0.65rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-left: -0.7rem;
   border-radius: 50%;
   background: var(--gold, #d9b340);
 }
@@ -315,4 +317,44 @@
   font-size: 0.75rem;
   pointer-events: none;
   transform: translate(12px, 12px);
+}
+
+/* === PhD axes : kanban empile + tableau-cartes + poignee === */
+.task-card__handle {
+  flex: 0 0 auto;
+  color: var(--fog-3);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: grab;
+  padding: 0.25rem 0.15rem;
+  touch-action: none; /* la poignee capte le drag, la carte reste scrollable */
+}
+/* Telephone : kanban en 1 colonne (plus de 3 colonnes de ~110px). */
+@media (max-width: 767.98px) {
+  .task-board__columns > .col {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .task-board__column { max-height: none; }
+  .task-card { flex-wrap: wrap; }
+  .task-card .title { flex: 1 1 100%; order: 3; }
+  .task-card__top { order: 1; flex: 1 1 100%; }
+  .task-card .meta { order: 4; max-width: none; text-align: left; }
+  .task-card .d-flex { order: 5; }
+  /* Tableau -> cartes : plus de scroll horizontal. */
+  .task-board__table thead { display: none; }
+  .task-board__table, .task-board__table tbody, .task-board__table tr, .task-board__table td { display: block; width: 100%; }
+  .task-board__table tr { border: 1px solid var(--stroke); border-radius: 0.7rem; margin-bottom: 0.5rem; padding: 0.35rem 0.5rem; }
+  .task-board__table td { border-bottom: 0; padding: 0.3rem 0.1rem; }
+  .task-board__table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 5.5rem;
+    color: var(--fog-3);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .task-board__table .title { min-width: 0; font-size: 0.95rem; }
 }

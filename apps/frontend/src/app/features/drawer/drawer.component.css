@@ -19,6 +19,7 @@
 }
 
 .drawer-panel {
+  transform: perspective(1400px) rotateY(var(--drag-yaw, 0deg)) rotateX(var(--drag-pitch, 0deg));
   width: min(520px, 100%);
   max-height: min(860px, 92vh);
   overflow: auto;

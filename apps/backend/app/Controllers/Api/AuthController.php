@@ -133,9 +133,11 @@ class AuthController extends BaseApiController
 
     public function me()
     {
+        // Soft session probe: the splash checks this on every boot, so an
+        // anonymous visitor gets 200 {user: null} instead of a noisy 401.
         $uid = $this->currentUserId();
         if (! $uid) {
-            return $this->fail('Not signed in', 401, 'UNAUTHORIZED');
+            return $this->ok(['user' => null]);
         }
         $users = new UserModel();
         $user = $users->find($uid);
