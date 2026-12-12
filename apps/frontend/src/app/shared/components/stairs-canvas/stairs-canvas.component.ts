@@ -28,7 +28,13 @@ import {
   ViewJoystickSmoother,
   type ViewInput,
 } from '../joystick/view-joystick.input';
-import { R4v3TokenField, TY_GROUND_Y } from './r4v3-token-field';
+import {
+  R4v3TokenField,
+  TY_CELL_SIZE,
+  TY_GROUND_RADIUS,
+  TY_GROUND_Y,
+  TY_GRID_DIVISIONS,
+} from './r4v3-token-field';
 
 export interface SpatialNode {
   id: string;
@@ -114,6 +120,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private gltfRoots: THREE.Object3D[] = [];
   /** R4V3chain standing hexagonal coins — one per floor grid square */
   private r4v3Tokens = new R4v3TokenField();
+  private ground?: THREE.Mesh;
+  private readonly chaseCamDesired = new THREE.Vector3();
+  private readonly chaseLookAt = new THREE.Vector3();
+  /** Egg Hunt–style chase cam when PillzBot is incarnated (free move). */
+  private incarnateChase = false;
   private mats = {
     past: null as THREE.MeshStandardMaterial | null,
     now: null as THREE.MeshStandardMaterial | null,
@@ -361,7 +372,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const texMetal = this.makeNoiseTexture(128, this.NOW, 0.35);
     const texBaltic = this.makeNoiseTexture(128, this.BALTIC, 0.45);
     const texStone = this.makeNoiseTexture(128, this.PAST, 0.55);
-    const texGrid = this.makeGridTexture(256);
+    const texGrid = this.makeEggHuntPlayGridTexture(512);
     const texSky = this.makeSkyTexture(512);
 
     this.mats.past = new THREE.MeshStandardMaterial({
@@ -436,15 +447,19 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       meta: 'Key light · Or #D9B340',
     });
 
+    /*
+      Egg Hunt–style playfield (egghunt.merci-michel.com / webgpu showcase):
+      high-contrast navy/teal checkerboard, one square = one R4V3token cell.
+      Square plane for readable quadrillage in first-view incarnation.
+    */
     const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(11, 64),
+      new THREE.PlaneGeometry(TY_GROUND_RADIUS * 2, TY_GROUND_RADIUS * 2, 1, 1),
       new THREE.MeshStandardMaterial({
         map: texGrid,
         color: 0xffffff,
-        metalness: 0.35,
-        roughness: 0.85,
-        transparent: true,
-        opacity: 0.72,
+        metalness: 0.12,
+        roughness: 0.92,
+        transparent: false,
       }),
     );
     ground.rotation.x = -Math.PI / 2;
@@ -452,12 +467,30 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     ground.receiveShadow = true;
     ground.name = 'ground';
     ground.userData['pick'] = true;
+    this.ground = ground;
     scene.add(ground);
+    // Thin luminous grid overlay (Egg Hunt tile edges)
+    const gridHelper = new THREE.GridHelper(
+      TY_GROUND_RADIUS * 2,
+      TY_GRID_DIVISIONS,
+      0x4ba3e3,
+      0x1a598c,
+    );
+    gridHelper.position.y = TY_GROUND_Y + 0.012;
+    const gMat = gridHelper.material;
+    const mats = Array.isArray(gMat) ? gMat : [gMat];
+    for (const m of mats) {
+      m.transparent = true;
+      m.opacity = 0.45;
+      m.depthWrite = false;
+    }
+    gridHelper.raycast = () => {};
+    scene.add(gridHelper);
     this.registerPick(ground, {
       id: 'ground',
       kind: 'ground',
-      label: 'Plateforme R4V3chain',
-      meta: 'Sol texturé · R4V3token / case · clic = vue globale',
+      label: 'Sol gameplay Egg Hunt',
+      meta: `Quadrillage ${TY_GRID_DIVISIONS}² · R4V3token / case · cell ${TY_CELL_SIZE.toFixed(3)}`,
     });
 
     // R4V3chain hexagonal standing coins — one InstancedMesh cell per floor square
@@ -689,6 +722,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.updatePosMarker(t);
       this.updateGhost(t);
       this.r4v3Tokens.tick(dt);
+      this.applyIncarnateChaseCam(dt);
 
       if (this.mino && this.glow) {
         this.glow.position.copy(this.mino.position);
@@ -740,7 +774,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         pos.needsUpdate = true;
       }
       if (this.camera && this.controls) {
-        if (this.flying && !this.gesturing && !this.controls.autoRotate && !this.viewInput.active) {
+        if (
+          this.flying &&
+          !this.incarnateChase &&
+          !this.gesturing &&
+          !this.controls.autoRotate &&
+          !this.viewInput.active
+        ) {
           const damping = this.controls.enableDamping;
           this.controls.enableDamping = false;
           this.camera.position.lerp(this.focusCam, 0.08);
@@ -753,7 +793,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
           ) {
             this.flying = false;
           }
-        } else {
+        } else if (!this.incarnateChase) {
           this.controls.update();
           this.focusCam.copy(this.camera.position);
           this.focusTarget.copy(this.controls.target);
@@ -838,32 +878,118 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   private makeGridTexture(size: number) {
+    return this.makeEggHuntPlayGridTexture(size);
+  }
+
+  /**
+   * Egg Hunt / Merci-Michel playfield: navy↔teal checkerboard + bright cell lines.
+   * UV repeats so each world cell (TY_CELL_SIZE) is one square — tokens sit in cells.
+   * Ref: https://webgpu.com/showcase/addictive-egg-hunt-game/
+   */
+  private makeEggHuntPlayGridTexture(size: number) {
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#0c141e';
-    ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = 'rgba(75, 163, 227, 0.35)';
-    ctx.lineWidth = 1;
-    const step = size / 16;
-    for (let i = 0; i <= 16; i++) {
+    const cells = 16;
+    const step = size / cells;
+    // Egg Hunt OG palette: deep navy / bright teal tiles
+    const a = '#0a2540';
+    const b = '#1a8a9c';
+    for (let y = 0; y < cells; y++) {
+      for (let x = 0; x < cells; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? a : b;
+        ctx.fillRect(x * step, y * step, step + 0.5, step + 0.5);
+      }
+    }
+    // Crisp quadrillage (gameplay readability)
+    ctx.strokeStyle = 'rgba(244, 247, 251, 0.55)';
+    ctx.lineWidth = Math.max(1, size / 256);
+    for (let i = 0; i <= cells; i++) {
+      const p = i * step;
       ctx.beginPath();
-      ctx.moveTo(i * step, 0);
-      ctx.lineTo(i * step, size);
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(0, i * step);
-      ctx.lineTo(size, i * step);
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(217, 179, 64, 0.45)';
-    ctx.strokeRect(size * 0.05, size * 0.05, size * 0.9, size * 0.9);
+    // Gold play-boundary (TreeYear Or)
+    ctx.strokeStyle = 'rgba(217, 179, 64, 0.65)';
+    ctx.lineWidth = Math.max(2, size / 128);
+    ctx.strokeRect(step * 0.15, step * 0.15, size - step * 0.3, size - step * 0.3);
+
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    // 16 cells in texture × 4 repeats = 64 = TY_GRID_DIVISIONS across plane
     tex.repeat.set(4, 4);
+    tex.anisotropy = 8;
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
     this.textures.push(tex);
     return tex;
+  }
+
+  /**
+   * First-view incarnation (Egg Hunt chase): camera behind/above PillzBot
+   * while free-moving on the token grid. VIEW stick still overrides.
+   */
+  private applyIncarnateChaseCam(dt: number) {
+    if (!this.mino || !this.camera || !this.controls) {
+      this.incarnateChase = false;
+      return;
+    }
+    const chasing =
+      this.minoFree &&
+      !this.viewInput.active &&
+      !this.gesturing &&
+      !this.controls.autoRotate &&
+      !this.flying;
+
+    if (!chasing) {
+      if (this.incarnateChase) {
+        this.incarnateChase = false;
+        this.controls.enableDamping = true;
+        this.camera.fov = this.compact ? 50 : 58;
+        this.camera.updateProjectionMatrix();
+      }
+      return;
+    }
+
+    if (!this.incarnateChase) {
+      this.incarnateChase = true;
+      this.controls.enableDamping = false;
+      // Egg Hunt–like wider gameplay FOV
+      this.camera.fov = this.compact ? 58 : 64;
+      this.camera.updateProjectionMatrix();
+      this.hint.set('First view · PillzBot · sol quadrillé · R4V3token');
+    }
+
+    const yaw = this.mino.rotation.y;
+    const behind = 2.65;
+    const height = 1.55;
+    const lookY = 0.42;
+    this.chaseCamDesired.set(
+      this.mino.position.x - Math.sin(yaw) * behind,
+      this.mino.position.y + height,
+      this.mino.position.z - Math.cos(yaw) * behind,
+    );
+    this.chaseLookAt.set(
+      this.mino.position.x,
+      this.mino.position.y + lookY,
+      this.mino.position.z,
+    );
+
+    const camAlpha = 1 - Math.exp(-7.2 * dt);
+    const lookAlpha = 1 - Math.exp(-9.5 * dt);
+    this.camera.position.lerp(this.chaseCamDesired, camAlpha);
+    this.controls.target.lerp(this.chaseLookAt, lookAlpha);
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+    this.focusCam.copy(this.camera.position);
+    this.focusTarget.copy(this.controls.target);
   }
 
   private makeSkyTexture(size: number) {
