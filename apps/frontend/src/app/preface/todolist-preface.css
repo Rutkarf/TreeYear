@@ -265,7 +265,7 @@
  * Emplacement = variables partagées --ty-beside-* (styles.css) : bord interne
  * arrêté au couloir central (280px), bord droit plaqué au bord du navigateur
  * (right: 0 — charnière alignée sur perspective-origin 100%, collée à l'écran
- * à toute inclinaison jusqu'à 90°), inclinaison de repos commune
+ * à toute inclinaison jusqu'à 75° max), inclinaison de repos commune
  * (12° xl / 14° tablette md+lg / 6° phone).
  */
 .ty-preface.ty-preface--beside {
@@ -318,7 +318,7 @@
 
 /*
  * Poignée-charnière : la bordure droite elle-même (pleine hauteur, plaquée au
- * bord du navigateur) se drag pour incliner le panneau (±90° via DragTilt).
+ * bord du navigateur) se drag pour incliner le panneau (±75° max via DragTilt).
  * Beside uniquement ; en pleine modale elle reste masquée.
  */
 .ty-edge-handle {

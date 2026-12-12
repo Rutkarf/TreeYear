@@ -4,6 +4,9 @@ type DragTiltState = { x?: number; y?: number; yaw?: number; pitch?: number };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Inclinaison yaw maximale : 75° (panneau jamais ferme a plat a 90°). */
+const MAX_TILT_YAW = 75;
+
 /**
  * Drag & drop au clic-glisser + inclinaison à la souris pour panneaux.
  *
@@ -58,7 +61,7 @@ export class DragTiltDirective implements OnInit, OnDestroy {
       const saved = JSON.parse(raw) as DragTiltState;
       if (typeof saved.x === 'number') this.state.x = saved.x;
       if (typeof saved.y === 'number') this.state.y = saved.y;
-      if (typeof saved.yaw === 'number') this.state.yaw = clamp(saved.yaw, -90, 90);
+      if (typeof saved.yaw === 'number') this.state.yaw = clamp(saved.yaw, -MAX_TILT_YAW, MAX_TILT_YAW);
       if (typeof saved.pitch === 'number') this.state.pitch = clamp(saved.pitch, -60, 60);
       this.apply();
     } catch {
@@ -149,12 +152,12 @@ export class DragTiltDirective implements OnInit, OnDestroy {
       this.state.x = Math.round(this.baseX + dx);
       this.state.y = Math.round(this.baseY + dy);
     } else {
-      // Vrai reglage d'angle : yaw jusqu'a 90° (panneau ferme a plat sur sa
-      // charniere — bord exterieur plaque au bord navigateur), pitch +-60°.
-      let yaw = Math.round(clamp(this.baseYaw + dx * 0.22, -90, 90) * 10) / 10;
+      // Vrai reglage d'angle : yaw borne a +-75° max (panneau jamais ferme
+      // a plat — charniere au bord navigateur toujours visible), pitch +-60°.
+      let yaw = Math.round(clamp(this.baseYaw + dx * 0.22, -MAX_TILT_YAW, MAX_TILT_YAW) * 10) / 10;
       let pitch = Math.round(clamp(this.basePitch + dy * 0.12, -60, 60) * 10) / 10;
       if (Math.abs(yaw) < 1.5) yaw = 0;
-      if (Math.abs(yaw) > 88.5) yaw = Math.sign(yaw) * 90;
+      if (Math.abs(yaw) > MAX_TILT_YAW - 1.5) yaw = Math.sign(yaw) * MAX_TILT_YAW;
       if (Math.abs(pitch) < 1) pitch = 0;
       this.state.yaw = yaw;
       this.state.pitch = pitch;
@@ -198,8 +201,8 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     if (target.closest('[data-tilt-handle]')) {
       const yaw = this.state.yaw ?? (Number(this.tiltDefaultYaw) || 0);
       const pitch = this.state.pitch ?? (Number(this.tiltDefaultPitch) || 0);
-      if (ev.key === 'ArrowRight') this.state.yaw = clamp(yaw + step, -90, 90);
-      else if (ev.key === 'ArrowLeft') this.state.yaw = clamp(yaw - step, -90, 90);
+      if (ev.key === 'ArrowRight') this.state.yaw = clamp(yaw + step, -MAX_TILT_YAW, MAX_TILT_YAW);
+      else if (ev.key === 'ArrowLeft') this.state.yaw = clamp(yaw - step, -MAX_TILT_YAW, MAX_TILT_YAW);
       else if (ev.key === 'ArrowDown') this.state.pitch = clamp(pitch + step / 2, -60, 60);
       else if (ev.key === 'ArrowUp') this.state.pitch = clamp(pitch - step / 2, -60, 60);
       else return;

@@ -113,7 +113,7 @@
       --ty-beside-corridor: 280px;
       /* Haut/bas + écart au couloir seulement : les bords externes des deux
          panneaux sont plaqués à 0 sur le bord du navigateur (OVNI left: 0,
-         préface right: 0) et servent de charnières d'inclinaison ±90°. */
+         préface right: 0) et servent de charnières d'inclinaison ±75° max. */
       --ty-beside-inset: 0.75rem;
       --ty-beside-perspective: 1400px;
       --ty-beside-yaw: 12deg;

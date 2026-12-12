@@ -14,13 +14,13 @@
       (click)="$event.stopPropagation()"
     >
       <!-- Charnière gauche : la bordure elle-même, plaquée au bord du navigateur,
-           se drag pour incliner le panneau jusqu'à 90° (flèches + double-clic = reset). -->
+           se drag pour incliner le panneau jusqu'à 75° max (flèches + double-clic = reset). -->
       <button
         type="button"
         class="ty-edge-handle ty-edge-handle--left"
         data-tilt-handle
-        aria-label="Drag the left edge to tilt this panel up to 90 degrees · arrow keys adjust · double-click resets"
-        title="Left edge = hinge on the browser edge · drag to tilt up to 90° · arrow keys · double-click = reset"
+        aria-label="Drag the left edge to tilt this panel up to 75 degrees · arrow keys adjust · double-click resets"
+        title="Left edge = hinge on the browser edge · drag to tilt up to 75° · arrow keys · double-click = reset"
       ></button>
       <header class="bandeau" data-drag-handle title="Drag to move · tilt handle = inclination">
         <div class="titre-bloc">

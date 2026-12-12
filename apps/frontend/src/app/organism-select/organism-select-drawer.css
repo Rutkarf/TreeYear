@@ -1812,7 +1812,7 @@
  * gauche est plaquée au bord du navigateur (left: 0) et sert de charnière :
  * transform-origin au bord gauche + perspective-origin à 0% (.fond) alignés
  * sur x=0, donc le bord reste collé à l'écran à toute inclinaison, jusqu'à
- * 90° (rotateY à plat). Le bord interne s'arrête au couloir central
+ * 75° max (jamais à plat). Le bord interne s'arrête au couloir central
  * (--ty-beside-corridor) — pas d'allongement qui chevauchait l'autre panneau.
  * Net et accessible dès l'accueil (ni grisé ni inerte) ; smoked ne verrouille
  * que le bouton « Enter the laboratory ».
@@ -1866,7 +1866,7 @@
 
 /*
  * Poignée-charnière : la bordure gauche elle-même (pleine hauteur, plaquée au
- * bord du navigateur) se drag pour incliner le panneau (±90° via DragTilt).
+ * bord du navigateur) se drag pour incliner le panneau (±75° max via DragTilt).
  * Ne vit que dans les modes beside/smoked adossés au bord écran ; en modale
  * centrée elle disparaît (display:none par défaut).
  */
