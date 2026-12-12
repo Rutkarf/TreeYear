@@ -1,40 +1,32 @@
 <div class="task-board">
-  <div class="task-board__models" role="group" aria-label="Modèle d'affichage des tâches">
-    <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='liste'" [attr.aria-pressed]="view()==='liste'" (click)="setView('liste')">Liste</button>
-    <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='tableau'" [attr.aria-pressed]="view()==='tableau'" (click)="setView('tableau')">Tableau</button>
-    <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='kanban'" [attr.aria-pressed]="view()==='kanban'" (click)="setView('kanban')">PillzTask</button>
-  </div>
-
-  <p class="meta task-board__thesis mb-2">
-    @switch (view()) {
-      @case ('liste') { Résolution du cahier : une liste, le statut se change dans le formulaire. }
-      @case ('tableau') { Même tâche, autre modèle. La sélection est un ensemble à part du statut. }
-      @case ('kanban') { PillzTask · glisser-déposer des tâches · spatial browsing dans le bloc. }
-    }
-  </p>
-
-  <div class="d-flex gap-1 mb-2 flex-wrap" role="group" aria-label="Filtres de statut">
-    @for (f of filters; track f) {
-      <button
-        type="button"
-        class="btn btn-sm btn-ghost"
-        [class.active]="tasks.filter()===f"
-        [attr.aria-pressed]="tasks.filter()===f"
-        (click)="setFilter(f)"
-      >{{ f === 'ALL' ? 'Tous' : f }}</button>
-    }
-  </div>
-
-  <div class="d-flex gap-1 mb-2 flex-wrap" role="group" aria-label="Filtres de priorité">
-    @for (p of priorityFilters; track p) {
-      <button
-        type="button"
-        class="btn btn-sm btn-ghost"
-        [class.active]="tasks.priorityFilter()===p"
-        [attr.aria-pressed]="tasks.priorityFilter()===p"
-        (click)="setPriorityFilter(p)"
-      >{{ p === 'ALL' ? 'Prio *' : p }}</button>
-    }
+  <div class="task-board__toolbar">
+    <div class="task-board__models" role="group" aria-label="Modèle d'affichage des tâches">
+      <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='liste'" [attr.aria-pressed]="view()==='liste'" (click)="setView('liste')">Liste</button>
+      <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='tableau'" [attr.aria-pressed]="view()==='tableau'" (click)="setView('tableau')">Tableau</button>
+      <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='kanban'" [attr.aria-pressed]="view()==='kanban'" (click)="setView('kanban')">PillzTask</button>
+    </div>
+    <div class="task-board__filters" role="group" aria-label="Filtres de statut">
+      @for (f of filters; track f) {
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost"
+          [class.active]="tasks.filter()===f"
+          [attr.aria-pressed]="tasks.filter()===f"
+          (click)="setFilter(f)"
+        >{{ f === 'ALL' ? 'Tous' : f }}</button>
+      }
+    </div>
+    <div class="task-board__filters" role="group" aria-label="Filtres de priorité">
+      @for (p of priorityFilters; track p) {
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost"
+          [class.active]="tasks.priorityFilter()===p"
+          [attr.aria-pressed]="tasks.priorityFilter()===p"
+          (click)="setPriorityFilter(p)"
+        >{{ p === 'ALL' ? 'Prio *' : p }}</button>
+      }
+    </div>
   </div>
 
   @if (tasks.error()) {
@@ -60,7 +52,7 @@
   @if (view() === 'liste' && tasks.filtered().length === 0) {
     <p class="meta mb-0">Aucune tâche pour ce filtre.</p>
   } @else if (view() === 'liste') {
-    <ul class="list-unstyled mb-0">
+    <ul class="list-unstyled mb-0 task-board__list">
       @for (t of tasks.filtered(); track t.id) {
         <li>
           <article class="task-item" [class.overdue]="tasks.isOverdue(t)" [class.done]="t.status==='TERMINE'" [class.is-selected]="isSelected(t.id)">
@@ -87,7 +79,7 @@
     @if (tasks.filtered().length === 0) {
       <p class="meta mb-2">Aucune tâche pour ce filtre.</p>
     }
-    <div class="task-board__table-wrap">
+    <div class="task-board__table-wrap task-board__list">
       <table class="task-board__table">
         <caption class="visually-hidden">Tâches personnelles, modèle tableau</caption>
         <thead>
@@ -169,7 +161,7 @@
         <p class="meta mb-2">Cliquez un palier de la scène pour l'historique de ses six minutes.</p>
       }
     </section>
-    <div class="task-board__columns" aria-label="Paliers de statut">
+    <div class="task-board__columns task-board__list" aria-label="Paliers de statut">
       @for (column of columns; track column.id) {
         <section
           class="task-board__column"
