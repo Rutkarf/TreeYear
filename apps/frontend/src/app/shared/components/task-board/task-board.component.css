@@ -22,12 +22,13 @@
 
 .task-board__toolbar {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.28rem;
+  gap: 0.22rem 0.35rem;
   min-width: 0;
   overflow: hidden;
   flex: 0 0 auto;
+  max-height: 2.7rem;
 }
 
 .task-board__models,
@@ -149,10 +150,12 @@
 
 .task-card {
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  margin-bottom: 0.4rem;
-  padding: 0.45rem;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  margin-bottom: 0.22rem;
+  padding: 0.18rem 0.3rem;
   border: 1px solid var(--stroke);
   border-left: 3px solid var(--baltic-2);
   border-radius: 0.55rem;
@@ -190,8 +193,25 @@
 
 .task-card .title {
   margin: 0;
-  font-size: 0.78rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.68rem;
   font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-card .meta,
+.task-card .d-flex {
+  flex: 0 0 auto;
+}
+
+.task-card .meta {
+  max-width: 5.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .task-board .task-item {
