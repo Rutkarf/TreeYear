@@ -7,13 +7,14 @@ import { TreeYearService } from '../../core/services/treeyear.service';
 import { DrawerService, DrawerEdge } from '../../core/services/drawer.service';
 import { SpatialBus } from '../../core/services/spatial-bus.service';
 import { DrawerComponent } from '../drawer/drawer.component';
+import { BgShellComponent } from '../../shared/components/bg-shell/bg-shell.component';
 import { SpatialNode } from '../../shared/components/stairs-canvas/stairs-canvas.component';
 import { Task, TaskPriority } from '../../core/models/models';
 
 @Component({
   selector: 'app-mobile',
   standalone: true,
-  imports: [CommonModule, RouterLink, DrawerComponent],
+  imports: [CommonModule, RouterLink, DrawerComponent, BgShellComponent],
   templateUrl: './mobile.component.html',
   styleUrl: './mobile.component.css',
 })

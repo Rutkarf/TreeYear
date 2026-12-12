@@ -4,210 +4,200 @@
   <div class="phone container-fluid p-0 d-flex flex-column" role="application" aria-label="TreeYear mobile">
     <div class="phone-notch" aria-hidden="true"></div>
 
-    <header class="phone-header flex-shrink-0">
-      <div class="d-flex align-items-center gap-2 min-w-0">
-        <a class="ty-brand text-truncate flex-shrink-1" routerLink="/">TY <span>Resurgence</span></a>
-        <p class="pill-balance mb-0 ms-auto flex-shrink-0" title="USER.NBR_M4T3R_BALANCE">
-          <span class="code-chip d-none d-sm-inline">M4T3R</span>
-          <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'fr-FR' }}</span>
-        </p>
-        <button type="button" class="btn btn-ghost btn-sm px-2 flex-shrink-0" (click)="openAuth()" aria-label="Ouvrir authentification">
-          ◎
-        </button>
-      </div>
-    </header>
+    <app-bg-shell slot="north" title="TY · Resurgence" chip="M4T3R" label="En-tête mobile">
+      <header class="phone-header flex-shrink-0 border-0 bg-transparent">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <a class="ty-brand text-truncate flex-shrink-1" routerLink="/">TY <span>Resurgence</span></a>
+          <p class="pill-balance mb-0 ms-auto flex-shrink-0" title="USER.NBR_M4T3R_BALANCE">
+            <span class="code-chip d-none d-sm-inline">M4T3R</span>
+            <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'fr-FR' }}</span>
+          </p>
+          <button type="button" class="btn btn-ghost btn-sm px-2 flex-shrink-0" (click)="openAuth()" aria-label="Ouvrir authentification">
+            ◎
+          </button>
+        </div>
+      </header>
+    </app-bg-shell>
 
     <main id="mobile-main" class="stage flex-grow-1 min-h-0 d-flex flex-column gap-1" tabindex="-1">
-      <!-- Row 1 · Auth + LB -->
       <div class="row gx-2 stage-band stage-band--auth">
         <div class="col-7 min-h-0 d-flex">
-          <section class="panel w-100 h-100 anim-in d1" aria-labelledby="m-auth-heading">
-            <div class="panel-h">
-              <h2 id="m-auth-heading" class="h6 mb-0 text-uppercase panel-title">Auth · Session</h2>
-              <span class="code-chip">USER</span>
-            </div>
-            <div class="panel-b">
-              @if (auth.user(); as u) {
-                <div class="d-flex align-items-center gap-2 min-w-0">
-                  <div class="avatar avatar-sm" aria-hidden="true">{{ u.pseudo.slice(0, 2).toUpperCase() }}</div>
-                  <div class="min-w-0">
-                    <p class="mb-0 fw-bold text-truncate peek-name">{{ u.pseudo }}</p>
-                    <p class="meta mb-0 text-truncate">{{ u.email }}</p>
+          <app-bg-shell slot="west" title="Auth · Session" chip="USER" label="Auth mobile">
+            <section class="panel panel--in-shell w-100 h-100 anim-in d1" aria-labelledby="m-auth-heading">
+              <h2 id="m-auth-heading" class="visually-hidden">Auth · Session</h2>
+              <div class="panel-b">
+                @if (auth.user(); as u) {
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <div class="avatar avatar-sm" aria-hidden="true">{{ u.pseudo.slice(0, 2).toUpperCase() }}</div>
+                    <div class="min-w-0">
+                      <p class="mb-0 fw-bold text-truncate peek-name">{{ u.pseudo }}</p>
+                      <p class="meta mb-0 text-truncate">{{ u.email }}</p>
+                    </div>
                   </div>
-                </div>
-              } @else {
-                <p class="meta mb-1">Visiteur · session requise</p>
-              }
-              <button type="button" class="btn btn-gold btn-sm w-100 mt-2" (click)="openAuth()">
-                Session / login
-              </button>
-            </div>
-          </section>
+                } @else {
+                  <p class="meta mb-1">Visiteur · session requise</p>
+                }
+                <button type="button" class="btn btn-gold btn-sm w-100 mt-2" (click)="openAuth()">
+                  Session / login
+                </button>
+              </div>
+            </section>
+          </app-bg-shell>
         </div>
         <div class="col-5 min-h-0 d-flex">
-          <section class="panel w-100 h-100 anim-in d2" aria-labelledby="m-lb-heading">
-            <div class="panel-h">
-              <h2 id="m-lb-heading" class="h6 mb-0 panel-title">LB</h2>
-              <span class="code-chip">24h</span>
-            </div>
-            <div class="panel-b">
-              <div class="row g-1 text-center">
-                <div class="col-4 min-w-0">
-                  <div class="stat">
-                    <div class="v text-truncate">{{ lbAll() | number:'1.0-0':'fr-FR' }}</div>
-                    <div class="k">all</div>
+          <app-bg-shell slot="ne" title="LB" chip="24h" label="Leaderboard mobile">
+            <section class="panel panel--in-shell w-100 h-100 anim-in d2" aria-labelledby="m-lb-heading">
+              <h2 id="m-lb-heading" class="visually-hidden">LB</h2>
+              <div class="panel-b">
+                <div class="row g-1 text-center">
+                  <div class="col-4 min-w-0">
+                    <div class="stat">
+                      <div class="v text-truncate">{{ lbAll() | number:'1.0-0':'fr-FR' }}</div>
+                      <div class="k">all</div>
+                    </div>
+                  </div>
+                  <div class="col-4 min-w-0">
+                    <div class="stat">
+                      <div class="v">{{ lbDay() }}</div>
+                      <div class="k">day</div>
+                    </div>
+                  </div>
+                  <div class="col-4 min-w-0">
+                    <div class="stat">
+                      <div class="v">{{ ty.streakScore() }}</div>
+                      <div class="k">stk</div>
+                    </div>
                   </div>
                 </div>
-                <div class="col-4 min-w-0">
-                  <div class="stat">
-                    <div class="v">{{ lbDay() }}</div>
-                    <div class="k">day</div>
-                  </div>
-                </div>
-                <div class="col-4 min-w-0">
-                  <div class="stat">
-                    <div class="v">{{ ty.streakScore() }}</div>
-                    <div class="k">stk</div>
-                  </div>
-                </div>
+                <button type="button" class="btn btn-ghost btn-sm w-100 mt-2" (click)="openLeaderboard()" aria-label="Ouvrir classement LEADERBOARD_CACHE">Classement</button>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm w-100 mt-2" (click)="openLeaderboard()" aria-label="Ouvrir classement LEADERBOARD_CACHE">Classement</button>
-            </div>
-          </section>
+            </section>
+          </app-bg-shell>
         </div>
       </div>
 
-      <!-- Row 2 · Tasks + 3D -->
       <div class="row gx-2 min-h-0 stage-band stage-band--mid">
         <div class="col-6 min-h-0 d-flex">
-          <section class="panel w-100 h-100 anim-in d3" aria-labelledby="m-tasks-heading">
-            <div class="panel-h">
-              <h2 id="m-tasks-heading" class="h6 mb-0 panel-title">Tasks</h2>
-              <span class="code-chip">CRUD</span>
-            </div>
-            <div class="panel-b d-flex flex-column gap-1 overflow-auto">
-              @if (!auth.isLoggedIn()) {
-                <p class="meta mb-1">Connectez-vous (RG02)</p>
-              } @else if (peekTasks().length === 0) {
-                <p class="meta mb-1">Aucune tâche</p>
-              } @else {
-                @for (t of peekTasks(); track t.id) {
-                  <button
-                    type="button"
-                    class="task-item task-peek"
-                    [class.overdue]="tasks.isOverdue(t)"
-                    [class.done]="t.status === 'TERMINE'"
-                    (click)="openTask(t)"
-                  >
-                    <span class="badge-soft" [ngClass]="priorityClass(t.priority)">
-                      {{ t.status === 'TERMINE' ? 'OK' : t.priority === 'MOYENNE' ? 'MOY' : t.priority }}
-                    </span>
-                    <span class="title">{{ t.title }}</span>
-                  </button>
+          <app-bg-shell slot="east" title="Tasks" chip="CRUD" label="Tasks mobile">
+            <section class="panel panel--in-shell w-100 h-100 anim-in d3" aria-labelledby="m-tasks-heading">
+              <h2 id="m-tasks-heading" class="visually-hidden">Tasks</h2>
+              <div class="panel-b d-flex flex-column gap-1 overflow-auto">
+                @if (!auth.isLoggedIn()) {
+                  <p class="meta mb-1">Connectez-vous (RG02)</p>
+                } @else if (peekTasks().length === 0) {
+                  <p class="meta mb-1">Aucune tâche</p>
+                } @else {
+                  @for (t of peekTasks(); track t.id) {
+                    <button
+                      type="button"
+                      class="task-item task-peek"
+                      [class.overdue]="tasks.isOverdue(t)"
+                      [class.done]="t.status === 'TERMINE'"
+                      (click)="openTask(t)"
+                    >
+                      <span class="badge-soft" [ngClass]="priorityClass(t.priority)">
+                        {{ t.status === 'TERMINE' ? 'OK' : t.priority === 'MOYENNE' ? 'MOY' : t.priority }}
+                      </span>
+                      <span class="title">{{ t.title }}</span>
+                    </button>
+                  }
                 }
-              }
-              <button type="button" class="btn btn-ghost btn-sm w-100 mt-auto" (click)="openTasks()">
-                Toutes les tâches
-              </button>
-            </div>
-          </section>
+                <button type="button" class="btn btn-ghost btn-sm w-100 mt-auto" (click)="openTasks()">
+                  Toutes les tâches
+                </button>
+              </div>
+            </section>
+          </app-bg-shell>
         </div>
         <div class="col-6 min-h-0 d-flex">
-          <section class="panel panel-stage w-100 h-100 anim-in d3" aria-labelledby="m-slot-heading">
-            <div class="panel-h">
-              <h2 id="m-slot-heading" class="h6 mb-0 panel-title">5+1</h2>
-              <button type="button" class="code-chip border-0" (click)="openSlot()" aria-label="Ouvrir HUD SLOT_BLOCK">SLOT</button>
-            </div>
-            <div class="stage3d-wrap flex-grow-1 min-h-0" aria-hidden="true">
-              <button type="button" class="m4t3r-hud border-0" (click)="openSlot()" aria-label="Ouvrir slot HUD">+1</button>
-            </div>
-          </section>
+          <app-bg-shell slot="se" title="Arena · 5+1" chip="SLOT" label="Statut arène">
+            <section class="panel panel--in-shell panel-stage w-100 h-100 anim-in d3" aria-labelledby="m-slot-heading">
+              <h2 id="m-slot-heading" class="visually-hidden">5+1</h2>
+              <div class="stage3d-wrap flex-grow-1 min-h-0" aria-hidden="true">
+                <button type="button" class="m4t3r-hud border-0" (click)="openSlot()" aria-label="Ouvrir slot HUD">+1</button>
+              </div>
+              <button type="button" class="code-chip border-0 align-self-start m-2" (click)="openSlot()" aria-label="Ouvrir HUD SLOT_BLOCK">SLOT</button>
+            </section>
+          </app-bg-shell>
         </div>
       </div>
 
-      <!-- Row 3 · Shell + Versus -->
       <div class="row gx-2 stage-band stage-band--bot">
         <div class="col-6 min-h-0 d-flex">
-          <section class="panel w-100 h-100 anim-in d4" aria-labelledby="m-shell-heading">
-            <div class="panel-h">
-              <h2 id="m-shell-heading" class="h6 mb-0 panel-title">Shell</h2>
-              <span class="code-chip">PillzBit</span>
-            </div>
-            <button type="button" class="shell shell-peek flex-grow-1 min-h-0" (click)="openShell()" aria-label="Ouvrir journal shell PillzBit">
-              <div class="shell-bar text-truncate">
-                <span class="dot r" aria-hidden="true"></span>
-                <span class="dot y" aria-hidden="true"></span>
-                <span class="dot g" aria-hidden="true"></span>
-                <span class="ms-1">{{ ty.minotorPrefs()?.['tone'] || 'safe_kind' }}</span>
-              </div>
-              <div class="shell-body">
-                <div class="muted"># Merise · MINOTOR_PREF</div>
-                <div><span class="cmd">$</span> inspect SLOT_BLOCK</div>
-                <div class="muted">FAUCET · reward 1 · tax 5%</div>
-                <div>PillzBit&gt; Un bloc. 5 min.</div>
-              </div>
-            </button>
-          </section>
+          <app-bg-shell slot="sw" title="Shell" chip="PillzBit" label="Shell PillzBit">
+            <section class="panel panel--in-shell w-100 h-100 anim-in d4" aria-labelledby="m-shell-heading">
+              <h2 id="m-shell-heading" class="visually-hidden">Shell</h2>
+              <button type="button" class="shell shell-peek flex-grow-1 min-h-0 border-0" (click)="openShell()" aria-label="Ouvrir journal shell PillzBit">
+                <div class="shell-body">
+                  <div class="muted"># Merise · MINOTOR_PREF</div>
+                  <div><span class="cmd">$</span> inspect SLOT_BLOCK</div>
+                  <div class="muted">FAUCET · reward 1 · tax 5%</div>
+                  <div>PillzBit&gt; Un bloc. 5 min.</div>
+                </div>
+              </button>
+            </section>
+          </app-bg-shell>
         </div>
         <div class="col-6 min-h-0 d-flex">
-          <section class="panel w-100 h-100 anim-in d4" aria-labelledby="m-versus-heading">
-            <div class="panel-h">
-              <h2 id="m-versus-heading" class="h6 mb-0 panel-title">Versus</h2>
-              <span class="code-chip">WAGER</span>
-            </div>
-            <div class="panel-b overflow-auto">
-              <div class="versus-mini d-flex align-items-center justify-content-between gap-1 mb-2 min-w-0">
-                <div class="min-w-0">
-                  <p class="mb-0 fw-bold peek-name text-truncate">{{ auth.user()?.pseudo || 'toi' }}</p>
-                  <p class="meta mb-0">FK_CHALLENGER</p>
+          <app-bg-shell slot="nw" title="Versus" chip="WAGER" label="Versus challenge">
+            <section class="panel panel--in-shell w-100 h-100 anim-in d4" aria-labelledby="m-versus-heading">
+              <h2 id="m-versus-heading" class="visually-hidden">Versus</h2>
+              <div class="panel-b overflow-auto">
+                <div class="versus-mini d-flex align-items-center justify-content-between gap-1 mb-2 min-w-0">
+                  <div class="min-w-0">
+                    <p class="mb-0 fw-bold peek-name text-truncate">{{ auth.user()?.pseudo || 'toi' }}</p>
+                    <p class="meta mb-0">FK_CHALLENGER</p>
+                  </div>
+                  <div class="vs flex-shrink-0" aria-hidden="true">VS</div>
+                  <div class="text-end min-w-0">
+                    <p class="mb-0 fw-bold peek-name text-truncate" style="color: var(--gold-2)">{{ versusOpponent() }}</p>
+                    <p class="meta mb-0">{{ versusStatus() }}</p>
+                  </div>
                 </div>
-                <div class="vs flex-shrink-0" aria-hidden="true">VS</div>
-                <div class="text-end min-w-0">
-                  <p class="mb-0 fw-bold peek-name text-truncate" style="color: var(--gold-2)">{{ versusOpponent() }}</p>
-                  <p class="meta mb-0">{{ versusStatus() }}</p>
-                </div>
+                <button type="button" class="btn btn-gold btn-sm w-100" (click)="openChallenge()">Challenge</button>
               </div>
-              <button type="button" class="btn btn-gold btn-sm w-100" (click)="openChallenge()">Challenge</button>
-            </div>
-          </section>
+            </section>
+          </app-bg-shell>
         </div>
       </div>
     </main>
 
-    <nav class="dock flex-shrink-0" aria-label="Actions TreeYear">
-      <div class="row g-0 text-center align-items-stretch">
-        <div class="col min-w-0">
-          <button type="button" class="dock-btn" [class.active]="dockActive() === 'apply'" (click)="dock('apply')">
-            <span class="glyph" aria-hidden="true">▶</span>
-            <span>Apply</span>
-          </button>
+    <app-bg-shell slot="dock" title="Dock" chip="ACTIONS" label="Dock TreeYear">
+      <nav class="dock flex-shrink-0 border-0 bg-transparent" aria-label="Actions TreeYear">
+        <div class="row g-0 text-center align-items-stretch">
+          <div class="col min-w-0">
+            <button type="button" class="dock-btn" [class.active]="dockActive() === 'apply'" (click)="dock('apply')">
+              <span class="glyph" aria-hidden="true">▶</span>
+              <span>Apply</span>
+            </button>
+          </div>
+          <div class="col min-w-0">
+            <button type="button" class="dock-btn" [class.active]="dockActive() === 'claim'" (click)="dock('claim')">
+              <span class="glyph" aria-hidden="true">✦</span>
+              <span>Claim</span>
+            </button>
+          </div>
+          <div class="col min-w-0">
+            <button type="button" class="dock-btn" [class.active]="dockActive() === 'skuad'" (click)="dock('skuad')">
+              <span class="glyph" aria-hidden="true">⬡</span>
+              <span>Skuad</span>
+            </button>
+          </div>
+          <div class="col min-w-0">
+            <button type="button" class="dock-btn" [class.active]="dockActive() === 'export'" (click)="dock('export')">
+              <span class="glyph" aria-hidden="true">⇪</span>
+              <span>Export</span>
+            </button>
+          </div>
+          <div class="col min-w-0">
+            <button type="button" class="dock-btn" [class.active]="dockActive() === 'more'" (click)="dock('more')">
+              <span class="glyph" aria-hidden="true">⚙</span>
+              <span>More</span>
+            </button>
+          </div>
         </div>
-        <div class="col min-w-0">
-          <button type="button" class="dock-btn" [class.active]="dockActive() === 'claim'" (click)="dock('claim')">
-            <span class="glyph" aria-hidden="true">✦</span>
-            <span>Claim</span>
-          </button>
-        </div>
-        <div class="col min-w-0">
-          <button type="button" class="dock-btn" [class.active]="dockActive() === 'skuad'" (click)="dock('skuad')">
-            <span class="glyph" aria-hidden="true">⬡</span>
-            <span>Skuad</span>
-          </button>
-        </div>
-        <div class="col min-w-0">
-          <button type="button" class="dock-btn" [class.active]="dockActive() === 'export'" (click)="dock('export')">
-            <span class="glyph" aria-hidden="true">⇪</span>
-            <span>Export</span>
-          </button>
-        </div>
-        <div class="col min-w-0">
-          <button type="button" class="dock-btn" [class.active]="dockActive() === 'more'" (click)="dock('more')">
-            <span class="glyph" aria-hidden="true">⚙</span>
-            <span>More</span>
-          </button>
-        </div>
-      </div>
-    </nav>
+      </nav>
+    </app-bg-shell>
 
     @if (ty.toast(); as msg) {
       <div class="toast-claim show" role="status" aria-live="polite">{{ msg }}</div>

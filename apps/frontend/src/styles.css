@@ -620,9 +620,10 @@
    Global (not emulated) so the routed shell stacks above the WebGL canvas.
    10% on each edge is the PillzBit gutter: the staircase stays bare for the gesture. */
 router-outlet + * { display:flex; flex-direction:column; flex:1; min-height:0; }
-app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual):not(.ty-arena-halo) {
+
+app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   flex: 0 0 auto;
   box-sizing: border-box;
   width: calc(100vw - 20vw);
@@ -646,35 +647,30 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(a
 }
 
 /*
-  Spatial browsing: first-view UI becomes a rounded BACKGROUND FRAME around the
-  circular ground (arrondi) — never painted on the 3D floor. Transparent hole
-  in the center lets PillzBit / stairs occupy the arena; chrome lives in the
-  ring as 2nd-plane atmosphere.
+  Spatial browsing PLAN
+  ----------------------
+  Layer 0  ty-baltic-backdrop  → fond Baltique #1A598C (rear plane, hole = arena)
+  Layer 1  app-stairs-canvas   → WebGL sol / PillzBot (only visible in the ellipse)
+  Layer 2  app-bg-shell slots  → each component standalone on the Baltic RING
+  Layer 3  ty-arena-halo       → rim Or/Baltique
+  Never paint UI on the 3D floor or inside the round hole.
 */
-app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual):not(.ty-arena-halo) {
-  /* Above WebGL so the ring reads; hole is transparent → stairs show through.
-     Still “background”: muted, non-interactive, not coplanar with the 3D floor. */
+app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
   z-index: 2;
   width: 100vw;
   max-width: 100vw;
   height: 100dvh;
   max-height: 100dvh;
   margin: 0;
-  opacity: 0.58;
-  transform: scale(1.015);
-  filter: saturate(0.78) brightness(0.72);
+  opacity: 1;
+  transform: none;
+  filter: none;
   pointer-events: none;
-  /* Ellipse aligned with CircleGeometry ground (camera ~50% / 48%) */
-  -webkit-mask-image: radial-gradient(
-    ellipse 46% 40% at 50% 48%,
-    transparent 0 99.2%,
-    #000 100%
-  );
-  mask-image: radial-gradient(
-    ellipse 46% 40% at 50% 48%,
-    transparent 0 99.2%,
-    #000 100%
-  );
+  overflow: visible;
+  background: transparent;
+  /* No full-UI mask: independent shells sit outside the ellipse on Baltic fond */
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* Soft gold/baltic rim of the arrondi — background plane, not floor */
@@ -695,9 +691,162 @@ app-root.ty-center-space > .ty-arena-halo {
   transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Promote layout so each app-bg-shell can pin to the Baltic ring */
+app-root.ty-center-space app-shell,
+app-root.ty-center-space app-desktop,
+app-root.ty-center-space app-mobile,
+app-root.ty-center-space .mobile-page,
+app-root.ty-center-space .phone,
+app-root.ty-center-space .desktop-main,
+app-root.ty-center-space .stage,
+app-root.ty-center-space .row-band,
+app-root.ty-center-space .band-top,
+app-root.ty-center-space .band-mid,
+app-root.ty-center-space .stage-band {
+  display: contents;
+}
+
+app-root.ty-center-space .phone-notch {
+  display: none;
+}
+
+app-root.ty-center-space app-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  display: block;
+}
+
+app-root.ty-center-space .panel--in-shell,
+app-root.ty-center-space .panel--in-shell.panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+app-root.ty-center-space .ty-footer,
+app-root.ty-center-space .dock,
+app-root.ty-center-space .phone-header,
+app-root.ty-center-space .ty-nav {
+  background: transparent !important;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* Hide nested “fake stage” — real 3D lives in the arena hole */
+app-root.ty-center-space app-bg-shell[data-bg-slot='se'] .stage3d-canvas {
+  display: none;
+}
+
+/*
+  Independent bg-shell slots on Baltic RING (outside ellipse 46%×40% @ 50%/48%).
+*/
+app-root.ty-center-space app-bg-shell.ty-bg-shell-host {
+  position: fixed !important;
+  z-index: 4;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  pointer-events: none;
+  margin: 0 !important;
+  min-height: 0;
+  min-width: 0;
+}
+
+app-root.ty-center-space app-bg-shell.ty-bg-shell-host > .ty-bg-shell,
+app-root.ty-center-space app-bg-shell.ty-bg-shell-host .ty-bg-shell {
+  pointer-events: auto;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
+  top: max(0.45rem, env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(68vw, 46rem);
+  height: auto;
+  max-height: 11vh;
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='west'] {
+  top: 13vh;
+  left: max(0.45rem, env(safe-area-inset-left, 0px));
+  width: min(22vw, 17.5rem);
+  height: min(38vh, 22rem);
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
+  top: 13vh;
+  right: max(0.45rem, env(safe-area-inset-right, 0px));
+  width: min(22vw, 17.5rem);
+  height: min(38vh, 22rem);
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
+  top: max(0.45rem, env(safe-area-inset-top, 0px));
+  right: max(0.45rem, env(safe-area-inset-right, 0px));
+  width: min(20vw, 15rem);
+  height: min(18vh, 11rem);
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='nw'] {
+  top: max(0.45rem, env(safe-area-inset-top, 0px));
+  left: max(0.45rem, env(safe-area-inset-left, 0px));
+  width: min(20vw, 15rem);
+  height: min(18vh, 11rem);
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] {
+  bottom: max(7.6rem, calc(env(safe-area-inset-bottom, 0px) + 6.8rem));
+  left: max(0.45rem, env(safe-area-inset-left, 0px));
+  width: min(24vw, 18rem);
+  height: min(28vh, 16rem);
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
+  bottom: max(7.6rem, calc(env(safe-area-inset-bottom, 0px) + 6.8rem));
+  right: max(0.45rem, env(safe-area-inset-right, 0px));
+  width: min(24vw, 18rem);
+  height: min(28vh, 16rem);
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='south'],
+app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
+  bottom: max(6.9rem, calc(env(safe-area-inset-bottom, 0px) + 6.2rem));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(56vw, 36rem);
+  height: auto;
+  max-height: 8vh;
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='flow'] {
+  display: none !important;
+}
+
+@media (max-width: 767.98px) {
+  app-root.ty-center-space app-bg-shell[data-bg-slot='west'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
+    width: min(42vw, 11.5rem);
+    height: min(28vh, 14rem);
+    top: 12vh;
+  }
+  app-root.ty-center-space app-bg-shell[data-bg-slot='sw'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
+    width: min(44vw, 12rem);
+    height: min(22vh, 11rem);
+  }
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
+    width: min(92vw, 28rem);
+    max-height: 10vh;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual):not(.ty-arena-halo),
-  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual):not(.ty-arena-halo) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo),
+  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
     transition: none !important;
     transform: none !important;
   }
@@ -722,6 +871,10 @@ summary,
 .stairs-canvas__nav,
 .stairs-canvas__pad,
 .stairs-canvas__chip,
+.stairs-canvas__sticks,
+.stairs-canvas__build,
+.ty-bg-shell,
+.ty-bg-shell-host,
 .shell,
 .dock,
 .panel,

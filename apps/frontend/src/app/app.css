@@ -6,6 +6,34 @@
   background: transparent;
 }
 
+/* Final rear plane — Baltique #1A598C (not the 3D ground, not inside the ellipse) */
+.ty-baltic-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(26, 89, 140, 0.55), transparent 70%),
+    linear-gradient(180deg, #0c2740 0%, #1a598c 42%, #0a1624 100%);
+  opacity: 0.42;
+  transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ty-baltic-backdrop.is-on {
+  opacity: 1;
+  /* Hole: only the arena circle shows WebGL; ring stays Baltic fond */
+  -webkit-mask-image: radial-gradient(
+    ellipse 46% 40% at 50% 48%,
+    transparent 0 99%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 46% 40% at 50% 48%,
+    transparent 0 99%,
+    #000 100%
+  );
+}
+
 .ty-swap-ground {
   position: fixed;
   inset: 0;
@@ -14,21 +42,15 @@
   padding: 0;
   border: 0;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 46% 40% at 50% 48%, rgba(26, 89, 140, 0.28), transparent 62%),
-    #070b10;
+  background: transparent;
   transition: background 1.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ty-swap-ground.is-on {
-  /* Outer ring stays clickable to exit spatial mode; center hole is for WebGL */
+  /* Outer ring clickable to exit; center hole passes events to WebGL */
   pointer-events: auto;
   cursor: pointer;
-  background:
-    radial-gradient(ellipse 46% 40% at 50% 48%, transparent 0 58%, rgba(7, 11, 16, 0.35) 72%, #070b10 100%),
-    radial-gradient(ellipse 46% 40% at 50% 48%, rgba(26, 89, 140, 0.18), transparent 62%),
-    #070b10;
-  /* Punch a transparent hit-target hole so orbit/click reach the canvas */
+  background: transparent;
   -webkit-mask-image: radial-gradient(
     ellipse 46% 40% at 50% 48%,
     transparent 0 99%,

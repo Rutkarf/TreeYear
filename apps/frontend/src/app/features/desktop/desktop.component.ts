@@ -16,13 +16,14 @@ import { DrawerService } from '../../core/services/drawer.service';
 import { SpatialBus } from '../../core/services/spatial-bus.service';
 import { DrawerComponent } from '../drawer/drawer.component';
 import { TaskBoardComponent } from '../../shared/components/task-board/task-board.component';
+import { BgShellComponent } from '../../shared/components/bg-shell/bg-shell.component';
 import { SpatialNode } from '../../shared/components/stairs-canvas/stairs-canvas.component';
 import { Task, TaskPriority, TaskStatus } from '../../core/models/models';
 
 @Component({
   selector: 'app-desktop',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DrawerComponent, TaskBoardComponent],
+  imports: [CommonModule, FormsModule, RouterLink, DrawerComponent, TaskBoardComponent, BgShellComponent],
   templateUrl: './desktop.component.html',
   styleUrl: './desktop.component.css',
 })

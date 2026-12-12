@@ -1,16 +1,26 @@
 <app-task-virtual (leaveScene)="closeCenter()" />
+
+<!-- Rear plane: Baltic blue fond — UI shells sit here, never on the 3D floor -->
+<div
+  class="ty-baltic-backdrop"
+  [class.is-on]="centerSpace()"
+  aria-hidden="true"
+></div>
+
 <button
   type="button"
   class="ty-swap-ground"
   [class.is-on]="centerSpace()"
   (click)="toggleSpace()"
-  [attr.aria-label]="centerSpace() ? 'Revenir à la first view' : 'Mode spatial browsing — cadre autour de l’arène'"
+  [attr.aria-label]="centerSpace() ? 'Revenir à la first view' : 'Mode spatial browsing — shells sur fond Baltique'"
 ></button>
+
 <div
   class="ty-arena-halo"
   [class.is-on]="centerSpace()"
   aria-hidden="true"
 ></div>
+
 <app-stairs-canvas
   class="ty-world"
   [class.ty-world--center]="centerSpace()"
@@ -18,4 +28,5 @@
   (openDetail)="onSpatialOpen($event)"
   (frameToggle)="toggleSpace()"
 />
+
 <router-outlet />
