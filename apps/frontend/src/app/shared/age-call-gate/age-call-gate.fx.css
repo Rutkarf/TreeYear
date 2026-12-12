@@ -1,0 +1,647 @@
+.age-call__fx-ring,
+.age-call__fx-scan,
+.age-call__fx-ghost {
+  position: absolute;
+  pointer-events: none;
+}
+
+.age-call__fx-ring {
+  inset: -6px;
+  z-index: 1;
+  border: 1px solid rgba(35, 87, 137, 0.6);
+  border-radius: 50%;
+  animation: age-call-feed-ring 2.4s ease-out infinite;
+}
+
+.age-call__fx-scan {
+  left: 6%;
+  right: 6%;
+  top: 28%;
+  height: 4px;
+  z-index: 4;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(139, 157, 173, 0.85), rgba(237, 231, 217, 0.75), transparent);
+  opacity: 0;
+  animation: age-call-feed-scan 5.2s infinite;
+}
+
+.age-call__fx-ghost {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  opacity: 0;
+  border-radius: 50%;
+}
+
+.age-call__fx-ghost--cyan {
+  color: #8b9dad;
+  animation: age-call-feed-cyan 5.2s infinite;
+}
+
+.age-call__fx-ghost--mag {
+  color: #8b9dad;
+  animation: age-call-feed-mag 5.2s infinite;
+}
+
+.age-call__btn--answer .age-call__btn-caption {
+  animation: age-call-feed-slice 5.2s infinite;
+  text-shadow: 0 0 8px rgba(35, 87, 137, 0.45);
+}
+
+.age-call__btn-meta,
+.age-call__btn-caption,
+.age-call__btn-age,
+.age-call__btn-icon,
+.age-call__phone-icon {
+  pointer-events: none;
+}
+
+.age-call__btn-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  line-height: 1.2;
+}
+
+.age-call__btn-age {
+  font-size: var(--fs-form);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  color: rgba(237, 231, 217, 0.95);
+  white-space: nowrap;
+}
+
+.age-call__btn-caption {
+  font-size: var(--fs-form);
+  font-weight: 500;
+  line-height: 1.2;
+  color: rgba(237, 231, 217, 0.9);
+  white-space: nowrap;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes age-call-decline {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(123, 13, 30, 0.5);
+  }
+  55% {
+    box-shadow: 0 0 0 12px rgba(123, 13, 30, 0);
+  }
+}
+@keyframes age-call-feed-breathe {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(139, 157, 173, 0.35), 0 0 14px rgba(35, 87, 137, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(139, 157, 173, 0.7), 0 0 22px rgba(35, 87, 137, 0.55);
+  }
+}
+@keyframes age-call-feed-micro {
+  0%, 78%, 90%, 100% {
+    transform: none;
+  }
+  80%, 83% {
+    transform: translateX(1.5px);
+  }
+  85%, 87% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes age-call-feed-burst {
+  0%, 7%, 13%, 44%, 52%, 68%, 76%, 100% {
+    filter: none;
+    transform: none;
+  }
+  8%, 11% {
+    filter: contrast(1.35) saturate(1.6);
+    transform: translateX(-3px) skewX(-8deg);
+  }
+  45%, 47% {
+    filter: contrast(1.5) hue-rotate(-18deg);
+    transform: translateX(4px) skewX(10deg);
+  }
+  70%, 73% {
+    filter: contrast(1.4) saturate(1.8);
+    transform: translate(-2px, 1px) skewX(-6deg);
+  }
+}
+@keyframes age-call-feed-cyan {
+  0%, 7%, 13%, 44%, 52%, 68%, 76%, 100% {
+    opacity: 0;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+  8%, 10% {
+    opacity: 0.9;
+    transform: translate(-5px, 1px);
+    clip-path: inset(12% 0 40% 0);
+  }
+  45%, 48% {
+    opacity: 0.9;
+    transform: translate(-6px, -1px);
+    clip-path: inset(0 16% 0 0);
+  }
+  71%, 73% {
+    opacity: 0.8;
+    transform: translate(-4px, 2px);
+    clip-path: inset(48% 0 8% 0);
+  }
+}
+@keyframes age-call-feed-mag {
+  0%, 7%, 13%, 44%, 52%, 68%, 76%, 100% {
+    opacity: 0;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+  8%, 10% {
+    opacity: 0.85;
+    transform: translate(6px, -1px);
+    clip-path: inset(36% 0 16% 0);
+  }
+  45%, 48% {
+    opacity: 0.85;
+    transform: translate(7px, 1px);
+    clip-path: inset(0 0 0 18%);
+  }
+  71%, 73% {
+    opacity: 0.75;
+    transform: translate(5px, -2px);
+    clip-path: inset(8% 0 46% 0);
+  }
+}
+@keyframes age-call-feed-scan {
+  0%, 7%, 13%, 44%, 52%, 68%, 76%, 100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  8%, 11% {
+    opacity: 0.95;
+    transform: translateY(8px);
+  }
+  45%, 48% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+  70%, 73% {
+    opacity: 0.85;
+    transform: translateY(3px);
+  }
+}
+@keyframes age-call-feed-ring {
+  0%, 18% {
+    opacity: 0.75;
+    transform: scale(1);
+    border-color: rgba(139, 157, 173, 0.7);
+  }
+  32% {
+    opacity: 0.35;
+    border-color: rgba(35, 87, 137, 0.45);
+  }
+  70%, 100% {
+    opacity: 0;
+    transform: scale(1.28);
+    border-color: rgba(35, 87, 137, 0);
+  }
+}
+@keyframes age-call-feed-slice {
+  0%, 7%, 13%, 44%, 52%, 68%, 76%, 100% {
+    transform: none;
+    letter-spacing: 0.02em;
+    color: rgba(237, 231, 217, 0.9);
+    opacity: 1;
+  }
+  8% {
+    transform: translateX(2px);
+    letter-spacing: 0.08em;
+  }
+  10% {
+    transform: translateX(-2px);
+  }
+  46% {
+    transform: translate(2px, 0);
+  }
+  72% {
+    transform: translateX(-1px);
+  }
+}
+/* Décrocher : press + fade réaliste du vert (pas un cut opacity 120ms). */
+.age-call--answering {
+  pointer-events: none;
+}
+
+.age-call--answering .age-call__top {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.42s cubic-bezier(0.33, 0.08, 0.2, 1), transform 0.42s cubic-bezier(0.33, 0.08, 0.2, 1);
+  pointer-events: none;
+}
+
+.age-call--answering .age-call__actions {
+  opacity: 1;
+  transform: none;
+  pointer-events: none;
+}
+
+.age-call--answering .age-call__btn--answer {
+  animation: age-call-answer-dismiss 0.62s cubic-bezier(0.33, 0.08, 0.2, 1) forwards;
+  will-change: transform, opacity, filter;
+}
+
+.age-call--answering .age-call__btn--answer .age-call__fx {
+  animation: none;
+}
+
+.age-call--answering .age-call__btn--answer .age-call__fx-ring,
+.age-call--answering .age-call__btn--answer .age-call__fx-scan,
+.age-call--answering .age-call__btn--answer .age-call__fx-ghost,
+.age-call--answering .age-call__btn--answer .age-call__btn-caption {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+.age-call--answering .age-call__btn--answer .age-call__btn-icon {
+  animation: age-call-answer-icon 0.62s cubic-bezier(0.33, 0.08, 0.2, 1) forwards;
+  box-shadow: 0 0 0 0 rgba(9, 129, 74, 0.55), 0 8px 22px rgba(9, 129, 74, 0.35);
+}
+
+.age-call--answering .age-call__btn--answer .age-call__btn-meta,
+.age-call--answering .age-call__btn--answer .age-call__btn-caption {
+  animation: age-call-answer-label 0.4s cubic-bezier(0.33, 0.08, 0.2, 1) forwards;
+}
+
+.age-call--answering .age-call__btn--decline {
+  animation: age-call-decline-dismiss 0.48s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.age-call--answering .age-call__btn--decline .age-call__btn-icon {
+  animation: none;
+}
+
+@keyframes age-call-answer-dismiss {
+  0% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    filter: brightness(1);
+  }
+  14% {
+    transform: scale(0.9) translateY(2px);
+    opacity: 1;
+    filter: brightness(1.12);
+  }
+  32% {
+    transform: scale(1.06) translateY(0);
+    opacity: 1;
+    filter: brightness(1.28);
+  }
+  62% {
+    transform: scale(1.28) translateY(6px);
+    opacity: 0.55;
+    filter: brightness(1.35);
+  }
+  100% {
+    transform: scale(1.48) translateY(14px);
+    opacity: 0;
+    filter: brightness(1.45);
+  }
+}
+@keyframes age-call-answer-icon {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(9, 129, 74, 0.5), 0 6px 14px rgba(10, 18, 32, 0.35);
+  }
+  18% {
+    transform: scale(0.92);
+  }
+  40% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 10px rgba(9, 129, 74, 0), 0 0 28px rgba(9, 129, 74, 0.55);
+  }
+  100% {
+    transform: scale(1.55);
+    box-shadow: 0 0 0 22px rgba(9, 129, 74, 0), 0 0 36px rgba(9, 129, 74, 0);
+  }
+}
+@keyframes age-call-answer-label {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes age-call-decline-dismiss {
+  0% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.92) translateY(10px);
+    opacity: 0;
+  }
+}
+/* Transition décrocher : dive zoom tranche → crossfade intro. */
+.age-call--zooming {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.age-call--zooming .age-call__top {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  transition: opacity 0.42s cubic-bezier(0.33, 0.08, 0.2, 1), transform 0.42s cubic-bezier(0.33, 0.08, 0.2, 1);
+  pointer-events: none;
+}
+
+/* Les boutons sont pilotés par --answering ; ne pas les cut en 120ms. */
+.age-call--zooming:not(.age-call--answering) .age-call__actions {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  transition: opacity 0.42s cubic-bezier(0.33, 0.08, 0.2, 1), transform 0.42s cubic-bezier(0.33, 0.08, 0.2, 1);
+  pointer-events: none;
+}
+
+.age-call--zooming.age-call--answering .age-call__actions {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  pointer-events: none;
+}
+
+/* Wallpaper opaque pendant le dive — pas de fantôme intro en dessous. */
+.age-call--zooming .age-call__shade {
+  opacity: 0.28;
+  transition: opacity var(--motion-state) var(--motion-ease-state);
+}
+
+.age-call--zooming .age-call__wallpaper {
+  opacity: 1;
+  transition: opacity var(--motion-state) var(--motion-ease-state);
+}
+
+/* Token full-bleed viewport : pas de carré qui coupe L/R. */
+.age-call--zooming .age-call__identity {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.age-call--zooming .age-call__avatar-wrap {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  /* Pas de transition de taille : le saut CSS est annulé par la compensation caméra. */
+  transition: none;
+}
+
+.age-call--zooming .age-call__avatar-wrap::before,
+.age-call--zooming .age-call__avatar-wrap::after {
+  opacity: 0;
+  /* Halo s’efface vite sans laisser croire à un zoom pop. */
+  transition: opacity 120ms linear;
+  animation: none;
+}
+
+.age-call--zooming .age-call__avatar {
+  /* Plein cadre parent (pas 100vw — évite débord ±scrollbar / coupe fantôme). */
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  cursor: default;
+}
+
+.age-call--zooming .age-call__avatar canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.age-call--zooming.age-call--token-ready .age-call__avatar canvas {
+  filter: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.age-call--handoff {
+  pointer-events: none;
+}
+
+.age-call--handoff .age-call__top,
+.age-call--handoff .age-call__actions {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.97);
+  transition: opacity var(--motion-state) var(--motion-ease-state), transform var(--motion-state) var(--motion-ease-state);
+  pointer-events: none;
+}
+
+/*
+ * Crossfade GL→GL : wallpaper hors jeu d’abord (sinon le token disparaît
+ * dans un aplats puis l’intro apparaît = saut), puis fondu du canvas appel.
+ */
+.age-call--handoff .age-call__identity {
+  opacity: 0;
+  /* Sync CALL_DISSOLVE_MS — le jeton traverse l’écran pendant que O.V.N.I. arrive. */
+  transform: scale(1.7);
+  transition: opacity 560ms cubic-bezier(0.33, 0.08, 0.2, 1), transform 560ms cubic-bezier(0.4, 0, 0.9, 0.6);
+  pointer-events: none;
+}
+
+.age-call--handoff .age-call__shade {
+  opacity: 0;
+  transition: opacity 420ms linear;
+}
+
+.age-call--handoff .age-call__wallpaper {
+  /* Fondu : le tiroir O.V.N.I. se pose sous le jeton qui s’efface. */
+  opacity: 0 !important;
+  transition: opacity 480ms cubic-bezier(0.33, 0.08, 0.2, 1) !important;
+  animation: none !important;
+}
+
+/* Pas de fade avatar séparé : le canvas reste visible jusqu’au fondu identity. */
+.age-call--handoff .age-call__avatar {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* Au-dessus de l’intro le temps du vol ; wallpaper s’ouvre sur l’intro peinte. */
+:host:has(.age-call--handoff),
+:host:has(.age-call--zooming),
+:host:has(.age-call__flyer) {
+  z-index: 25000;
+  background: transparent;
+}
+
+/* Voyageur logo.stl : vol piloté en rAF (bezier) — pas de transition CSS brutale. */
+.age-call__flyer {
+  position: fixed;
+  z-index: 50000;
+  border-radius: 0;
+  overflow: visible;
+  pointer-events: none;
+  will-change: left, top, width, height;
+  transition: none;
+  filter: drop-shadow(0 6px 16px rgba(10, 18, 32, 0.38));
+  background: transparent;
+  box-shadow: none;
+}
+
+.age-call__flyer canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/*
+  Tablette / fenêtre demi-largeur (< xl) : les cartes O.V.N.I. (haut-gauche)
+  et préface (bas-droite) occupent les coins — le jeton central se réduit
+  pour ne pas passer dessous, sans gêner les boutons d’appel (250px).
+*/
+@media (max-width: 1199.98px) {
+  .age-call__avatar-wrap {
+    --age-call-token-size: min(176px, 62vw);
+  }
+}
+
+@media (max-width: 991.98px) {
+  .age-call__avatar-wrap {
+    --age-call-token-size: min(150px, 46vw);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .age-call__avatar-wrap {
+    --age-call-token-size: min(104px, 54vw);
+  }
+}
+
+/* Phone : voile du couloir allégé — il passe devant la carte préface. */
+@media (max-width: 767.98px) {
+  .age-call__shade {
+    /* Meme fondu que le desktop, voile allege (masque lateral herite). */
+    background: radial-gradient(ellipse 62% 58% at 50% 46%, rgba(8, 16, 28, 0.2) 0%, rgba(8, 16, 28, 0.08) 52%, transparent 78%);
+  }
+
+  .age-call__wallpaper {
+    background:
+      radial-gradient(ellipse 22% 72% at 46% 48%, rgba(5, 8, 12, 0.3) 0%, rgba(5, 8, 12, 0.08) 52%, transparent 72%),
+      linear-gradient(90deg, rgba(10, 18, 32, 0.12) 0%, rgba(10, 18, 32, 0.03) 16%, transparent 34%);
+  }
+}
+
+/* Tablette (< xl) : actions resserrées à la largeur du couloir colonnes
+   (200px) — Decline/Answer restent dans l'axe, hors des panneaux. */
+@media (max-width: 1199.98px) {
+  .age-call__actions {
+    max-width: 200px;
+    padding: 0 12px 40px;
+  }
+}
+
+/* Rangées portrait : jeton compact dans sa bande réservée entre les deux
+   panneaux, et plus de voile plein écran devant les rangées pleines
+   largeur (le halo du jeton suffit). */
+@media (max-width: 1199.98px) and (max-aspect-ratio: 999/1000) {
+  .age-call__avatar-wrap {
+    --age-call-token-size: min(120px, 32vw);
+  }
+
+  .age-call__shade,
+  .age-call__wallpaper {
+    background: transparent;
+  }
+}
+
+/* Écrans < 260px : le bloc d’appel figé à 250px déborderait. */
+@media (max-width: 339.98px) {
+  .age-call__top,
+  .age-call__actions {
+    max-width: 92vw;
+  }
+
+  .age-call__top {
+    width: 92vw;
+    min-width: 0;
+    max-width: 92vw;
+  }
+
+  .age-call__carrier {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .age-call__status {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .age-call__actions {
+    padding: 0 8px 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .age-call__btn--decline .age-call__btn-icon,
+  .age-call__btn--answer .age-call__fx,
+  .age-call__btn--answer .age-call__fx-ring,
+  .age-call__btn--answer .age-call__fx-scan,
+  .age-call__btn--answer .age-call__fx-ghost,
+  .age-call__btn--answer .age-call__btn-caption,
+  .age-call__status--live .age-call__status-dot,
+  .age-call__status--live .age-call__status-dots i,
+  .age-call__avatar-wrap::before,
+  .age-call__avatar-wrap::after {
+    animation: none !important;
+  }
+  .age-call__avatar-wrap::before,
+  .age-call__avatar-wrap::after {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.82);
+  }
+  .age-call__status--live .age-call__status-dots i {
+    opacity: 0.7;
+  }
+  .age-call--zooming .age-call__avatar-wrap,
+  .age-call--zooming .age-call__avatar,
+  .age-call--handoff .age-call__wallpaper,
+  .age-call--answering .age-call__btn--answer,
+  .age-call--answering .age-call__btn--answer .age-call__btn-icon,
+  .age-call--answering .age-call__btn--decline,
+  .age-call__flyer {
+    animation: none;
+    transition-duration: 0.01ms;
+  }
+  .age-call--answering .age-call__btn--answer,
+  .age-call--answering .age-call__btn--decline {
+    opacity: 0;
+  }
+  .age-call--handoff .age-call__wallpaper {
+    opacity: 0;
+  }
+}

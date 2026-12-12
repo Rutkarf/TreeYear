@@ -1,0 +1,921 @@
+/*
+ * Navigation spatiale depuis le jeton R4V3 : même grammaire que les shells
+ * (yaw / pitch / profondeur sous perspective), pas de coupe franche.
+ * Repos : biais diagonale (bord gauche proche utilisateur, bord droit / côté centre plus profond).
+ */
+.fond {
+  /* Même perspective que la préface `--beside` : variable partagée (styles.css),
+     origine en miroir. Inclinaison de repos = variable commune (12° xl /
+     14° tablette md+lg / 6° phone / 0° si reduced-motion) ; les 24°/12° restent
+     réservés au vol d’entrée (staged), pas à la lecture. */
+  perspective: var(--ty-beside-perspective, 1400px);
+  perspective-origin: 0% 42%;
+  --ty-ovni-yaw: 24deg;
+  --ty-ovni-pitch: 12deg;
+  --ty-ovni-depth: -1250px;
+  --ty-ovni-scale: 0.8;
+  --ty-ovni-rest-yaw: var(--ty-beside-yaw, 12deg);
+  --ty-ovni-rest-pitch: var(--ty-beside-pitch, 3deg);
+}
+
+/* Entrée verrouillée pendant l’init : panneau net et navigable, seul « Enter » attend la fin de la séquence. */
+.fond.fond--smoked {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+  animation: none;
+}
+
+/*
+ * Navigation spatiale (accueil + après le bouton vert) : panneau à gauche du
+ * couloir du jeton, en miroir de la préface `--beside` à droite. La bordure
+ * gauche est plaquée au bord du navigateur (left: 0) et sert de charnière :
+ * transform-origin au bord gauche + perspective-origin à 0% (.fond) alignés
+ * sur x=0, donc le bord reste collé à l'écran à toute inclinaison, jusqu'à
+ * 75° max (jamais à plat). Le bord interne s'arrête au couloir central
+ * (--ty-beside-corridor) — pas d'allongement qui chevauchait l'autre panneau.
+ * Net et accessible dès l'accueil (ni grisé ni inerte) ; smoked ne verrouille
+ * que le bouton « Enter the laboratory ».
+ * `beside` (et non plus seulement `smoked`) porte l'emplacement : après le
+ * décroché, smoked tombe mais la préface reste `beside`, le panneau doit
+ * donc rester à gauche au lieu de retomber en modale centrée 74rem par-dessus
+ * la préface.
+ */
+.fond.fond--beside {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+  animation: none;
+}
+
+.fond.fond--smoked .tiroir,
+.fond.fond--beside .tiroir {
+  position: absolute;
+  top: var(--ty-beside-inset, 0.75rem);
+  bottom: var(--ty-beside-inset, 0.75rem);
+  /* Bord gauche sur le bord du navigateur : charnière d'inclinaison (voir ci-dessus). */
+  left: 0;
+  right: calc(50% + var(--ty-beside-corridor, 280px) / 2);
+  width: auto;
+  height: auto;
+  opacity: 1;
+  pointer-events: auto;
+  animation: none;
+  box-shadow: 22px 28px 48px rgba(0, 0, 0, 0.34);
+  /* Fond unifié avec la colonne du jeton (--ty-beside-bg) : le panneau
+     reste incliné (rotateY ci-dessous), seul son fond rejoint celui du centre. */
+  background: var(
+    --ty-beside-bg,
+    linear-gradient(
+      180deg,
+      rgba(8, 16, 28, 0.92) 0%,
+      rgba(8, 16, 28, 0.5) 14%,
+      rgba(8, 16, 28, 0.28) 48%,
+      rgba(8, 16, 28, 0.55) 86%,
+      rgba(8, 16, 28, 0.92) 100%
+    )
+  );
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  /* rotateX AVANT rotateY (ordre de composition) : le yaw tourne autour de la
+     charnière gauche x=0 d'abord — avec le pitch en premier, les coins haut/bas
+     de la charnière dérivaient de ±(h/2·sin(pitch)·sin(yaw)) hors écran. */
+  transform: rotateX(var(--ty-ovni-rest-pitch)) rotateY(var(--ty-ovni-rest-yaw));
+}
+
+/*
+ * Poignée-charnière : la bordure gauche elle-même (pleine hauteur, plaquée au
+ * bord du navigateur) se drag pour incliner le panneau (±75° max via DragTilt).
+ * Ne vit que dans les modes beside/smoked adossés au bord écran ; en modale
+ * centrée elle disparaît (display:none par défaut).
+ */
+.ty-edge-handle {
+  display: none;
+}
+
+.fond.fond--beside .ty-edge-handle--left,
+.fond.fond--smoked .ty-edge-handle--left {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0.85rem;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid rgba(217, 179, 64, 0.45);
+  background: linear-gradient(90deg, rgba(217, 179, 64, 0.18), rgba(217, 179, 64, 0.04) 75%, transparent);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ty-edge-handle--left::before {
+  content: '';
+  width: 3px;
+  height: 3.5rem;
+  border-radius: 999px;
+  background: repeating-linear-gradient(180deg, rgba(217, 179, 64, 0.85) 0 4px, transparent 4px 9px);
+}
+
+.ty-edge-handle--left:hover,
+.ty-edge-handle--left:focus-visible {
+  background: linear-gradient(90deg, rgba(217, 179, 64, 0.34), rgba(217, 179, 64, 0.08) 75%, transparent);
+}
+
+.ty-edge-handle--left:focus-visible {
+  outline: 2px solid rgba(217, 179, 64, 0.9);
+  outline-offset: -2px;
+}
+
+/*
+  < xl (tablette 768–1199, fenêtre demi-largeur) : carte haut-gauche ;
+  la préface `--beside` est bas-droite. Trois colonnes latérales ne
+  tiennent plus sous ~1200px (panneau < 460px) : on empile, on laisse
+  le corps défiler au lieu de tronquer, et les rangées internes
+  (cherche, chaînes, pods) passent à la ligne au lieu de se chevaucher.
+*/
+@media (max-width: 1199.98px) {
+  .fond.fond--smoked .tiroir,
+  .fond.fond--beside .tiroir {
+    top: 0.5rem;
+    bottom: auto;
+    /* Charnière toujours au bord du navigateur, carte adossée à gauche. */
+    left: 0;
+    right: auto;
+    width: min(23rem, calc(100% - 0.5rem));
+    max-height: min(46dvh, 27rem);
+    transform-origin: left top;
+  }
+
+  /* Le contenu ne tient pas dans la carte : il défile, il n’est plus coupé.
+     Fondu bas = affordance de scroll (visible même sans barre de défilement). */
+  .fond.fond--beside .corps,
+  .fond.fond--smoked .corps {
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
+  }
+
+  /* Le titre du markup est un h2.h1 — cibler les deux. */
+  .fond.fond--beside .titre-bloc h2,
+  .fond.fond--beside .titre-bloc h1 {
+    font-size: 1.12rem;
+  }
+
+  .fond.fond--beside .lede {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .fond.fond--beside .cherche-cell {
+    flex: 1 1 5.25rem;
+  }
+
+  /* « = O.V.N.I. » passe à la ligne suivante, aligné à droite comme en desktop. */
+  .fond.fond--beside .cherche-ovni {
+    margin-left: auto;
+  }
+
+  .fond.fond--beside .comp-pod {
+    padding: 0.4rem 0.85rem 0.5rem;
+  }
+
+  /* Carte étroite : les chaînes taxon/motif/atlas passent à la ligne
+     (le bouton Confirm reste visible au lieu de scroller hors cadre). */
+  .fond.fond--beside .chaines .fil {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    overflow-x: visible;
+  }
+
+  .fond.fond--beside .chaines .fil-chip {
+    flex: 1 1 4.75rem;
+    max-width: none;
+  }
+
+  .fond.fond--beside .fil-valider {
+    margin-left: 0;
+  }
+
+  /* Hauteur définie pour le carrousel quand .corps défile. */
+  .fond.fond--beside .stage-wrap {
+    flex: 0 0 clamp(6.5rem, 20dvh, 9.5rem);
+    min-height: 6.5rem;
+  }
+
+  .fond.fond--beside .nav {
+    width: 2.6rem;
+  }
+
+  .fond.fond--beside .nav .chevron {
+    width: 1.4rem;
+    height: 2.4rem;
+  }
+}
+
+/*
+  Panneau latéral desktop étroit (< 1600 : < ~660px utiles) : les chaînes
+  passent à la ligne au lieu de chevaucher leurs libellés, le corps défile
+  et le carrousel garde une hauteur propre — « Enter » reste atteignable.
+  ≥ 1600 : rangées sur une ligne, version compacte ci-dessous.
+*/
+@media (max-width: 1599.98px) {
+  .fond.fond--beside .chaines .fil {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    overflow-x: visible;
+  }
+
+  .fond.fond--beside .chaines .fil-chip {
+    flex: 1 1 5rem;
+    max-width: none;
+  }
+
+  .fond.fond--beside .fil-valider {
+    margin-left: 0;
+  }
+
+  .fond.fond--beside .corps {
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+
+  .fond.fond--beside .stage-wrap {
+    flex: 0 0 clamp(6rem, 18dvh, 9rem);
+    min-height: 6rem;
+  }
+}
+
+/* Desktop intermédiaire (1600–1823) : une ligne, mais resserrée pour tenir. */
+@media (min-width: 1600px) and (max-width: 1823.98px) {
+  .fond.fond--beside .chaines .fil-chip small {
+    font-size: 0.58rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fond.fond--beside .fil-mini {
+    font-size: 0.44rem;
+    padding: 0.12rem 0.04rem;
+  }
+
+  .fond.fond--beside .fil-valider {
+    padding: 0.32rem 0.45rem;
+    font-size: 0.55rem;
+    margin-left: 0.15rem;
+  }
+}
+
+/*
+  Tablette paysage/carré (≥700px, ratio ≥ 1/1, < xl) : trois colonnes
+  pleines hauteur alignées sur le même inset — O.V.N.I. à gauche, couloir
+  d'appel au centre, préface à droite. Aucune carte diagonale tronquée :
+  le panneau se déplie sur toute la hauteur, le surplus défile dans .corps.
+*/
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
+  .fond.fond--smoked .tiroir,
+  .fond.fond--beside .tiroir {
+    top: var(--ty-beside-inset, 0.75rem);
+    bottom: var(--ty-beside-inset, 0.75rem);
+    left: 0;
+    right: calc(50% + var(--ty-beside-corridor, 240px) / 2 + var(--ty-beside-inset, 0.75rem));
+    width: auto;
+    max-height: none;
+    transform-origin: left center;
+  }
+}
+
+/*
+  Tablette portrait (< xl, ratio < 1/1) : rangées pleine largeur —
+  O.V.N.I. en haut (sous le header d'appel, bandeau dégagé), jeton au
+  centre sur sa bande réservée, préface en bas au-dessus des boutons.
+  Inclinaison quasi-plane : 14° sur une rangée pleine largeur la vrillerait.
+*/
+@media (max-width: 1199.98px) and (max-aspect-ratio: 999/1000) {
+  .fond.fond--beside,
+  .fond.fond--smoked {
+    --ty-beside-yaw: 5deg;
+    --ty-beside-pitch: 1deg;
+  }
+
+  .fond.fond--smoked .tiroir,
+  .fond.fond--beside .tiroir {
+    top: 0.5rem;
+    bottom: auto;
+    /* Rangée pleine largeur : seul le bord gauche est plaqué (charnière). */
+    left: 0;
+    right: 0.5rem;
+    width: auto;
+    height: calc(50dvh - 6rem);
+    max-height: calc(50dvh - 6rem);
+    transform-origin: left top;
+  }
+
+  /* Le header d'appel (98px, centré, z supérieur) reste au-dessus du bandeau. */
+  .fond.fond--beside .bandeau,
+  .fond.fond--smoked .bandeau {
+    padding-top: 5.75rem;
+  }
+
+  /* Rangée pleine largeur : les trois pods restent côte à côte
+     (le palier ≤720px les empile et mange la hauteur de la rangée). */
+  .fond.fond--beside .composition {
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+  }
+
+  .fond.fond--beside .comp-x {
+    display: grid;
+  }
+}
+
+/*
+  Compaction tablette (< xl) : tout le contenu O.V.N.I. tient dans la
+  hauteur d'une colonne (768–1080px) — cherche sur une ligne quand la
+  colonne fait ≥ ~330px, chaînes resserrées, carrousel borné.
+*/
+@media (max-width: 1199.98px) {
+  .fond.fond--beside .bandeau,
+  .fond.fond--smoked .bandeau {
+    padding-bottom: 0.3rem;
+  }
+
+  .fond.fond--beside .titre-bloc h2,
+  .fond.fond--beside .titre-bloc h1 {
+    font-size: 1.05rem;
+  }
+
+  .fond.fond--beside .acronym {
+    font-size: 0.5rem;
+    margin-top: 0.1rem;
+  }
+
+  .fond.fond--beside .corps,
+  .fond.fond--smoked .corps {
+    gap: 0.35rem;
+    padding: 0.35rem 0.6rem 0.45rem;
+  }
+
+  .fond.fond--beside .lede {
+    font-size: 0.72rem;
+  }
+
+  .fond.fond--beside .cherche-bar {
+    min-height: 1.9rem;
+  }
+
+  .fond.fond--beside .cherche-cell {
+    padding: 0.18rem 0.4rem 0.2rem;
+  }
+
+  .fond.fond--beside .cherche-cell span {
+    font-size: 0.48rem;
+  }
+
+  .fond.fond--beside .cherche-cell input {
+    font-size: 0.62rem;
+  }
+
+  .fond.fond--beside .composition {
+    gap: 0.25rem;
+  }
+
+  .fond.fond--beside .comp-pod {
+    padding: 0.3rem 0.7rem 0.4rem;
+  }
+
+  .fond.fond--beside .comp-pod strong {
+    font-size: 0.62rem;
+  }
+
+  .fond.fond--beside .comp-pod small {
+    font-size: 0.48rem;
+  }
+
+  .fond.fond--beside .chaines {
+    gap: 0.3rem;
+  }
+
+  .fond.fond--beside .chaines .fil {
+    min-height: 0;
+  }
+
+  /* Sélecteur .chaines inclus : dépasse le palier ≤1599 (flex 5rem). */
+  .fond.fond--beside .chaines .fil-chip {
+    flex: 1 1 4.5rem;
+    padding: 0.1rem 0.2rem 0.08rem;
+  }
+
+  /* Tablette : fond du panneau plus opaque que le dégradé beside desktop
+     (alpha .28 au centre = texte noyé sur le canevas) — lisibilité d'abord. */
+  .fond.fond--beside .tiroir,
+  .fond.fond--smoked .tiroir {
+    background: linear-gradient(
+      180deg,
+      rgba(8, 16, 28, 0.96) 0%,
+      rgba(8, 16, 28, 0.9) 14%,
+      rgba(8, 16, 28, 0.84) 48%,
+      rgba(8, 16, 28, 0.9) 86%,
+      rgba(8, 16, 28, 0.96) 100%
+    );
+  }
+
+  .fond.fond--beside .chaines .fil-chip small {
+    font-size: 0.55rem;
+  }
+
+  .fond.fond--beside .fil-saisie input {
+    font-size: 0.62rem;
+  }
+
+  .fond.fond--beside .fil-mini {
+    font-size: 0.46rem;
+    padding: 0.1rem 0.06rem;
+  }
+
+  .fond.fond--beside .fil-valider {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.55rem;
+  }
+
+  .fond.fond--beside .stage-wrap,
+  .fond.fond--smoked .stage-wrap {
+    flex: 0 0 clamp(5rem, 13dvh, 6.5rem);
+    min-height: 5rem;
+  }
+
+  .fond.fond--beside .fiche {
+    padding: 0.3rem 0.45rem;
+  }
+
+  .fond.fond--beside .fiche-name {
+    font-size: 0.82rem;
+  }
+
+  .fond.fond--beside .fiche-sci {
+    font-size: 0.58rem;
+    margin-top: 0.05rem;
+  }
+
+  .fond.fond--beside .fiche-tag {
+    font-size: 0.58rem;
+    margin-top: 0.08rem;
+  }
+
+  .fond.fond--beside .random-pick {
+    padding: 0.38rem 0.5rem;
+    font-size: 0.78rem;
+    margin-top: 0.1rem;
+  }
+
+  .fond.fond--beside .nav {
+    width: 2.2rem;
+  }
+
+  .fond.fond--beside .nav .chevron {
+    width: 1.2rem;
+    height: 2rem;
+  }
+}
+
+.fond.is-browsed,
+.fond.is-browsed .tiroir {
+  animation: none;
+}
+
+.fond[data-phase='staged'] .tiroir,
+.fond[data-phase='arriving'] .tiroir,
+.fond[data-phase='leaving'] .tiroir {
+  animation: none;
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
+}
+
+.fond[data-phase='staged'] {
+  animation: none;
+  background: rgba(6, 6, 6, 0);
+  backdrop-filter: blur(0);
+  pointer-events: none;
+}
+
+.fond[data-phase='staged'] .tiroir,
+.fond[data-phase='leaving'] .tiroir {
+  opacity: 0;
+  filter: blur(6px) brightness(1.5);
+  transform: translate3d(0, -3%, var(--ty-ovni-depth)) rotateX(var(--ty-ovni-pitch)) rotateY(var(--ty-ovni-yaw))
+    scale(var(--ty-ovni-scale));
+}
+
+.fond:not(.fond--beside)[data-phase='arriving'] {
+  background: rgba(6, 6, 6, 0.82);
+  transition: background 0.7s ease, backdrop-filter 0.7s ease;
+}
+
+.fond[data-phase='leaving'] {
+  background: rgba(6, 6, 6, 0);
+  backdrop-filter: blur(0);
+  pointer-events: none;
+  transition: background 0.5s ease, backdrop-filter 0.5s ease;
+}
+
+.fond[data-phase='arriving'] .tiroir {
+  opacity: 1;
+  filter: none;
+  /* rotateX AVANT rotateY (ordre de composition) : le yaw tourne autour de la
+     charnière gauche x=0 d'abord — avec le pitch en premier, les coins haut/bas
+     de la charnière dérivaient de ±(h/2·sin(pitch)·sin(yaw)) hors écran. */
+  transform: rotateX(var(--ty-ovni-rest-pitch)) rotateY(var(--ty-ovni-rest-yaw));
+  transition:
+    transform 0.98s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.55s ease-out,
+    filter 0.8s ease-out;
+}
+
+/* Repos : même diagonale que ToDoList, mais en miroir (panneau à gauche du centre). */
+.fond[data-phase='settled'] .tiroir {
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  /* rotateX AVANT rotateY (ordre de composition) : le yaw tourne autour de la
+     charnière gauche x=0 d'abord — avec le pitch en premier, les coins haut/bas
+     de la charnière dérivaient de ±(h/2·sin(pitch)·sin(yaw)) hors écran. */
+  transform: rotateX(var(--ty-ovni-rest-pitch)) rotateY(var(--ty-ovni-rest-yaw));
+  box-shadow: 22px 28px 48px rgba(0, 0, 0, 0.34);
+}
+
+/*
+ * Hors mode beside (modale centrée de choix, après « Continue ») : retour
+ * face utilisateur, plat comme la préface modale — l'inclinaison ne sert
+ * qu'aux panneaux qui flanquent le jeton. Le vol d'entrée arrive donc
+ * en zoom face-on, lisible dès l'atterrissage.
+ */
+.fond:not(.fond--beside):not(.fond--smoked)[data-phase='arriving'] .tiroir,
+.fond:not(.fond--beside):not(.fond--smoked)[data-phase='settled'] .tiroir {
+  transform: none;
+  transform-origin: center center;
+}
+
+.fond[data-phase='leaving'] .tiroir {
+  --ty-ovni-yaw: -18deg;
+  --ty-ovni-depth: -900px;
+  transition:
+    transform 0.52s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.4s ease-in,
+    filter 0.5s ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fond[data-phase] .tiroir,
+  .fond[data-phase] {
+    transition-duration: 0.01ms !important;
+  }
+
+  /* Repos plat : seule la phase staged garde sa profondeur d'entrée. */
+  .fond.fond--beside .tiroir,
+  .fond.fond--smoked .tiroir,
+  .fond[data-phase='settled'] .tiroir,
+  .fond[data-phase='arriving'] .tiroir {
+    transform: none;
+  }
+}
+
+@keyframes apparait {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Short 13" screens: keep search, chains, stage, and the enter control in view. */
+@media (max-height: 820px) {
+  .fond {
+    padding: 0.35rem 0.5rem;
+    align-items: stretch;
+  }
+
+  .tiroir {
+    width: min(74rem, calc(100vw - 1rem));
+    height: calc(100dvh - 0.7rem);
+    max-height: calc(100dvh - 0.7rem);
+  }
+
+  .bandeau {
+    padding: 0.3rem 0.55rem;
+  }
+
+  .corps {
+    gap: 0.35rem;
+    padding: 0.35rem 0.55rem 0.4rem;
+  }
+
+  .comp-pod {
+    padding: 0.22rem 0.55rem 0.3rem;
+  }
+
+  .chaines {
+    gap: 0.28rem;
+  }
+
+  .fil,
+  .chaines .fil {
+    min-height: 2.35rem;
+  }
+
+  .stage-wrap {
+    min-height: 3rem;
+    flex: 1 1 auto;
+  }
+
+  .fiche {
+    flex-shrink: 0;
+    padding-top: 0.2rem;
+    padding-bottom: 0.2rem;
+  }
+
+  .random-pick {
+    flex-shrink: 0;
+    padding: 0.32rem 0.5rem;
+  }
+}
+
+@media (max-width: 1399.98px) {
+  .cherche-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .cherche-cell {
+    flex: 1 1 9.5rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .rank-grid.ranks-7 {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .rank-grid.ranks-10 {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .rank-grid.ranks-7 {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .rank-grid.ranks-10 {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+  .stage-wrap {
+    min-height: 3.5rem;
+    height: auto;
+  }
+  .stage {
+    min-height: 0;
+  }
+  .fiche-name {
+    font-size: 0.85rem;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+  .mono-search {
+    grid-template-columns: 1fr;
+  }
+}
+
+/*
+ * Option A — no-scroll réel (≥ xl, 1200px)
+ * ---------------------------------------
+ * .corps devient une grille à une seule ligne flexible : le carrousel
+ * (stage-wrap, minmax(0, 1fr)) absorbe tout l'espace restant, les autres
+ * blocs gardent leur hauteur intrinsèque. Les rangées de chaînes ne
+ * wrappent plus jamais en beside desktop (une ligne, libellés tronqués
+ * en ellipsis) : la hauteur fixe totale (~480px) tient dans le panneau
+ * et aucun overflow n'est nécessaire. Ce palier supersède le wrap et
+ * le scroll interne des paliers < 1600px / < 1200px ci-dessus, qui
+ * restent le repli tablette (< 1200px : cartes empilées scrollables).
+ */
+@media (min-width: 1200px) {
+  /* Spécificité (0,3,0) alignée sur les paliers < 1600px / < 1200px
+     (.fond.fond--beside .corps) : sans elle, leur overflow-y:auto
+     l'emportait. La colonne unique est bornée en minmax(0, 1fr) et
+     chaque item en min-width:0, sinon la piste implicite auto se
+     dimensionne au max-content des rangées nowrap (débordement). */
+  .fond .tiroir .corps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    gap: 0.5rem;
+    overflow: hidden;
+  }
+
+  .fond .lede-zone,
+  .fond .composition,
+  .fond .chaines,
+  .fond .stage-wrap,
+  .fond .fiche,
+  .fond .random-pick {
+    min-width: 0;
+  }
+
+  .fond .lede-zone {
+    grid-row: 1;
+  }
+
+  .fond .composition {
+    grid-row: 2;
+  }
+
+  .fond .chaines {
+    grid-row: 3;
+    gap: 0.45rem;
+  }
+
+  .fond .stage-wrap {
+    grid-row: 4;
+    min-height: 0;
+    height: auto;
+  }
+
+  .fond .fiche {
+    grid-row: 5;
+  }
+
+  .fond .random-pick {
+    grid-row: 6;
+  }
+
+  .fond.fond--beside .chaines .fil,
+  .fond.fond--smoked .chaines .fil {
+    flex-wrap: nowrap;
+    overflow: visible;
+  }
+
+  .fond.fond--beside .chaines .fil-chip,
+  .fond.fond--smoked .chaines .fil-chip {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .fond.fond--beside .chaines .fil-chip small,
+  .fond.fond--smoked .chaines .fil-chip small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fond.fond--beside .fil-valider,
+  .fond.fond--smoked .fil-valider {
+    flex: 0 0 auto;
+    margin-left: 0.15rem;
+    padding: 0.28rem 0.45rem;
+    font-size: 0.58rem;
+  }
+
+  .fond.fond--beside .fil-random,
+  .fond.fond--beside .fil-reset,
+  .fond.fond--smoked .fil-random,
+  .fond.fond--smoked .fil-reset {
+    flex: 0 0 auto;
+  }
+
+  /* Suggestions : la dernière rangée ouvre vers le haut pour ne pas
+     être clippée par le corps sans scroll. */
+  .fond .chaines .fil[data-axis='brain'] .fil-suggest {
+    top: auto;
+    bottom: calc(100% + 2px);
+  }
+
+  /* Fiche compacte sur une ligne : nom + badge + sous-titre + tag en
+     flex baseline (retour à la ligne absorbé par le 1fr du carrousel). */
+  .fond.fond--beside .fiche,
+  .fond.fond--smoked .fiche {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.1rem 0.55rem;
+    padding: 0.32rem 0.5rem;
+    text-align: left;
+  }
+
+  .fond.fond--beside .fiche-top,
+  .fond.fond--smoked .fiche-top {
+    display: contents;
+  }
+
+  .fond.fond--beside .fiche-sci,
+  .fond.fond--beside .fiche-tag,
+  .fond.fond--smoked .fiche-sci,
+  .fond.fond--smoked .fiche-tag {
+    margin: 0;
+  }
+
+  .fond.fond--beside .fiche-name,
+  .fond.fond--smoked .fiche-name {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fond.fond--beside .comp-pod,
+  .fond.fond--smoked .comp-pod {
+    padding: 0.3rem 0.9rem 0.4rem;
+  }
+
+  .fond.fond--beside .fil-mini,
+  .fond.fond--smoked .fil-mini {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Panneau latéral xl étroit (1200–1399px, ~500px utiles) : micro-typo
+   des chips et des pods pour garder cancel/OK et les libellés lisibles
+   sur une seule ligne. */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .fond.fond--beside .comp-pod,
+  .fond.fond--smoked .comp-pod {
+    padding: 0.3rem 0.45rem 0.4rem;
+  }
+
+  .fond.fond--beside .comp-pod strong,
+  .fond.fond--smoked .comp-pod strong {
+    font-size: 0.6rem;
+  }
+
+  .fond.fond--beside .chaines .fil-chip small,
+  .fond.fond--smoked .chaines .fil-chip small {
+    font-size: 0.55rem;
+  }
+
+  .fond.fond--beside .fil-mini,
+  .fond.fond--smoked .fil-mini {
+    font-size: 0.44rem;
+    padding-left: 0.02rem;
+    padding-right: 0.02rem;
+  }
+
+  .fond.fond--beside .fil-valider,
+  .fond.fond--smoked .fil-valider {
+    font-size: 0.5rem;
+    padding: 0.25rem 0.35rem;
+  }
+}
+
+/*
+ * Fenêtres courtes (≥ xl, hauteur < 900px) : compaction verticale pour
+ * garder bandeau + chaînes + carrousel + entrée dans le panneau.
+ */
+@media (min-width: 1200px) and (max-height: 900px) {
+  .fond.fond--beside .corps,
+  .fond.fond--smoked .corps {
+    gap: 0.35rem;
+    padding-top: 0.35rem;
+    padding-bottom: 0.4rem;
+  }
+
+  .fond.fond--beside .acronym,
+  .fond.fond--smoked .acronym {
+    display: none;
+  }
+
+  .fond.fond--beside .lede,
+  .fond.fond--smoked .lede {
+    font-size: 0.7rem;
+  }
+
+  .fond.fond--beside .comp-pod small,
+  .fond.fond--smoked .comp-pod small {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) and (max-height: 760px) {
+  /* Sous-titre et tag de la fiche masqués : le nom et le badge
+     suffisent, le détail reste dans les chips et les suggestions. */
+  .fond.fond--beside .fiche-sci,
+  .fond.fond--beside .fiche-tag,
+  .fond.fond--smoked .fiche-sci,
+  .fond.fond--smoked .fiche-tag {
+    display: none;
+  }
+}

@@ -215,7 +215,11 @@ function suggestFrom(list: string[], query: string, limit = 8): string[] {
   selector: 'app-organism-select-drawer',
   imports: [DecimalPipe, DragTiltDirective],
   templateUrl: './organism-select-drawer.html',
-  styleUrl: './organism-select-drawer.css',
+  styleUrls: [
+    './organism-select-drawer.css',
+    './organism-select-drawer.stage.css',
+    './organism-select-drawer.beside.css',
+  ],
 })
 export class OrganismSelectDrawer implements OnDestroy {
   readonly show = input(false);

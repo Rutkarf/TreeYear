@@ -117,7 +117,7 @@ type TokenAssets = {
   selector: 'app-age-call-gate',
   standalone: true,
   templateUrl: './age-call-gate.html',
-  styleUrl: './age-call-gate.css',
+  styleUrls: ['./age-call-gate.css', './age-call-gate.fx.css'],
 })
 export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('token') private tokenRef?: ElementRef<HTMLDivElement>;

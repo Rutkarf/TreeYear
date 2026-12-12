@@ -54,12 +54,16 @@
   aria-hidden="true"
 ></div>
 
-<app-stairs-canvas
-  class="ty-world"
-  [class.ty-world--center]="centerSpace()"
-  (nodeSelect)="onSpatialSelect($event)"
-  (openDetail)="onSpatialOpen($event)"
-  (frameToggle)="toggleSpace()"
-/>
+@defer (on idle) {
+  <app-stairs-canvas
+    class="ty-world"
+    [class.ty-world--center]="centerSpace()"
+    (nodeSelect)="onSpatialSelect($event)"
+    (openDetail)="onSpatialOpen($event)"
+    (frameToggle)="toggleSpace()"
+  />
+} @placeholder (minimum 200ms) {
+  <div class="ty-world" aria-hidden="true"></div>
+}
 
 <router-outlet />
