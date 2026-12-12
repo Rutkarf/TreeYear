@@ -1,18 +1,31 @@
 <app-task-virtual (leaveScene)="closeCenter()" />
 
-<!-- Rear plane: white fond (external ring) — hole = PillzBot circle floor -->
+<!--
+  External rear plane (hole = PillzBot circle).
+  Trident Stars–inspired constellation: void + horizon glow + starfield + grain.
+-->
 <div
   class="ty-baltic-backdrop"
   [class.is-on]="centerSpace()"
   aria-hidden="true"
-></div>
+>
+  <div class="ty-trident-void"></div>
+  <div class="ty-trident-horizon"></div>
+  <div class="ty-trident-bloom"></div>
+  <div class="ty-trident-stars ty-trident-stars--far"></div>
+  <div class="ty-trident-stars ty-trident-stars--mid"></div>
+  <div class="ty-trident-stars ty-trident-stars--near"></div>
+  <div class="ty-trident-spark"></div>
+  <div class="ty-trident-grain"></div>
+  <div class="ty-trident-vignette"></div>
+</div>
 
 <button
   type="button"
   class="ty-swap-ground"
   [class.is-on]="centerSpace()"
   (click)="toggleSpace()"
-  [attr.aria-label]="centerSpace() ? 'Revenir à la first view' : 'Mode spatial — composants sur fond blanc'"
+  [attr.aria-label]="centerSpace() ? 'Revenir à la first view' : 'Mode spatial — fond constellation Trident'"
 ></button>
 
 <div

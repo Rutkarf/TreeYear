@@ -7,18 +7,33 @@
 }
 
 /*
-  Deepest rear plane — WHITE external ring for standalone shells.
-  Circular hole (ellipse) leaves the PillzBot stage floor untouched.
+  External constellation backdrop (Trident Stars–inspired)
+  --------------------------------------------------------
+  Ref: https://tridentstars.maserati.com/en
+  Effects ported (TreeYear Baltique/Or skin, no purple bias):
+    • deep void black
+    • soft Baltic horizon band + white-hot bloom
+    • multi-layer starfield with twinkle / slow drift
+    • screen-blend sparkle veil
+    • film grain + vignette
+  Circular hole leaves PillzBot stage floor untouched.
 */
 .ty-baltic-backdrop {
+  --ty-trident-void: #010204;
+  --ty-trident-ink: #071018;
+  --ty-trident-baltic: #1a598c;
+  --ty-trident-mist: #4ba3e3;
+  --ty-trident-hot: #f4f7fb;
+  --ty-trident-or: #d9b340;
+
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 68% 52% at 50% 44%, #ffffff 0%, #f4f7fb 55%, #e8eef5 100%);
-  opacity: 0.35;
-  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+  background: var(--ty-trident-void);
+  opacity: 0.28;
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ty-baltic-backdrop.is-on {
@@ -33,6 +48,156 @@
     transparent 0 99%,
     #000 100%
   );
+}
+
+.ty-baltic-backdrop > * {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* L0 — absolute void (Trident splash black) */
+.ty-trident-void {
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 120%, var(--ty-trident-ink) 0%, transparent 55%),
+    linear-gradient(180deg, #000000 0%, var(--ty-trident-void) 48%, #000000 100%);
+}
+
+/*
+  L1 — wavy Baltic horizon band (Trident glowing edge)
+  Soft undulating light cutting the void; brand Baltique not purple.
+*/
+.ty-trident-horizon {
+  background:
+    radial-gradient(
+      ellipse 120% 42% at 62% 78%,
+      color-mix(in srgb, var(--ty-trident-mist) 55%, transparent) 0%,
+      color-mix(in srgb, var(--ty-trident-baltic) 38%, transparent) 28%,
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 90% 34% at 28% 72%,
+      color-mix(in srgb, var(--ty-trident-baltic) 42%, transparent) 0%,
+      transparent 58%
+    );
+  filter: blur(0.5px);
+  opacity: 0.92;
+  mix-blend-mode: screen;
+  animation: ty-trident-horizon-drift 28s ease-in-out infinite alternate;
+}
+
+/* L2 — white-hot bloom (Trident bottom-right light surge) */
+.ty-trident-bloom {
+  background:
+    radial-gradient(
+      ellipse 48% 36% at 82% 88%,
+      color-mix(in srgb, var(--ty-trident-hot) 70%, transparent) 0%,
+      color-mix(in srgb, var(--ty-trident-or) 28%, transparent) 22%,
+      color-mix(in srgb, var(--ty-trident-mist) 18%, transparent) 40%,
+      transparent 70%
+    );
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  animation: ty-trident-bloom-pulse 9s ease-in-out infinite;
+}
+
+/*
+  L3 — starfield layers (Trident sparkle density along the glow)
+  Built from stacked radial dots; far = dense tiny, near = sparse bright.
+*/
+.ty-trident-stars {
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+.ty-baltic-backdrop.is-on .ty-trident-stars {
+  opacity: 1;
+}
+
+.ty-trident-stars--far {
+  background-image:
+    radial-gradient(1px 1px at 8% 12%, rgba(255, 255, 255, 0.75) 50%, transparent 51%),
+    radial-gradient(1px 1px at 18% 28%, rgba(255, 255, 255, 0.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 27% 9%, rgba(244, 247, 251, 0.65) 50%, transparent 51%),
+    radial-gradient(1px 1px at 36% 41%, rgba(255, 255, 255, 0.45) 50%, transparent 51%),
+    radial-gradient(1px 1px at 44% 18%, rgba(255, 255, 255, 0.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 53% 33%, rgba(200, 220, 255, 0.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 62% 14%, rgba(255, 255, 255, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 71% 29%, rgba(255, 255, 255, 0.65) 50%, transparent 51%),
+    radial-gradient(1px 1px at 79% 11%, rgba(255, 255, 255, 0.4) 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 37%, rgba(255, 255, 255, 0.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 12% 55%, rgba(255, 255, 255, 0.35) 50%, transparent 51%),
+    radial-gradient(1px 1px at 23% 68%, rgba(255, 255, 255, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 41% 61%, rgba(255, 255, 255, 0.45) 50%, transparent 51%),
+    radial-gradient(1px 1px at 58% 74%, rgba(255, 255, 255, 0.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 76% 58%, rgba(255, 255, 255, 0.4) 50%, transparent 51%),
+    radial-gradient(1px 1px at 93% 66%, rgba(255, 255, 255, 0.5) 50%, transparent 51%);
+  background-size: 180% 180%;
+  animation: ty-trident-drift-far 120s linear infinite, ty-trident-twinkle 5.5s ease-in-out infinite;
+}
+
+.ty-trident-stars--mid {
+  background-image:
+    radial-gradient(1.2px 1.2px at 14% 22%, rgba(255, 255, 255, 0.9) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 31% 48%, rgba(217, 179, 64, 0.75) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 49% 16%, rgba(255, 255, 255, 0.85) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 67% 39%, rgba(75, 163, 227, 0.8) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 84% 24%, rgba(255, 255, 255, 0.7) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 21% 77%, rgba(255, 255, 255, 0.65) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 55% 83%, rgba(244, 247, 251, 0.8) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 90% 71%, rgba(255, 255, 255, 0.75) 50%, transparent 51%);
+  background-size: 140% 140%;
+  animation: ty-trident-drift-mid 80s linear infinite reverse, ty-trident-twinkle 3.8s ease-in-out infinite 0.6s;
+}
+
+.ty-trident-stars--near {
+  background-image:
+    radial-gradient(1.8px 1.8px at 19% 31%, #fff 40%, transparent 55%),
+    radial-gradient(2px 2px at 46% 58%, color-mix(in srgb, var(--ty-trident-or) 80%, #fff) 40%, transparent 55%),
+    radial-gradient(1.6px 1.6px at 73% 27%, #fff 40%, transparent 55%),
+    radial-gradient(2.2px 2.2px at 88% 64%, color-mix(in srgb, var(--ty-trident-mist) 70%, #fff) 35%, transparent 55%),
+    radial-gradient(1.7px 1.7px at 33% 81%, #fff 40%, transparent 55%);
+  background-size: 120% 120%;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.45));
+  animation: ty-trident-drift-near 55s linear infinite, ty-trident-twinkle 2.6s ease-in-out infinite 0.2s;
+}
+
+/* Dense sparkle veil along horizon (Trident glitter strip) */
+.ty-trident-spark {
+  background-image:
+    radial-gradient(1px 1px at 20% 70%, rgba(255, 255, 255, 0.9) 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 74%, rgba(255, 255, 255, 0.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 36% 69%, rgba(255, 255, 255, 0.8) 50%, transparent 51%),
+    radial-gradient(1px 1px at 44% 76%, rgba(255, 255, 255, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 52% 71%, rgba(255, 255, 255, 0.85) 50%, transparent 51%),
+    radial-gradient(1px 1px at 60% 78%, rgba(255, 255, 255, 0.45) 50%, transparent 51%),
+    radial-gradient(1px 1px at 68% 72%, rgba(255, 255, 255, 0.9) 50%, transparent 51%),
+    radial-gradient(1px 1px at 76% 80%, rgba(255, 255, 255, 0.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 84% 73%, rgba(255, 255, 255, 0.75) 50%, transparent 51%),
+    radial-gradient(1px 1px at 92% 82%, rgba(255, 255, 255, 0.65) 50%, transparent 51%);
+  background-size: 100% 100%;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  mask-image: linear-gradient(180deg, transparent 45%, #000 68%, transparent 92%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 45%, #000 68%, transparent 92%);
+  animation: ty-trident-sparkle 4.2s ease-in-out infinite;
+}
+
+/* Film grain (luxury print texture) */
+.ty-trident-grain {
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.ty-trident-vignette {
+  background: radial-gradient(
+    ellipse 70% 60% at 50% 45%,
+    transparent 35%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+  opacity: 0.85;
 }
 
 .ty-swap-ground {
@@ -62,10 +227,96 @@
   );
 }
 
+/* Soft constellation rim on the single spawn circle */
 .ty-arena-halo {
   display: none;
 }
 
 .ty-arena-halo.is-on {
   display: block;
+}
+
+@keyframes ty-trident-horizon-drift {
+  from {
+    transform: translate3d(-1.5%, 0.8%, 0) scale(1.02);
+  }
+  to {
+    transform: translate3d(1.8%, -0.6%, 0) scale(1.05);
+  }
+}
+
+@keyframes ty-trident-bloom-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes ty-trident-drift-far {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 180px -120px;
+  }
+}
+
+@keyframes ty-trident-drift-mid {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -160px 90px;
+  }
+}
+
+@keyframes ty-trident-drift-near {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 90px 140px;
+  }
+}
+
+@keyframes ty-trident-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    filter: brightness(0.92);
+  }
+  40% {
+    opacity: 1;
+    filter: brightness(1.15);
+  }
+  70% {
+    opacity: 0.7;
+    filter: brightness(1.02);
+  }
+}
+
+@keyframes ty-trident-sparkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ty-trident-horizon,
+  .ty-trident-bloom,
+  .ty-trident-stars--far,
+  .ty-trident-stars--mid,
+  .ty-trident-stars--near,
+  .ty-trident-spark {
+    animation: none !important;
+  }
 }

@@ -649,12 +649,14 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
 /*
   Spatial browsing PLAN
   ----------------------
-  Layer 0  ty-baltic-backdrop  → WHITE external ring (deepest rear; hole = arena)
+  Layer 0  ty-baltic-backdrop  → Trident Stars constellation (void/horizon/stars)
+                                 external ring only; hole = arena
   Layer 1  app-stairs-canvas   → WebGL PillzBot circle floor (ellipse only)
-  Layer 2  app-bg-shell        → standalone components on the white ring
-  Layer 3  ty-arena-halo       → soft rim at the circle edge
+  Layer 2  app-bg-shell        → standalone components on constellation ring
+  Layer 3  ty-arena-halo       → soft star-rim at the circle edge
   Never paint UI on the 3D floor or inside the round hole.
-  No decorative extra circles — one circle = PillzBot stage.
+  One circle = PillzBot stage. External effects inspired by
+  https://tridentstars.maserati.com/en (void + horizon glow + starfield).
 */
 app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
   z-index: 3;
@@ -677,7 +679,7 @@ app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-sw
   perspective-origin: 50% 48%;
 }
 
-/* Soft rim of the single PillzBot circle — edge only, not extra rings */
+/* Soft constellation rim of the single PillzBot circle (Trident edge glow) */
 app-root.ty-center-space > .ty-arena-halo {
   position: fixed;
   inset: 0;
@@ -687,9 +689,10 @@ app-root.ty-center-space > .ty-arena-halo {
   background:
     radial-gradient(
       ellipse 46% 40% at 50% 48%,
-      transparent 0 97.5%,
-      color-mix(in srgb, var(--gold, #d9b340) 40%, transparent) 98.6%,
-      color-mix(in srgb, #c5d0dc 55%, transparent) 99.4%,
+      transparent 0 96.8%,
+      color-mix(in srgb, #f4f7fb 35%, transparent) 98.2%,
+      color-mix(in srgb, var(--gold, #d9b340) 45%, transparent) 98.9%,
+      color-mix(in srgb, var(--baltic, #1a598c) 40%, transparent) 99.5%,
       transparent 100%
     );
   transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
