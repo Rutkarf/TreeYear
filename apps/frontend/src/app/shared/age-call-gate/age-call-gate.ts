@@ -4,14 +4,12 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
-  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
   inject,
   signal,
 } from '@angular/core';
-import { HttpBackend, HttpClient } from '@angular/common/http';
 import { LogoStlCacheService } from '../logo-stl-viewer/logo-stl-cache.service';
 import { AgeGateService } from './age-gate.service';
 import { AgeIntroHandoffService } from './age-intro-handoff.service';
@@ -29,7 +27,6 @@ import {
   type LogoHoloCenterDarkUniforms,
 } from '../logo-stl-viewer/logo-stl-holo';
 import { LOGO_TIP6_EULER, LOGO_TIP6_PITCH } from '../logo-stl-viewer/logo-stl-orient';
-import { firstValueFrom, timeout } from 'rxjs';
 import type {
   BufferAttribute,
   BufferGeometry,
@@ -77,7 +74,6 @@ const DIVE_ARM_INTRO = 0.74;
  */
 const CALL_DISSOLVE_MS = 560;
 /** Ban check : ne bloque jamais le paint ; timeout court. */
-const BAN_CHECK_MS = 600;
 /**
  * Pose tranche cible = `intro-overlay.primeBridgePose` / `bridgeCamFrom`
  * (zéro saut caméra / rotation / look au crossfade).
@@ -126,11 +122,8 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   private readonly handoffSvc = inject(AgeIntroHandoffService);
   private readonly preface = inject(PrefaceEntryService);
   private readonly appRef = inject(ApplicationRef);
-  private readonly httpBackend = inject(HttpBackend);
   private readonly logoCache = inject(LogoStlCacheService);
   private readonly cdr = inject(ChangeDetectorRef);
-  /** HTTP sans interceptor auth — ne doit pas retarder l’appel. */
-  private readonly rawHttp = new HttpClient(this.httpBackend);
 
   protected readonly visible = signal(false);
   protected readonly ringing = signal(true);
@@ -143,6 +136,12 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   protected readonly answerPressed = signal(false);
   /** Survol / touch armé → animation pré-décrochage dès le contact. */
   protected readonly answerHover = signal(false);
+  /** Date de naissance saisie (vérifiée par AgeGateService.isOldEnough). */
+  protected birthDate = '';
+  /** Erreur de saisie affichée sous le champ date. */
+  protected readonly ageError = signal('');
+  /** Refus poli (moins de 21 ans et 3 mois) — panneau explicatif, aucune sanction. */
+  protected readonly refused = signal(false);
   /** Pointer capturé sur le vert — answer au pointerup (1er geste fiable). */
   private answerPointerId: number | null = null;
 
@@ -272,10 +271,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     // Prefetch token tout de suite, sans bloquer le thread UI.
     this.assetsPromise = this.warmTokenAssets();
     this.cdr.detectChanges();
-
-    void this.checkRemoteBan().then((banned) => {
-      if (banned && !this.accepting) this.kickOffSite();
-    });
   }
 
   ngAfterViewInit(): void {
@@ -337,18 +332,8 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     if (this.age.active()) this.age.end();
   }
 
-  @HostListener('document:keydown', ['$event'])
-  onKeydown(event: KeyboardEvent): void {
-    if (!this.visible() || this.handoff() || this.zooming()) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.decline();
-    }
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      void this.answer();
-    }
-  }
+  // Clavier natif : aucun détournement Espace/Entrée/Échap au niveau document.
+  // Échap/Entrée/Espace activent le contrôle focalisé (date, Answer, Decline).
 
   /**
    * Vert : dive zoom sur la tranche du token d’appel → même cadrage que
@@ -358,6 +343,18 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     event?.preventDefault();
     event?.stopPropagation();
     if (this.accepting || !this.visible()) return;
+    // Vérification d'âge réelle : sans date valide, pas d'entrée ;
+    // moins de 21 ans et 3 mois = refus poli expliqué, jamais de sanction.
+    if (!this.birthDate || Number.isNaN(Date.parse(`${this.birthDate}T12:00:00`))) {
+      this.ageError.set('Indique ta date de naissance pour continuer.');
+      return;
+    }
+    if (!this.age.isOldEnough(this.birthDate)) {
+      this.refused.set(true);
+      this.ageError.set('');
+      return;
+    }
+    this.ageError.set('');
     this.accepting = true;
     this.ringing.set(false);
     if (this.controls) {
@@ -593,66 +590,24 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  /** Rouge : ban IP + kick — aucune vue du hub avant about:blank. */
+  /** Rouge : refus poli — message explicatif, aucune sanction, aucun ban, aucune navigation. */
   protected decline(event?: Event): void {
     event?.preventDefault();
     event?.stopPropagation();
     if (this.accepting || !this.visible()) return;
-    this.accepting = true;
     this.ringing.set(false);
-    // Rideau noir synchrone AVANT toute requête / state Angular.
-    this.kickOffSite();
-    void firstValueFrom(
-      this.rawHttp.post('/api/access/age-decline', {}).pipe(timeout(BAN_CHECK_MS)),
-    ).catch(() => undefined);
+    this.ageError.set('');
+    this.refused.set(true);
+  }
+
+  /** Annule le refus affiché (erreur de clic) et redonne la main. */
+  protected retryGate(): void {
+    this.refused.set(false);
+    this.ringing.set(true);
   }
 
   private removeBootShell(): void {
     document.getElementById('age-call-boot')?.remove();
-  }
-
-  private async checkRemoteBan(): Promise<boolean> {
-    try {
-      const status = await firstValueFrom(
-        this.rawHttp
-          .get<{ banned?: boolean }>('/api/access/status')
-          .pipe(timeout(BAN_CHECK_MS)),
-      );
-      return !!status?.banned;
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * Conformité : rideau noir immédiat, puis about:blank.
-   * Ne jamais retirer age-gate-active ni l’UI d’appel avant la navigation
-   * (sinon le hub flash ~100 ms).
-   */
-  private kickOffSite(): void {
-    this.paintKickCurtain();
-    document.documentElement.classList.add('age-gate-active', 'age-gate-kick');
-    document.body.style.background = '#0a1220';
-    document.body.style.overflow = 'hidden';
-    try {
-      window.sessionStorage.clear();
-    } catch {
-      /* ignore */
-    }
-    window.location.replace('about:blank');
-  }
-
-  /** Overlay noir sync — au-dessus de tout, avant le prochain paint. */
-  private paintKickCurtain(): void {
-    let el = document.getElementById('age-call-kick');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'age-call-kick';
-      el.setAttribute('aria-hidden', 'true');
-      el.style.cssText =
-        'position:fixed;inset:0;z-index:2147483647;background:#0a1220;pointer-events:auto;';
-      document.documentElement.appendChild(el);
-    }
   }
 
   /** Prefetch async — STL + Three d’abord ; OrbitControls après le 1er frame. */

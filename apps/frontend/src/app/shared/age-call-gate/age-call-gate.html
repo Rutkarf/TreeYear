@@ -30,6 +30,25 @@
     </div>
 
     <div class="age-call__actions">
+      @if (refused()) {
+        <div class="age-call__refused" role="alert">
+          <p>Tu dois avoir au moins <strong>21 ans et 3 mois</strong> pour entrer dans TreeYear.</p>
+          <button type="button" class="age-call__refused-btn" (click)="retryGate()">J’ai fait une erreur — retenter</button>
+        </div>
+      } @else {
+      <label class="age-call__birth">
+        <span>Date de naissance</span>
+        <input
+          type="date"
+          [value]="birthDate"
+          (input)="birthDate = $any($event.target).value"
+          autocomplete="bday"
+          aria-describedby="age-call-age-error"
+        />
+      </label>
+      @if (ageError()) {
+        <p id="age-call-age-error" class="age-call__age-error" role="alert">{{ ageError() }}</p>
+      }
       <button
  type="button"
  class="age-call__btn age-call__btn--decline"
@@ -94,6 +113,7 @@
         </span>
         <span class="age-call__btn-caption">Answer</span>
       </button>
+      }
     </div>
   </div>
 }

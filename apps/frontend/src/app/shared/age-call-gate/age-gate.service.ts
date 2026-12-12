@@ -3,6 +3,10 @@ import { Injectable, signal } from '@angular/core';
 /** Ancienne clé — purgée au boot pour ne plus bloquer un rechargement. */
 const LEGACY_STORAGE_KEY = 'r4v3chain.age.ok.v1';
 
+/** Passage persisté (ISO) — F5 ne rejoue plus la vérification pendant 12 mois. */
+const PASS_STORAGE_KEY = 'ty.agegate.passed.v2';
+const PASS_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+
 /** Âge minimum : 21 ans et 3 mois. */
 export const MIN_AGE_YEARS = 21;
 export const MIN_AGE_MONTHS = 3;
@@ -23,6 +27,11 @@ export class AgeGateService {
     if (typeof window !== 'undefined') {
       try {
         window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+        const raw = window.localStorage.getItem(PASS_STORAGE_KEY);
+        if (raw) {
+          const t = Date.parse(raw);
+          if (!Number.isNaN(t) && Date.now() - t < PASS_MAX_AGE_MS) this.passed.set(true);
+        }
       } catch {
         /* ignore */
       }
@@ -54,6 +63,11 @@ export class AgeGateService {
   markPassed(): void {
     this.passed.set(true);
     this.active.set(false);
+    try {
+      window.localStorage.setItem(PASS_STORAGE_KEY, new Date().toISOString());
+    } catch {
+      /* ignore */
+    }
   }
 
   end(): void {
