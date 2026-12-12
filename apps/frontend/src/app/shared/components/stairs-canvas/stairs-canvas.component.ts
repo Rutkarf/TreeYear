@@ -740,7 +740,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       }),
     );
     hoopMesh.name = 'jarvis-hoop';
-    hoopMesh.rotation.x = hoopTilt;
     hoopMesh.userData['pick'] = true;
     hoopMesh.userData['jarvisHoop'] = true;
     const hoopHit = new THREE.Mesh(
@@ -748,10 +747,33 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       new THREE.MeshBasicMaterial({ visible: false }),
     );
     hoopHit.name = 'jarvis-hoop';
-    hoopHit.rotation.x = hoopTilt;
     hoopHit.userData['pick'] = true;
     hoopHit.userData['jarvisHoop'] = true;
-    hoopSpin.add(hoopMesh, hoopHit);
+    // Plan incliné de l'anneau : tore + étoiles orbitantes. Sans les étoiles,
+    // la rotation du tore uniforme sur son axe est invisible (« ne tourne pas ») ;
+    // les perles asymétriques rendent l'orbite lisible autour de PillzBot.
+    const hoopPlane = new THREE.Group();
+    hoopPlane.rotation.x = hoopTilt;
+    hoopPlane.add(hoopMesh, hoopHit);
+    const starCount = this.lite ? 5 : 10;
+    for (let i = 0; i < starCount; i++) {
+      const a = (i / starCount) * Math.PI * 2;
+      const star = new THREE.Mesh(
+        new THREE.SphereGeometry(i % 2 === 0 ? 0.055 : 0.04, 8, 6),
+        new THREE.MeshStandardMaterial({
+          color: i % 2 === 0 ? 0xffd98a : 0xf4f7fb,
+          emissive: i % 2 === 0 ? 0xffd98a : 0xbfd9ff,
+          emissiveIntensity: 1.4,
+          metalness: 0.4,
+          roughness: 0.3,
+        }),
+      );
+      star.name = 'jarvis-hoop-star';
+      star.position.set(Math.cos(a) * 0.46, Math.sin(a) * 0.46, 0);
+      star.userData['jarvisHoop'] = true;
+      hoopPlane.add(star);
+    }
+    hoopSpin.add(hoopPlane);
     mino.add(hoopSpin);
     this.jarvisHoopSpin = hoopSpin;
     this.registerPick(hoopHit, {
@@ -928,7 +950,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         }
       }
       if (this.jarvisHoopSpin) {
-        this.jarvisHoopSpin.rotation.y = t * 0.7;
+        // Les étoiles du cerceau orbitent visiblement autour de PillzBot.
+        this.jarvisHoopSpin.rotation.y = t * 0.9;
       }
       for (let i = 0; i < this.steps.length; i++) {
         const step = this.steps[i];
