@@ -71,18 +71,6 @@
             </div>
           </form>
 
-          <div class="d-flex gap-1 mb-2 flex-wrap" role="group" aria-label="Filtres de statut">
-            @for (f of ['ALL','A_FAIRE','EN_COURS','TERMINE']; track f) {
-              <button
-                type="button"
-                class="btn btn-sm btn-ghost"
-                [class.active]="tasks.filter()===f"
-                [attr.aria-pressed]="tasks.filter()===f"
-                (click)="setFilter($any(f))"
-              >{{ f === 'ALL' ? 'Tous' : f }}</button>
-            }
-          </div>
-
           <div class="merise-bar mb-2" aria-hidden="true">
             <span class="code-chip">FK_USER</span>
             <span class="code-chip">COD_TASK</span>
@@ -92,39 +80,8 @@
           @if (!auth.isLoggedIn()) {
             <p class="meta mb-2">Connectez-vous pour gérer vos tâches (RG02 / T11).</p>
             <button type="button" class="btn btn-sm btn-ghost" (click)="footer('auth')">Ouvrir auth</button>
-          } @else if (tasks.filtered().length === 0) {
-            <p class="meta mb-0">Aucune tâche — créez la première.</p>
           } @else {
-            <ul class="list-unstyled mb-0 task-list">
-              @for (t of tasks.filtered(); track t.id) {
-                <li class="min-w-0">
-                  <article
-                    class="task-item"
-                    [class.overdue]="tasks.isOverdue(t)"
-                    [class.done]="t.status==='TERMINE'"
-                    [attr.data-status]="t.status"
-                  >
-                    <span class="badge-soft" [ngClass]="priorityClass(t.priority)">
-                      {{ t.status === 'TERMINE' ? 'TERMINE' : t.priority }}
-                    </span>
-                    <div class="min-w-0">
-                      <h3 class="title h6 mb-0 text-truncate" [class.text-decoration-line-through]="t.status==='TERMINE'">{{ t.title }}</h3>
-                      <p class="meta mb-0 text-truncate">
-                        <span class="code-chip">COD_TASK {{ t.id }}</span>
-                        @if (tasks.isOverdue(t)) { · DAT_DUE overdue T12 }
-                        @else if (t.due_date) { · {{ t.due_date }} }
-                      </p>
-                    </div>
-                    <div class="d-flex gap-1 flex-shrink-0">
-                      <button type="button" class="btn btn-sm btn-ghost" (click)="openTask(t)" aria-label="Voir le détail de {{ t.title }}">👁</button>
-                      <button type="button" class="btn btn-sm btn-ghost" (click)="editTask(t, $event)" aria-label="Modifier {{ t.title }}">✎</button>
-                      <button type="button" class="btn btn-sm btn-ghost" (click)="deleteTask(t, $event)" aria-label="Supprimer {{ t.title }}">✕</button>
-                    </div>
-                    <p class="desc mb-0 text-truncate">{{ t.description || t.status }}</p>
-                  </article>
-                </li>
-              }
-            </ul>
+            <app-task-board (openTask)="openTask($event)" (editTask)="editTask($event)" (removeTask)="deleteTask($event)" />
           }
         </div>
       </section>
@@ -180,24 +137,32 @@
                   <div class="stat h-100">
                     <div class="v text-truncate">{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'fr-FR' }}</div>
                     <div class="k">all_time</div>
-                    <div class="xp-bar" aria-hidden="true"><i style="width:78%"></i></div>
+                    <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpAll()"></i></div>
                   </div>
                 </div>
                 <div class="col-4">
                   <div class="stat h-100">
-                    <div class="v">{{ auth.user()?.m4t3r_earned_today ?? 0 }}</div>
+                    <div class="v">{{ auth.user()?.m4t3r_earned_today ?? ty.dayScore() }}</div>
                     <div class="k">day_24h</div>
-                    <div class="xp-bar" aria-hidden="true"><i style="width:36%;animation-delay:.15s"></i></div>
+                    <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpDay()" style="animation-delay:.15s"></i></div>
                   </div>
                 </div>
                 <div class="col-4">
                   <div class="stat h-100">
-                    <div class="v">7</div>
+                    <div class="v">{{ ty.streakScore() }}</div>
                     <div class="k">streak</div>
-                    <div class="xp-bar" aria-hidden="true"><i style="width:55%;animation-delay:.3s"></i></div>
+                    <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpStreak()" style="animation-delay:.3s"></i></div>
                   </div>
                 </div>
               </div>
+              @if (ty.error()) {
+                <p class="meta text-danger mb-2" role="alert">{{ ty.error() }}</p>
+              }
+              <p class="meta mb-2" aria-live="polite">
+                Slot · {{ ty.currentSlot()?.id || '—' }} · {{ ty.currentSlot()?.status || 'todo' }}
+                · jour {{ ty.claimedToday() }}/240 · année {{ ty.yearEarned() | number:'1.0-0':'fr-FR' }}/{{ ty.yearTarget }}
+                ({{ ty.yearProgressPct() }}%)
+              </p>
               <div class="versus">
                 <div class="min-w-0">
                   <p class="fw-semibold mb-0">toi</p>
@@ -236,7 +201,7 @@
         <div class="shell">
           <div class="shell-bar text-truncate" aria-hidden="true">
             <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-            <span class="ms-2">rutkarf&#64;treeyear:~ — minotOR · safe_kind</span>
+            <span class="ms-2">rutkarf&#64;treeyear:~ — PillzBit · safe_kind</span>
           </div>
           <div class="shell-body" #shellLog aria-live="polite">
             @for (line of shellLines(); track $index) {
@@ -263,15 +228,10 @@
             <div class="stage-label position-static mb-0 text-truncate">Marches = SLOT_BLOCK · orbit · clic · dblclic</div>
             <div class="m4t3r-hud position-static flex-shrink-0 mb-0">NBR_REWARD = 1</div>
           </div>
-          <div class="stage3d-canvas flex-grow-1 min-h-0">
-            <app-stairs-canvas
-              (openDetail)="onSpatialOpen($event)"
-              (nodeSelect)="onSpatialSelect($event)"
-            />
-          </div>
+          <div class="stage3d-canvas flex-grow-1 min-h-0" aria-hidden="true"></div>
           <div class="stage3d-bottom flex-shrink-0 px-2 py-2">
             <div class="slot-hud position-static max-w-100 mb-1">
-              <div class="text-truncate"><strong>atome courant</strong> · minotOR · spatial browse</div>
+              <div class="text-truncate"><strong>atome courant</strong> · PillzBit · spatial browse</div>
               <div class="rowline">
                 <span class="code-chip">{{ ty.currentSlot()?.status || 'todo' }}</span>
                 <span class="code-chip">CLAIMED {{ ty.currentSlot()?.m4t3r_claimed ?? 0 }}</span>

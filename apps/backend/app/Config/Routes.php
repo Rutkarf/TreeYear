@@ -16,6 +16,7 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
     $routes->post('auth/login', 'Api\AuthController::login');
     $routes->post('auth/logout', 'Api\AuthController::logout');
     $routes->get('auth/me', 'Api\AuthController::me', ['filter' => 'auth']);
+    $routes->patch('auth/me', 'Api\AuthController::patchMe', ['filter' => 'auth']);
 
     // Public
     $routes->get('public/leaderboard', 'Api\PublicController::leaderboard');
@@ -31,8 +32,15 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
         $routes->put('tasks/(:num)', 'Api\TasksController::update/$1');
         $routes->patch('tasks/(:num)', 'Api\TasksController::update/$1');
         $routes->delete('tasks/(:num)', 'Api\TasksController::delete/$1');
+        $routes->post('tasks/(:num)/archive', 'Api\TasksController::archive/$1');
+
+        $routes->get('tags', 'Api\TagsController::index');
+        $routes->post('tags', 'Api\TagsController::create');
+        $routes->post('tasks/(:num)/tags', 'Api\TagsController::attach/$1');
+        $routes->delete('tasks/(:num)/tags/(:num)', 'Api\TagsController::detach/$1/$2');
 
         $routes->get('treeyear', 'Api\TreeYearController::config');
+        $routes->get('treeyear/conformite', 'Api\TreeYearController::conformite');
         $routes->get('treeyear/bands', 'Api\TreeYearController::bands');
         $routes->get('treeyear/themes', 'Api\TreeYearController::themes');
         $routes->get('treeyear/slots', 'Api\TreeYearController::slots');
@@ -52,6 +60,8 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
 
 
         $routes->post('treeyear/challenge', 'Api\TreeYearController::challenge');
+        $routes->post('treeyear/challenges/(:num)/accept', 'Api\TreeYearController::acceptChallenge/$1');
+        $routes->post('treeyear/challenges/(:num)/resolve', 'Api\TreeYearController::resolveChallenge/$1');
         $routes->get('treeyear/challenges', 'Api\TreeYearController::challenges');
         $routes->get('treeyear/arene/(:segment)/(:segment)', 'Api\TreeYearController::arene/$1/$2');
 
@@ -66,6 +76,9 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
         $routes->post('treeyear/leagues/(:num)/join', 'Api\OrgController::joinLeague/$1');
 
         $routes->get('assets/3d', 'Api\OrgController::assets');
+        $routes->get('assets/audio', 'Api\OrgController::audio');
+        $routes->post('treeyear/skuad/(:num)/union', 'Api\OrgController::union/$1');
+        $routes->post('treeyear/skuad/(:num)/rival', 'Api\OrgController::rival/$1');
         $routes->get('export/weekly.(:segment)', 'Api\OrgController::exportWeekly/$1');
         $routes->get('minotor/prefs', 'Api\OrgController::minotorPrefs');
         $routes->put('minotor/prefs', 'Api\OrgController::minotorPrefs');

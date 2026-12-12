@@ -118,4 +118,20 @@ class TasksController extends BaseApiController
         $model->delete($id);
         return $this->ok(['deleted' => (int) $id]);
     }
+
+    public function archive($id = null)
+    {
+        $uid = $this->currentUserId();
+        $model = new TaskModel();
+        $task = $model->find($id);
+        if (! $task || (int) $task['user_id'] !== $uid) {
+            return $this->fail('Archivage refusé (RG05).', 403, 'FORBIDDEN');
+        }
+        $model->update($id, [
+            'archived' => 1,
+            'archived_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return $this->ok(['task' => $model->find($id)]);
+    }
 }

@@ -41,6 +41,13 @@ class OrgController extends BaseApiController
         }
         $exists = $db->table('skuad_members')->where(['skuad_id' => $id, 'user_id' => $uid])->countAllResults();
         if ($exists === 0) {
+            $max = $skuad['max_members'] ?? null;
+            if ($max !== null && $max !== '') {
+                $count = $db->table('skuad_members')->where('skuad_id', $id)->countAllResults();
+                if ($count >= (int) $max) {
+                    return $this->fail('Skuad plein (max_members)', 422, 'FULL');
+                }
+            }
             $db->table('skuad_members')->insert([
                 'skuad_id' => (int) $id,
                 'user_id' => $uid,
@@ -53,7 +60,12 @@ class OrgController extends BaseApiController
 
     public function treasury($id = null)
     {
+        $uid = $this->currentUserId();
         $db = db_connect();
+        $member = $db->table('skuad_members')->where(['skuad_id' => $id, 'user_id' => $uid])->countAllResults();
+        if ($member === 0) {
+            return $this->fail('Trésorerie réservée aux membres', 403, 'FORBIDDEN');
+        }
         $rows = $db->table('skuad_treasury_ledger')->where('skuad_id', $id)->orderBy('id', 'DESC')->get()->getResultArray();
         $sum = 0;
         foreach ($rows as $r) {
@@ -119,6 +131,65 @@ class OrgController extends BaseApiController
     {
         $rows = db_connect()->table('assets_3d')->where('usable', 1)->get()->getResultArray();
         return $this->ok(['assets' => $rows]);
+    }
+
+    public function audio()
+    {
+        $db = db_connect();
+        if (! $db->tableExists('audio_redeems')) {
+            return $this->ok(['audio' => [[
+                'code' => 'm4t3r_redeem_rawtekno',
+                'label' => 'M4T3R redeem rawtekno',
+                'path_wav' => 'assets/audio/m4t3r_redeem_rawtekno.wav',
+                'trigger_event' => 'done_claim',
+            ]]]);
+        }
+        $rows = $db->table('audio_redeems')->where('active', 1)->get()->getResultArray();
+
+        return $this->ok(['audio' => $rows]);
+    }
+
+    public function union($id = null)
+    {
+        return $this->linkSkuads((int) $id, 'UNION');
+    }
+
+    public function rival($id = null)
+    {
+        return $this->linkSkuads((int) $id, 'RIVAL');
+    }
+
+    private function linkSkuads(int $leftId, string $kind)
+    {
+        $uid = $this->currentUserId();
+        $body = $this->jsonBody();
+        $rightId = (int) ($body['other_skuad_id'] ?? 0);
+        if ($leftId < 1 || $rightId < 1 || $leftId === $rightId) {
+            return $this->fail('Skuads invalides', 422, 'VALIDATION');
+        }
+        $db = db_connect();
+        if (! $db->tableExists('skuad_unions')) {
+            return $this->fail('Migration Package C requise (skuad_unions)', 503, 'SCHEMA');
+        }
+        $member = $db->table('skuad_members')->where(['skuad_id' => $leftId, 'user_id' => $uid])->countAllResults();
+        if ($member === 0) {
+            return $this->fail('Vous devez appartenir au skuad source', 403, 'FORBIDDEN');
+        }
+        $a = min($leftId, $rightId);
+        $b = max($leftId, $rightId);
+        $exists = $db->table('skuad_unions')->where(['left_skuad_id' => $a, 'right_skuad_id' => $b])->countAllResults();
+        if ($exists === 0) {
+            $db->table('skuad_unions')->insert([
+                'left_skuad_id' => $a,
+                'right_skuad_id' => $b,
+                'kind' => $kind,
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+        } else {
+            $db->table('skuad_unions')->where(['left_skuad_id' => $a, 'right_skuad_id' => $b])->update(['kind' => $kind]);
+        }
+
+        return $this->ok(['linked' => true, 'kind' => $kind, 'left' => $a, 'right' => $b]);
     }
 
     public function exportWeekly($format = 'json')

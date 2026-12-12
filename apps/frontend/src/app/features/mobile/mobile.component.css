@@ -1,13 +1,23 @@
 :host {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
-  /* dvh — not % of body(auto) which collapses under Bootstrap breakpoints */
-  height: 100dvh;
-  max-height: 100dvh;
+  min-width: 0;
+  width: calc(100vw - 20vw);
+  height: calc(100dvh - 20vh);
+  max-height: calc(100dvh - 20vh);
+  margin: 10vh 10vw;
   --phone-w: 390px;
   --phone-h: 844px;
-  background: var(--bg-app, var(--ty-white, #f5f8fb));
+  background: transparent;
+  overflow: hidden;
+}
+
+:host-context(app-shell) {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
 }
 
 .mobile-page {
@@ -21,7 +31,7 @@
   padding: 0;
   width: 100%;
   overflow: hidden;
-  background: var(--bg-app, var(--ty-white, #f5f8fb));
+  background: transparent;
 }
 
 .mobile-page--framed {
@@ -35,8 +45,7 @@
   width: 100%;
   height: 100%;
   max-height: 100%;
-  /* Same full-white app ground as desktop — panels/dock stay opaque shell */
-  background: var(--bg-app, var(--ty-white, #f5f8fb));
+  background: transparent;
   overflow: hidden;
   isolation: isolate;
   color: var(--fog-1, #e8eef5);
@@ -44,7 +53,7 @@
 
 .mobile-page--framed .phone {
   width: min(var(--phone-w), 100%);
-  height: min(var(--phone-h), calc(100dvh - 2rem));
+  height: min(var(--phone-h), calc(100% - 2rem));
   border-radius: 2.25rem;
   border: 1px solid color-mix(in srgb, var(--ink-0) 14%, transparent);
   box-shadow:
@@ -73,7 +82,9 @@
 
 .phone-header {
   border-bottom: 1px solid var(--stroke);
-  background: var(--chrome-bg, var(--shell-bg, #070b10));
+  background: color-mix(in srgb, var(--shell-bg, #070b10) 78%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: 0.55rem 0.55rem 0.4rem;
   z-index: 2;
   min-width: 0;
@@ -89,7 +100,7 @@
   padding: 0.35rem 0.4rem 0.25rem;
   --bs-gutter-x: 0.4rem;
   --bs-gutter-y: 0;
-  background: var(--bg-app, var(--ty-white, #f5f8fb));
+  background: transparent;
 }
 
 .stage-band {
@@ -257,7 +268,9 @@
 
 .dock {
   border-top: 1px solid var(--stroke);
-  background: var(--chrome-bg, var(--shell-bg, #070b10));
+  background: color-mix(in srgb, var(--shell-bg, #070b10) 78%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: 0.3rem 0.25rem 0.45rem;
   z-index: 2;
 }

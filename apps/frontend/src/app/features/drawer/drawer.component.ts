@@ -1,16 +1,18 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DrawerService } from '../../core/services/drawer.service';
 import { AuthService } from '../../core/services/auth.service';
 import { TasksService } from '../../core/services/tasks.service';
 import { TreeYearService } from '../../core/services/treeyear.service';
+import { AudioService } from '../../core/services/audio.service';
 import { Task, TaskPriority, TaskStatus } from '../../core/models/models';
+import { TaskBoardComponent } from '../../shared/components/task-board/task-board.component';
 
 @Component({
   selector: 'app-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TaskBoardComponent],
   templateUrl: './drawer.component.html',
   styleUrl: './drawer.component.css',
 })
@@ -19,6 +21,9 @@ export class DrawerComponent {
   readonly auth = inject(AuthService);
   readonly tasks = inject(TasksService);
   readonly ty = inject(TreeYearService);
+  readonly audio = inject(AudioService);
+
+  @ViewChild('panel') panelRef?: ElementRef<HTMLElement>;
 
   constructor() {
     effect(() => {
@@ -46,7 +51,50 @@ export class DrawerComponent {
       }
       if (id === 'shell') this.ty.loadMinotorPrefs().subscribe();
       if (id === 'auth') this.ty.loadLeaderboard().subscribe();
+      if (id) {
+        queueMicrotask(() => this.focusPanel());
+      }
     });
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onDocKey(ev: KeyboardEvent) {
+    if (!this.drawer.open()) return;
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      this.drawer.close();
+      return;
+    }
+    if (ev.key !== 'Tab' || !this.panelRef?.nativeElement) return;
+    const focusables = this.focusables();
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (ev.shiftKey && active === first) {
+      ev.preventDefault();
+      last.focus();
+    } else if (!ev.shiftKey && active === last) {
+      ev.preventDefault();
+      first.focus();
+    }
+  }
+
+  private focusPanel() {
+    const el = this.panelRef?.nativeElement;
+    if (!el) return;
+    const first = this.focusables()[0] ?? el;
+    first.focus();
+  }
+
+  private focusables(): HTMLElement[] {
+    const root = this.panelRef?.nativeElement;
+    if (!root) return [];
+    return Array.from(
+      root.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((n) => !n.hasAttribute('disabled') && n.offsetParent !== null);
   }
 
   mode: 'login' | 'register' = 'login';
@@ -132,10 +180,6 @@ export class DrawerComponent {
     }
   }
 
-  setFilter(f: 'ALL' | TaskStatus) {
-    this.tasks.filter.set(f);
-  }
-
   openTask(t: Task) {
     this.drawer.show('task-detail', t, this.drawer.edge());
   }
@@ -170,9 +214,15 @@ export class DrawerComponent {
   deleteTask() {
     const t = this.drawer.taskContext();
     if (!t) return;
+    this.deleteFromBoard(t, true);
+  }
+
+  deleteFromBoard(t: Task, backToList = false) {
     if (!confirm(`Supprimer « ${t.title} » ?`)) return;
     this.tasks.remove(t.id).subscribe((res) => {
-      if (res) this.drawer.show('task-list', null, this.drawer.edge() === 'center' ? 'start' : this.drawer.edge());
+      if (res && backToList) {
+        this.drawer.show('task-list', null, this.drawer.edge() === 'center' ? 'start' : this.drawer.edge());
+      }
     });
   }
 
@@ -184,8 +234,14 @@ export class DrawerComponent {
 
   doApply() {
     const slot = this.ty.currentSlot();
-    if (!slot) return;
-    this.ty.apply(slot.id).subscribe(() => this.ty.start(slot.id).subscribe());
+    if (!slot) {
+      this.ty.showToast('Aucun slot courant');
+      return;
+    }
+    this.ty.apply(slot.id).subscribe((applied) => {
+      if (!applied) return;
+      this.ty.start(slot.id).subscribe();
+    });
   }
 
   doComplete() {
@@ -207,9 +263,29 @@ export class DrawerComponent {
       return;
     }
     this.ty.claim(slot.id).subscribe((res) => {
-      if (res && 'balance' in res) this.auth.setBalance(res.balance);
+      if (res && 'balance' in res) {
+        this.auth.setBalance(res.balance);
+        if (!res.idempotent) this.audio.playRedeem();
+      }
       this.drawer.close();
     });
+  }
+
+  acceptChallenge(id: unknown) {
+    const n = Number(id);
+    if (!n) return;
+    this.ty.acceptChallenge(n).subscribe((res) => {
+      if (res && 'balance' in (res as object)) {
+        const bal = (res as { balance?: number }).balance;
+        if (typeof bal === 'number') this.auth.setBalance(bal);
+      }
+    });
+  }
+
+  resolveChallenge(id: unknown) {
+    const n = Number(id);
+    if (!n) return;
+    this.ty.resolveChallenge(n).subscribe();
   }
 
   doChallenge() {

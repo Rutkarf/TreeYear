@@ -2,6 +2,7 @@ import {
   Component,
   ElementRef,
   ViewChild,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -12,17 +13,16 @@ import { AuthService } from '../../core/services/auth.service';
 import { TasksService } from '../../core/services/tasks.service';
 import { TreeYearService } from '../../core/services/treeyear.service';
 import { DrawerService } from '../../core/services/drawer.service';
+import { SpatialBus } from '../../core/services/spatial-bus.service';
 import { DrawerComponent } from '../drawer/drawer.component';
-import {
-  StairsCanvasComponent,
-  SpatialNode,
-} from '../../shared/components/stairs-canvas/stairs-canvas.component';
+import { TaskBoardComponent } from '../../shared/components/task-board/task-board.component';
+import { SpatialNode } from '../../shared/components/stairs-canvas/stairs-canvas.component';
 import { Task, TaskPriority, TaskStatus } from '../../core/models/models';
 
 @Component({
   selector: 'app-desktop',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DrawerComponent, StairsCanvasComponent],
+  imports: [CommonModule, FormsModule, RouterLink, DrawerComponent, TaskBoardComponent],
   templateUrl: './desktop.component.html',
   styleUrl: './desktop.component.css',
 })
@@ -31,6 +31,9 @@ export class DesktopComponent {
   readonly tasks = inject(TasksService);
   readonly ty = inject(TreeYearService);
   readonly drawer = inject(DrawerService);
+  private readonly spatial = inject(SpatialBus);
+  private seenSelect = this.spatial.selectTick()?.seq ?? 0;
+  private seenOpen = this.spatial.openTick()?.seq ?? 0;
 
   @ViewChild('shellLog') shellLog?: ElementRef<HTMLDivElement>;
 
@@ -43,7 +46,7 @@ export class DesktopComponent {
     '# Merise shell · TreeYear live',
     '$ inspect SLOT_BLOCK',
     'COD_SLOT · BAND RESURGENCES · reward 1 M4T3R',
-    'minotOR> Un seul bloc. Cinq minutes. Je suis avec toi.',
+    'PillzBit> Un seul bloc. Cinq minutes. Je suis avec toi.',
   ]);
 
   private readonly entities: Record<string, string> = {
@@ -71,6 +74,18 @@ export class DesktopComponent {
   };
 
   constructor() {
+    effect(() => {
+      const tick = this.spatial.selectTick();
+      if (!tick || tick.seq === this.seenSelect) return;
+      this.seenSelect = tick.seq;
+      this.onSpatialSelect(tick.node);
+    });
+    effect(() => {
+      const tick = this.spatial.openTick();
+      if (!tick || tick.seq === this.seenOpen) return;
+      this.seenOpen = tick.seq;
+      this.onSpatialOpen(tick.node);
+    });
     this.auth.refresh().subscribe((res) => {
       this.ty.loadCatalog();
       if (res) {
@@ -82,6 +97,20 @@ export class DesktopComponent {
         this.ty.loadMinotorPrefs().subscribe();
       }
     });
+  }
+
+  xpAll(): number {
+    const bal = this.auth.user()?.m4t3r_balance ?? this.ty.yearEarned();
+    return Math.min(100, Math.round((bal / this.ty.yearTarget) * 1000) / 10);
+  }
+
+  xpDay(): number {
+    const day = this.auth.user()?.m4t3r_earned_today ?? this.ty.dayScore();
+    return Math.min(100, Math.round((day / 240) * 100));
+  }
+
+  xpStreak(): number {
+    return Math.min(100, Math.round((this.ty.streakScore() / 30) * 100));
   }
 
   createTask() {
@@ -105,29 +134,19 @@ export class DesktopComponent {
       });
   }
 
-  setFilter(f: 'ALL' | TaskStatus) {
-    this.tasks.filter.set(f);
-  }
-
   openTask(t: Task) {
     this.drawer.show('task-detail', t);
   }
 
-  editTask(t: Task, ev: Event) {
-    ev.stopPropagation();
+  editTask(t: Task, ev?: Event) {
+    ev?.stopPropagation();
     this.drawer.show('task-form', t);
   }
 
-  deleteTask(t: Task, ev: Event) {
-    ev.stopPropagation();
+  deleteTask(t: Task, ev?: Event) {
+    ev?.stopPropagation();
     if (!confirm(`Supprimer « ${t.title} » ?`)) return;
     this.tasks.remove(t.id).subscribe();
-  }
-
-  priorityClass(p: TaskPriority) {
-    if (p === 'HAUTE') return 'b-haute';
-    if (p === 'MOYENNE') return 'b-moy';
-    return 'b-ok';
   }
 
   onShellEnter() {

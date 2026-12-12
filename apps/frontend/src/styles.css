@@ -100,7 +100,7 @@
     app-root { display:flex; flex-direction:column; min-height:100%; height:100%; }
     body {
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg-app);
+      background: transparent;
       color: var(--ink-1);
       min-height: 100vh;
       height: 100%;
@@ -129,7 +129,7 @@
       background-size: 48px 48px;
       mask-image: radial-gradient(ellipse at 50% 30%, #000 18%, transparent 78%);
       animation: gridDrift 28s linear infinite;
-      opacity: 0.55;
+      opacity: 0.12;
     }
     @keyframes gridDrift {
       from { transform: translateY(0); }
@@ -191,7 +191,9 @@
     /* NAV */
     .ty-nav {
       position: relative; z-index: 20;
-      background: var(--chrome-bg);
+      background: color-mix(in srgb, var(--shell-bg) 62%, transparent);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       border-bottom: 1px solid var(--stroke);
       min-height: 58px;
     }
@@ -242,9 +244,11 @@
 
     main { position: relative; z-index: 1; }
 
-    /* PANELS — opaque shell (readable on full-white app bg) */
+    /* PANELS — verre sombre sur le fond spatial */
     .panel {
-      background: var(--panel-bg);
+      background: color-mix(in srgb, var(--shell-bg-2) 34%, transparent);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       border: 1px solid var(--stroke);
       border-radius: var(--r-4);
       box-shadow: var(--shadow-2);
@@ -262,7 +266,7 @@
     .panel-h {
       display: flex; align-items: center; justify-content: space-between; gap: .5rem;
       padding: .7rem .95rem;
-      background: var(--shell-bg-3);
+      background: color-mix(in srgb, var(--shell-bg-3) 28%, transparent);
       border-bottom: 1px solid var(--stroke);
       font-size: .7rem;
       font-weight: 700;
@@ -440,13 +444,13 @@
 
     /* SHELL */
     .shell {
-      background: var(--shell-bg);
+      background: color-mix(in srgb, var(--shell-bg) 62%, transparent);
       font-family: "IBM Plex Mono", ui-monospace, monospace;
       font-size: .76rem; color: var(--shell-green);
       height: 100%; display: flex; flex-direction: column;
     }
     .shell-bar {
-      background: linear-gradient(180deg, #141b24, #0e141c);
+      background: linear-gradient(180deg, color-mix(in srgb, #141b24 70%, transparent), color-mix(in srgb, #0e141c 70%, transparent));
       color: var(--fog-3); padding: .45rem .75rem;
       border-bottom: 1px solid #1a2330; font-size: .68rem;
       display: flex; gap: .45rem; align-items: center;
@@ -467,7 +471,7 @@
     .shell-input {
       border-top: 1px solid #1a2330; padding: .5rem .8rem;
       display: flex; gap: .45rem; align-items: center;
-      background: var(--shell-bg-2);
+      background: color-mix(in srgb, var(--shell-bg-2) 62%, transparent);
     }
     .shell-input input {
       flex: 1; background: transparent; border: none; outline: none;
@@ -562,7 +566,9 @@
     /* FOOTER */
     .ty-footer {
       position: relative; z-index: 20;
-      background: var(--chrome-bg);
+      background: color-mix(in srgb, var(--shell-bg) 62%, transparent);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       border-top: 1px solid var(--stroke);
       min-height: 54px;
     }
@@ -610,5 +616,75 @@
     }
   
 
-/* Angular router outlet fill */
+/* Angular router outlet fill.
+   Global (not emulated) so the routed shell stacks above the WebGL canvas.
+   10% on each edge is the PillzBit gutter: the staircase stays bare for the gesture. */
 router-outlet + * { display:flex; flex-direction:column; flex:1; min-height:0; }
+app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual) {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: calc(100vw - 20vw);
+  max-width: calc(100vw - 20vw);
+  height: calc(100dvh - 20vh);
+  max-height: calc(100dvh - 20vh);
+  margin: 10vh 10vw;
+  min-height: 0;
+  min-width: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Spatial background: chrome lets the scene receive the gesture.
+   Controls stay clickable. */
+button,
+a,
+input,
+select,
+textarea,
+label,
+summary,
+[role="button"],
+[role="dialog"],
+.task-item,
+.nav-link,
+.dropdown-menu,
+.drawer-backdrop,
+.drawer-panel,
+.stairs-canvas__nav,
+.stairs-canvas__pad,
+.stairs-canvas__chip,
+.shell,
+.dock,
+.panel,
+.panel-b,
+.panel-h,
+.stat,
+.versus,
+.task-board,
+.task-board__table-wrap,
+.task-board__columns,
+.offcanvas-body {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  body::before {
+    animation: none !important;
+  }
+}

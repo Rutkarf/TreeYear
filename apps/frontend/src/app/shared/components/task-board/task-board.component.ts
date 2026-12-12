@@ -1,0 +1,260 @@
+import { Component, effect, inject, output, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TasksService } from '../../../core/services/tasks.service';
+import { SpatialBus } from '../../../core/services/spatial-bus.service';
+import { Task, TaskPriority, TaskStatus } from '../../../core/models/models';
+import { BlockHistory, blockHistory } from '../../minute-block';
+
+export type TaskView = 'liste' | 'tableau' | 'kanban';
+
+const VIEW_KEY = 'ty-task-view';
+const STATUSES: TaskStatus[] = ['A_FAIRE', 'EN_COURS', 'TERMINE'];
+
+function storedView(): TaskView {
+  try {
+    const value = localStorage.getItem(VIEW_KEY);
+    if (value === 'liste' || value === 'tableau' || value === 'kanban') return value;
+  } catch {
+    /* navigation privée */
+  }
+  return 'kanban';
+}
+
+@Component({
+  selector: 'app-task-board',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './task-board.component.html',
+  styleUrl: './task-board.component.css',
+})
+export class TaskBoardComponent {
+  readonly tasks = inject(TasksService);
+  private readonly spatial = inject(SpatialBus);
+
+  readonly openTask = output<Task>();
+  readonly editTask = output<Task>();
+  readonly removeTask = output<Task>();
+
+  readonly view = signal<TaskView>(storedView());
+  readonly selected = signal<number[]>([]);
+  readonly bulkStatus = signal<TaskStatus>('EN_COURS');
+  readonly ghost = signal<{ title: string; x: number; y: number } | null>(null);
+  readonly over = signal<TaskStatus | null>(null);
+  readonly live = signal('');
+  readonly history = signal<BlockHistory | null>(null);
+  readonly minute = signal(1);
+
+  readonly columns: { id: TaskStatus; label: string }[] = [
+    { id: 'A_FAIRE', label: 'À faire' },
+    { id: 'EN_COURS', label: 'En cours' },
+    { id: 'TERMINE', label: 'Terminé' },
+  ];
+
+  readonly filters: ('ALL' | TaskStatus)[] = ['ALL', 'A_FAIRE', 'EN_COURS', 'TERMINE'];
+  readonly priorityFilters: ('ALL' | TaskPriority)[] = ['ALL', 'BASSE', 'MOYENNE', 'HAUTE'];
+
+  private drag: { id: number; pointerId: number; x: number; y: number; moved: boolean } | null = null;
+  private rail: { pointerId: number; x: number; carry: number } | null = null;
+  private seenSpatial = 0;
+
+  constructor() {
+    effect(() => {
+      const tick = this.spatial.selectTick();
+      if (!tick || tick.seq === this.seenSpatial || !tick.node.history) return;
+      this.seenSpatial = tick.seq;
+      this.history.set(tick.node.history);
+      this.minute.set(tick.node.history.minutes.find((item) => item.state === 'en cours')?.n ?? 1);
+      this.setView('kanban');
+    });
+  }
+
+  setView(view: TaskView) {
+    this.view.set(view);
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  setFilter(filter: 'ALL' | TaskStatus) {
+    this.tasks.filter.set(filter);
+  }
+
+  setPriorityFilter(filter: 'ALL' | TaskPriority) {
+    this.tasks.priorityFilter.set(filter);
+  }
+
+  columnTasks(status: TaskStatus): Task[] {
+    return this.tasks.filtered().filter((task) => task.status === status);
+  }
+
+  isSelected(id: number): boolean {
+    return this.selected().includes(id);
+  }
+
+  toggle(id: number) {
+    this.selected.update((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
+  }
+
+  clearSelection() {
+    this.selected.set([]);
+  }
+
+  priorityClass(priority: TaskPriority) {
+    if (priority === 'HAUTE') return 'b-haute';
+    if (priority === 'MOYENNE') return 'b-moy';
+    return 'b-ok';
+  }
+
+  statusLabel(status: TaskStatus) {
+    return this.columns.find((column) => column.id === status)?.label ?? status;
+  }
+
+  onCardPointerDown(event: PointerEvent, task: Task) {
+    if (this.view() !== 'kanban') return;
+    const target = event.target as HTMLElement;
+    if (target.closest('button, a, input, select, textarea, label')) return;
+    const card = event.currentTarget as HTMLElement;
+    try {
+      card.setPointerCapture(event.pointerId);
+    } catch {
+      /* le pointeur synthétique ou déjà relâché ne se capture pas */
+    }
+    this.drag = { id: task.id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+  }
+
+  onCardPointerMove(event: PointerEvent, task: Task) {
+    if (!this.drag || this.drag.pointerId !== event.pointerId || this.drag.id !== task.id) return;
+    const distance = Math.hypot(event.clientX - this.drag.x, event.clientY - this.drag.y);
+    if (!this.drag.moved && distance < 6) return;
+    this.drag.moved = true;
+    this.ghost.set({ title: task.title, x: event.clientX, y: event.clientY });
+    this.over.set(this.dropStatus(event.clientX, event.clientY));
+  }
+
+  onCardPointerUp(event: PointerEvent, task: Task) {
+    if (!this.drag || this.drag.pointerId !== event.pointerId || this.drag.id !== task.id) return;
+    const moved = this.drag.moved;
+    const dest = this.over();
+    this.drag = null;
+    this.ghost.set(null);
+    this.over.set(null);
+    if (moved && dest && dest !== task.status) {
+      this.moveStatus(task, dest);
+      return;
+    }
+    if (!moved) this.toggle(task.id);
+  }
+
+  private dropStatus(x: number, y: number): TaskStatus | null {
+    const stack = document.elementsFromPoint(x, y);
+    for (const el of stack) {
+      const status = el.closest('[data-drop-status]')?.getAttribute('data-drop-status');
+      if (status === 'A_FAIRE' || status === 'EN_COURS' || status === 'TERMINE') return status;
+    }
+    return null;
+  }
+
+  onCardPointerCancel() {
+    this.drag = null;
+    this.ghost.set(null);
+    this.over.set(null);
+  }
+
+  onCardKey(event: KeyboardEvent, task: Task) {
+    const target = event.target as HTMLElement;
+    if (target.closest('input, select, textarea')) return;
+    const index = STATUSES.indexOf(task.status);
+    if (event.key === 'ArrowRight' && index < STATUSES.length - 1) {
+      event.preventDefault();
+      this.moveStatus(task, STATUSES[index + 1]);
+    }
+    if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault();
+      this.moveStatus(task, STATUSES[index - 1]);
+    }
+  }
+
+  onStatusInput(task: Task, status: string) {
+    if (status !== 'A_FAIRE' && status !== 'EN_COURS' && status !== 'TERMINE') return;
+    this.moveStatus(task, status);
+  }
+
+  setBulk(status: string) {
+    if (status === 'A_FAIRE' || status === 'EN_COURS' || status === 'TERMINE') this.bulkStatus.set(status);
+  }
+
+  shiftMinute(dir: 1 | -1) {
+    const block = this.history();
+    if (!block) return;
+    const nextMinute = this.minute() + dir;
+    if (nextMinute >= 1 && nextMinute <= 6) {
+      this.minute.set(nextMinute);
+      return;
+    }
+    const stepped = blockHistory(block.offset + dir, block.step + dir);
+    this.history.set(stepped);
+    this.minute.set(dir > 0 ? 1 : 6);
+  }
+
+  onRailDown(event: PointerEvent) {
+    const rail = event.currentTarget as HTMLElement;
+    try {
+      rail.setPointerCapture(event.pointerId);
+    } catch {
+      /* pointeur déjà relâché */
+    }
+    this.rail = { pointerId: event.pointerId, x: event.clientX, carry: 0 };
+  }
+
+  onRailMove(event: PointerEvent) {
+    if (!this.rail || this.rail.pointerId !== event.pointerId) return;
+    this.rail.carry += event.clientX - this.rail.x;
+    this.rail.x = event.clientX;
+    while (this.rail.carry >= 36) {
+      this.rail.carry -= 36;
+      this.shiftMinute(1);
+    }
+    while (this.rail.carry <= -36) {
+      this.rail.carry += 36;
+      this.shiftMinute(-1);
+    }
+  }
+
+  onRailUp(event: PointerEvent) {
+    if (!this.rail || this.rail.pointerId !== event.pointerId) return;
+    this.rail = null;
+  }
+
+  moveSelected() {
+    const status = this.bulkStatus();
+    const chosen = this.tasks.tasks().filter((task) => this.selected().includes(task.id));
+    for (const task of chosen) this.moveStatus(task, status);
+  }
+
+  moveStatus(task: Task, status: TaskStatus) {
+    if (task.status === status) return;
+    this.tasks.tasks.update((list) => list.map((item) => (item.id === task.id ? { ...item, status } : item)));
+    this.live.set(`${task.title} · ${this.statusLabel(status)}`);
+    this.tasks.update(task.id, { status }).subscribe((res) => {
+      if (!res) this.tasks.load().subscribe();
+    });
+  }
+
+  askRemove(task: Task, event: Event) {
+    event.stopPropagation();
+    this.removeTask.emit(task);
+  }
+
+  askEdit(task: Task, event: Event) {
+    event.stopPropagation();
+    this.editTask.emit(task);
+  }
+
+  askOpen(task: Task, event: Event) {
+    event.stopPropagation();
+    this.openTask.emit(task);
+  }
+}

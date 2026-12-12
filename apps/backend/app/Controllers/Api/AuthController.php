@@ -94,13 +94,19 @@ class AuthController extends BaseApiController
             'attempted_at' => date('Y-m-d H:i:s'),
         ]);
 
-        // simple rate-limit: 10 fails / 15 min
-        $fails = $db->table('login_attempts')
+        // rate-limit: 10 fails / 15 min per email OR IP
+        $since = date('Y-m-d H:i:s', time() - 900);
+        $failsEmail = $db->table('login_attempts')
             ->where('email_tried', $email)
             ->where('success', 0)
-            ->where('attempted_at >=', date('Y-m-d H:i:s', time() - 900))
+            ->where('attempted_at >=', $since)
             ->countAllResults();
-        if ($fails >= 10 && ! $ok) {
+        $failsIp = $db->table('login_attempts')
+            ->where('ip', $ip)
+            ->where('success', 0)
+            ->where('attempted_at >=', $since)
+            ->countAllResults();
+        if (($failsEmail >= 10 || $failsIp >= 20) && ! $ok) {
             return $this->fail('Trop de tentatives. Réessayez plus tard.', 429, 'RATE_LIMIT');
         }
 
@@ -109,6 +115,7 @@ class AuthController extends BaseApiController
         }
 
         $user = $users->resetDailyIfNeeded($user);
+        session()->regenerate(true);
         session()->set([
             'user_id' => (int) $user['id'],
             'pseudo' => $user['pseudo'],
@@ -137,5 +144,30 @@ class AuthController extends BaseApiController
         }
         $user = $users->resetDailyIfNeeded($user);
         return $this->ok(['user' => $users->publicProfile($user)]);
+    }
+
+    public function patchMe()
+    {
+        $uid = $this->currentUserId();
+        $users = new UserModel();
+        $user = $users->find($uid);
+        if (! $user) {
+            return $this->fail('Utilisateur introuvable', 404, 'NOT_FOUND');
+        }
+        $body = $this->jsonBody();
+        $data = [];
+        foreach (['avatar_mode', 'avatar_visibility', 'avatar_style'] as $k) {
+            if (array_key_exists($k, $body) && is_string($body[$k])) {
+                $data[$k] = mb_substr($body[$k], 0, 40);
+            }
+        }
+        if (array_key_exists('leaderboard_public', $body)) {
+            $data['leaderboard_public'] = (int) ((bool) $body['leaderboard_public']);
+        }
+        if ($data) {
+            $users->update($uid, $data);
+        }
+
+        return $this->ok(['user' => $users->publicProfile($users->find($uid))]);
     }
 }

@@ -1,0 +1,57 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.ty-task-virtual__handle {
+  position: fixed;
+  z-index: 1046;
+  left: 0.35rem;
+  top: 50%;
+  margin: 0;
+  padding: 0.35rem 0.2rem;
+  border: 0;
+  background: transparent;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: rgba(217, 179, 64, 0.92);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.ty-task-virtual__handle.is-open {
+  left: min(22rem, 92vw);
+}
+
+.ty-task-virtual__handle:focus-visible {
+  outline: 2px solid var(--gold, #d9b340);
+  outline-offset: 2px;
+}
+
+.ty-task-virtual {
+  --bs-offcanvas-width: min(22rem, 92vw);
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--shell-bg, #10161c) 88%, transparent);
+  color: var(--fog, #e8eef5);
+  border-right: 1px solid var(--stroke, rgba(255, 255, 255, 0.12));
+}
+
+.ty-task-virtual.show {
+  visibility: visible;
+  transform: none;
+}
+
+.ty-task-virtual .offcanvas-body {
+  overflow: auto;
+}
+
+.ty-task-virtual .task-item {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}

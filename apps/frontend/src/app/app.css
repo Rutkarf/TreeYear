@@ -3,5 +3,23 @@
   flex-direction: column;
   min-height: 100%;
   height: 100%;
-  background: var(--bg-app, var(--ty-white, #f5f8fb));
+  background: transparent;
+}
+
+.ty-swap-ground {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(26, 89, 140, 0.42), transparent 58%),
+    #070b10;
+}
+
+.ty-swap-ground.is-on {
+  pointer-events: auto;
+  cursor: pointer;
 }

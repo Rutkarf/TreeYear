@@ -1,0 +1,133 @@
+<button
+  type="button"
+  class="ty-task-virtual__handle"
+  [class.is-open]="open()"
+  [attr.aria-expanded]="open()"
+  aria-controls="pillz-tasks"
+  (click)="toggle()"
+>
+  PillzBit
+</button>
+
+<aside
+  id="pillz-tasks"
+  class="offcanvas offcanvas-start ty-task-virtual"
+  [class.show]="open()"
+  tabindex="-1"
+  aria-labelledby="pillz-tasks-title"
+>
+  <div class="offcanvas-header">
+    <div class="min-w-0">
+      <h2 id="pillz-tasks-title" class="offcanvas-title h6 mb-0 text-uppercase">Tasks · CRUD perso</h2>
+      <p class="meta mb-0">PillzBot · 5 dernières minutes</p>
+    </div>
+    <button type="button" class="btn-close btn-close-white" (click)="open.set(false)" aria-label="Fermer le CRUD perso"></button>
+  </div>
+  <div class="offcanvas-body">
+    @if (ty.currentSlot(); as slot) {
+      <p class="meta mb-2">Atome {{ slot.hour }}h · {{ slot.status }} · récompense {{ slot.reward_m4t3r }}</p>
+    }
+
+    <form class="row g-1 mb-2" (submit)="$event.preventDefault(); createTask()" aria-label="Créer une tâche">
+      <div class="col-12">
+        <label class="form-label meta mb-1" for="vt-task-title">LIB_TITLE <span class="text-danger">*</span></label>
+        <input id="vt-task-title" name="vt-title" class="form-control field" placeholder="Titre tâche…" maxlength="120" [(ngModel)]="title" required />
+      </div>
+      <div class="col-6">
+        <label class="form-label meta mb-1" for="vt-task-status">COD_STATUS *</label>
+        <select id="vt-task-status" name="vt-status" class="form-select field form-select-sm" [(ngModel)]="status" required>
+          <option value="A_FAIRE">A_FAIRE</option>
+          <option value="EN_COURS">EN_COURS</option>
+          <option value="TERMINE">TERMINE</option>
+        </select>
+      </div>
+      <div class="col-6">
+        <label class="form-label meta mb-1" for="vt-task-priority">COD_PRIORITY *</label>
+        <select id="vt-task-priority" name="vt-priority" class="form-select field form-select-sm" [(ngModel)]="priority" required>
+          <option value="BASSE">BASSE</option>
+          <option value="MOYENNE">MOYENNE</option>
+          <option value="HAUTE">HAUTE</option>
+        </select>
+      </div>
+      <div class="col-7">
+        <label class="form-label meta mb-1" for="vt-task-due">DAT_DUE</label>
+        <input id="vt-task-due" name="vt-due" type="date" class="form-control field form-control-sm" [(ngModel)]="due_date" />
+      </div>
+      <div class="col-5 d-flex align-items-end">
+        <button type="submit" class="btn btn-sm btn-gold w-100">Créer</button>
+      </div>
+    </form>
+
+    <div class="d-flex gap-1 mb-2 flex-wrap" role="group" aria-label="Filtres de statut">
+      @for (f of filters; track f) {
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost"
+          [class.active]="tasks.filter()===f"
+          [attr.aria-pressed]="tasks.filter()===f"
+          (click)="setFilter(f)"
+        >{{ f === 'ALL' ? 'Tous' : f }}</button>
+      }
+    </div>
+
+    @if (!auth.isLoggedIn()) {
+      <p class="meta mb-2">Connectez-vous pour gérer vos tâches.</p>
+      <button type="button" class="btn btn-sm btn-ghost" (click)="askAuth()">Ouvrir auth</button>
+    } @else if (tasks.filtered().length === 0) {
+      <p class="meta mb-0">Aucune tâche — créez la première.</p>
+    } @else {
+      <ul class="list-unstyled mb-0">
+        @for (t of tasks.filtered(); track t.id) {
+          <li>
+            @if (editing() === t.id) {
+              <form class="d-grid gap-1 mb-2" (submit)="$event.preventDefault(); saveEdit(t)" [attr.aria-label]="'Modifier ' + t.title">
+                <label class="visually-hidden" [attr.for]="'vt-edit-title-' + t.id">Titre</label>
+                <input [id]="'vt-edit-title-' + t.id" class="form-control field form-control-sm" name="edit-title" maxlength="120" [(ngModel)]="editTitle" required />
+                <label class="visually-hidden" [attr.for]="'vt-edit-status-' + t.id">Statut</label>
+                <select [id]="'vt-edit-status-' + t.id" class="form-select field form-select-sm" name="edit-status" [(ngModel)]="editStatus">
+                  <option value="A_FAIRE">A_FAIRE</option>
+                  <option value="EN_COURS">EN_COURS</option>
+                  <option value="TERMINE">TERMINE</option>
+                </select>
+                <label class="visually-hidden" [attr.for]="'vt-edit-priority-' + t.id">Priorité</label>
+                <select [id]="'vt-edit-priority-' + t.id" class="form-select field form-select-sm" name="edit-priority" [(ngModel)]="editPriority">
+                  <option value="BASSE">BASSE</option>
+                  <option value="MOYENNE">MOYENNE</option>
+                  <option value="HAUTE">HAUTE</option>
+                </select>
+                <label class="visually-hidden" [attr.for]="'vt-edit-due-' + t.id">Échéance</label>
+                <input [id]="'vt-edit-due-' + t.id" class="form-control field form-control-sm" name="edit-due" type="date" [(ngModel)]="editDue" />
+                <div class="d-flex gap-1">
+                  <button type="submit" class="btn btn-sm btn-gold">Sauver</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="editing.set(null)">Annuler</button>
+                </div>
+              </form>
+            } @else {
+              <article class="task-item" [class.overdue]="tasks.isOverdue(t)" [class.done]="t.status==='TERMINE'">
+                <span class="badge-soft" [ngClass]="priorityClass(t.priority)">
+                  {{ t.status === 'TERMINE' ? 'TERMINE' : t.priority }}
+                </span>
+                <div class="min-w-0">
+                  <h3 class="title h6 mb-0 text-truncate">{{ t.title }}</h3>
+                  <p class="meta mb-0 text-truncate">
+                    <span class="code-chip">{{ t.status }}</span>
+                    @if (tasks.isOverdue(t)) { · échéance dépassée }
+                    @else if (t.due_date) { · {{ t.due_date }} }
+                  </p>
+                </div>
+                <div class="d-flex gap-1 flex-shrink-0">
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="toggleDetail(t)" [attr.aria-label]="'Voir ' + t.title">👁</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="startEdit(t)" [attr.aria-label]="'Modifier ' + t.title">✎</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="deleteTask(t)" [attr.aria-label]="'Supprimer ' + t.title">✕</button>
+                </div>
+                @if (detail() === t.id) {
+                  <p class="desc mb-0">{{ t.description || 'Sans description.' }}</p>
+                }
+              </article>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</aside>

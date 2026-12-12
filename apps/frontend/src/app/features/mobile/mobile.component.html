@@ -66,12 +66,12 @@
                 </div>
                 <div class="col-4 min-w-0">
                   <div class="stat">
-                    <div class="v">{{ ty.leaderboard().length || 7 }}</div>
+                    <div class="v">{{ ty.streakScore() }}</div>
                     <div class="k">stk</div>
                   </div>
                 </div>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm w-100 mt-2" (click)="openAuth()" aria-label="Ouvrir classement LEADERBOARD_CACHE">Classement</button>
+              <button type="button" class="btn btn-ghost btn-sm w-100 mt-2" (click)="openLeaderboard()" aria-label="Ouvrir classement LEADERBOARD_CACHE">Classement</button>
             </div>
           </section>
         </div>
@@ -118,12 +118,8 @@
               <h2 id="m-slot-heading" class="h6 mb-0 panel-title">5+1</h2>
               <button type="button" class="code-chip border-0" (click)="openSlot()" aria-label="Ouvrir HUD SLOT_BLOCK">SLOT</button>
             </div>
-            <div class="stage3d-wrap flex-grow-1 min-h-0">
+            <div class="stage3d-wrap flex-grow-1 min-h-0" aria-hidden="true">
               <button type="button" class="m4t3r-hud border-0" (click)="openSlot()" aria-label="Ouvrir slot HUD">+1</button>
-              <app-stairs-canvas
-                [compact]="true"
-                (openDetail)="onSpatialOpen($event)"
-              />
             </div>
           </section>
         </div>
@@ -135,9 +131,9 @@
           <section class="panel w-100 h-100 anim-in d4" aria-labelledby="m-shell-heading">
             <div class="panel-h">
               <h2 id="m-shell-heading" class="h6 mb-0 panel-title">Shell</h2>
-              <span class="code-chip">minotOR</span>
+              <span class="code-chip">PillzBit</span>
             </div>
-            <button type="button" class="shell shell-peek flex-grow-1 min-h-0" (click)="openShell()" aria-label="Ouvrir journal shell minotOR">
+            <button type="button" class="shell shell-peek flex-grow-1 min-h-0" (click)="openShell()" aria-label="Ouvrir journal shell PillzBit">
               <div class="shell-bar text-truncate">
                 <span class="dot r" aria-hidden="true"></span>
                 <span class="dot y" aria-hidden="true"></span>
@@ -148,7 +144,7 @@
                 <div class="muted"># Merise · MINOTOR_PREF</div>
                 <div><span class="cmd">$</span> inspect SLOT_BLOCK</div>
                 <div class="muted">FAUCET · reward 1 · tax 5%</div>
-                <div>minotOR&gt; Un bloc. 5 min.</div>
+                <div>PillzBit&gt; Un bloc. 5 min.</div>
               </div>
             </button>
           </section>

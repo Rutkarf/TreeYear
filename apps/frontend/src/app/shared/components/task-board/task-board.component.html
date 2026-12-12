@@ -1,0 +1,226 @@
+<div class="task-board">
+  <div class="task-board__models" role="group" aria-label="Modèle d'affichage des tâches">
+    <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='liste'" [attr.aria-pressed]="view()==='liste'" (click)="setView('liste')">Liste</button>
+    <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='tableau'" [attr.aria-pressed]="view()==='tableau'" (click)="setView('tableau')">Tableau</button>
+    <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='kanban'" [attr.aria-pressed]="view()==='kanban'" (click)="setView('kanban')">PillzTask</button>
+  </div>
+
+  <p class="meta task-board__thesis mb-2">
+    @switch (view()) {
+      @case ('liste') { Résolution du cahier : une liste, le statut se change dans le formulaire. }
+      @case ('tableau') { Même tâche, autre modèle. La sélection est un ensemble à part du statut. }
+      @case ('kanban') { PillzTask · glisser-déposer des tâches · spatial browsing dans le bloc. }
+    }
+  </p>
+
+  <div class="d-flex gap-1 mb-2 flex-wrap" role="group" aria-label="Filtres de statut">
+    @for (f of filters; track f) {
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        [class.active]="tasks.filter()===f"
+        [attr.aria-pressed]="tasks.filter()===f"
+        (click)="setFilter(f)"
+      >{{ f === 'ALL' ? 'Tous' : f }}</button>
+    }
+  </div>
+
+  <div class="d-flex gap-1 mb-2 flex-wrap" role="group" aria-label="Filtres de priorité">
+    @for (p of priorityFilters; track p) {
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        [class.active]="tasks.priorityFilter()===p"
+        [attr.aria-pressed]="tasks.priorityFilter()===p"
+        (click)="setPriorityFilter(p)"
+      >{{ p === 'ALL' ? 'Prio *' : p }}</button>
+    }
+  </div>
+
+  @if (tasks.error()) {
+    <p class="meta text-danger mb-2" role="alert">{{ tasks.error() }}</p>
+  }
+  @if (tasks.loading()) {
+    <p class="meta mb-2" aria-live="polite">Chargement des tâches…</p>
+  }
+
+  @if (selected().length) {
+    <div class="task-board__bulk" role="group" aria-label="Déplacer la sélection">
+      <span class="meta">{{ selected().length }} sélectionnée{{ selected().length > 1 ? 's' : '' }}</span>
+      <select class="form-select form-select-sm field" aria-label="Statut cible" [ngModel]="bulkStatus()" (ngModelChange)="setBulk($event)">
+        @for (column of columns; track column.id) {
+          <option [value]="column.id">{{ column.label }}</option>
+        }
+      </select>
+      <button type="button" class="btn btn-sm btn-gold" (click)="moveSelected()">Déplacer</button>
+      <button type="button" class="btn btn-sm btn-ghost" (click)="clearSelection()">Annuler</button>
+    </div>
+  }
+
+  @if (view() === 'liste' && tasks.filtered().length === 0) {
+    <p class="meta mb-0">Aucune tâche pour ce filtre.</p>
+  } @else if (view() === 'liste') {
+    <ul class="list-unstyled mb-0">
+      @for (t of tasks.filtered(); track t.id) {
+        <li>
+          <article class="task-item" [class.overdue]="tasks.isOverdue(t)" [class.done]="t.status==='TERMINE'" [class.is-selected]="isSelected(t.id)">
+            <input type="checkbox" [checked]="isSelected(t.id)" (change)="toggle(t.id)" [attr.aria-label]="'Sélectionner ' + t.title" />
+            <span class="badge-soft" [ngClass]="priorityClass(t.priority)">{{ t.status === 'TERMINE' ? 'TERMINE' : t.priority }}</span>
+            <div class="min-w-0">
+              <h3 class="title h6 mb-0 text-truncate">{{ t.title }}</h3>
+              <p class="meta mb-0 text-truncate">
+                <span class="code-chip">{{ t.status }}</span>
+                @if (tasks.isOverdue(t)) { · échéance dépassée }
+                @else if (t.due_date) { · {{ t.due_date }} }
+              </p>
+            </div>
+            <div class="d-flex gap-1 flex-shrink-0">
+              <button type="button" class="btn btn-sm btn-ghost" (click)="askOpen(t, $event)" [attr.aria-label]="'Voir ' + t.title">👁</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="askEdit(t, $event)" [attr.aria-label]="'Modifier ' + t.title">✎</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="askRemove(t, $event)" [attr.aria-label]="'Supprimer ' + t.title">✕</button>
+            </div>
+          </article>
+        </li>
+      }
+    </ul>
+  } @else if (view() === 'tableau') {
+    @if (tasks.filtered().length === 0) {
+      <p class="meta mb-2">Aucune tâche pour ce filtre.</p>
+    }
+    <div class="task-board__table-wrap">
+      <table class="task-board__table">
+        <caption class="visually-hidden">Tâches personnelles, modèle tableau</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden">Sélection</span></th>
+            <th scope="col">Titre</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Priorité</th>
+            <th scope="col">Échéance</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of tasks.filtered(); track t.id) {
+            <tr [class.is-selected]="isSelected(t.id)" [class.overdue]="tasks.isOverdue(t)" [class.done]="t.status==='TERMINE'">
+              <td>
+                <input type="checkbox" [checked]="isSelected(t.id)" (change)="toggle(t.id)" [attr.aria-label]="'Sélectionner ' + t.title" />
+              </td>
+              <td class="title">{{ t.title }}</td>
+              <td>
+                <select class="form-select form-select-sm field" [attr.aria-label]="'Statut de ' + t.title" [ngModel]="t.status" (ngModelChange)="onStatusInput(t, $event)">
+                  @for (column of columns; track column.id) {
+                    <option [value]="column.id">{{ column.label }}</option>
+                  }
+                </select>
+              </td>
+              <td><span class="badge-soft" [ngClass]="priorityClass(t.priority)">{{ t.priority }}</span></td>
+              <td class="meta">{{ tasks.isOverdue(t) ? 'dépassée' : (t.due_date || '—') }}</td>
+              <td>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="askOpen(t, $event)" [attr.aria-label]="'Voir ' + t.title">👁</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="askEdit(t, $event)" [attr.aria-label]="'Modifier ' + t.title">✎</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="askRemove(t, $event)" [attr.aria-label]="'Supprimer ' + t.title">✕</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <section class="pillz-task" aria-labelledby="pillz-task-title">
+      <h3 id="pillz-task-title">PillzTask</h3>
+      <p class="meta mb-2">Drag and drop · spatial browsing</p>
+      @if (history(); as block) {
+        <p class="meta mb-1">Palier {{ block.step }} · {{ block.hour }}h · bloc {{ block.block + 1 }}/10</p>
+        <div class="pillz-task__minutes" role="list" aria-label="Historique de chaque minute">
+          @for (m of block.minutes; track m.n) {
+            <button
+              type="button"
+              role="listitem"
+              class="pillz-task__minute"
+              [class.is-on]="minute()===m.n"
+              [class.is-now]="m.state==='en cours'"
+              (click)="minute.set(m.n)"
+            >
+              <span>min {{ m.n }}</span>
+              <span>{{ m.from }}–{{ m.to }}</span>
+              <span>{{ m.role === 'pause' ? 'pause' : 'focus' }}</span>
+              <span>{{ m.state }}</span>
+            </button>
+          }
+        </div>
+        <div
+          class="pillz-task__rail"
+          (pointerdown)="onRailDown($event)"
+          (pointermove)="onRailMove($event)"
+          (pointerup)="onRailUp($event)"
+          (pointercancel)="onRailUp($event)"
+          aria-label="Glisser pour parcourir les minutes du bloc"
+          role="slider"
+          [attr.aria-valuemin]="1"
+          [attr.aria-valuemax]="6"
+          [attr.aria-valuenow]="minute()"
+        >
+          <span class="pillz-task__rail-knob" [style.left.%]="(minute() - 1) * 20"></span>
+        </div>
+      } @else {
+        <p class="meta mb-2">Cliquez un palier de la scène pour l'historique de ses six minutes.</p>
+      }
+    </section>
+    <div class="task-board__columns" aria-label="Paliers de statut">
+      @for (column of columns; track column.id) {
+        <section
+          class="task-board__column"
+          [class.is-over]="over()===column.id"
+          [attr.data-drop-status]="column.id"
+          [attr.aria-label]="column.label"
+        >
+          <header class="task-board__column-h">
+            <h3>{{ column.label }}</h3>
+            <span class="code-chip">{{ columnTasks(column.id).length }}</span>
+          </header>
+          @if (columnTasks(column.id).length === 0) {
+            <p class="meta mb-0">Vide</p>
+          }
+          @for (t of columnTasks(column.id); track t.id) {
+            <article
+              class="task-card"
+              tabindex="0"
+              [class.is-selected]="isSelected(t.id)"
+              [class.overdue]="tasks.isOverdue(t)"
+              [class.done]="t.status==='TERMINE'"
+              (pointerdown)="onCardPointerDown($event, t)"
+              (pointermove)="onCardPointerMove($event, t)"
+              (pointerup)="onCardPointerUp($event, t)"
+              (pointercancel)="onCardPointerCancel()"
+              (keydown)="onCardKey($event, t)"
+            >
+              <div class="task-card__top">
+                <input type="checkbox" [checked]="isSelected(t.id)" (change)="toggle(t.id)" [attr.aria-label]="'Sélectionner ' + t.title" />
+                <span class="badge-soft" [ngClass]="priorityClass(t.priority)">{{ t.priority }}</span>
+              </div>
+              <h3 class="title">{{ t.title }}</h3>
+              <p class="meta mb-0">
+                @if (tasks.isOverdue(t)) { échéance dépassée }
+                @else { {{ t.due_date || 'sans échéance' }} }
+              </p>
+              <div class="d-flex gap-1 mt-1">
+                <button type="button" class="btn btn-sm btn-ghost" (click)="askOpen(t, $event)" [attr.aria-label]="'Voir ' + t.title">👁</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="askEdit(t, $event)" [attr.aria-label]="'Modifier ' + t.title">✎</button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="askRemove(t, $event)" [attr.aria-label]="'Supprimer ' + t.title">✕</button>
+              </div>
+            </article>
+          }
+        </section>
+      }
+    </div>
+  }
+
+  <p class="visually-hidden" aria-live="polite">{{ live() }}</p>
+
+  @if (ghost(); as card) {
+    <div class="task-board__ghost" [style.left.px]="card.x" [style.top.px]="card.y">{{ card.title }}</div>
+  }
+</div>

@@ -1,21 +1,19 @@
-import { AfterViewInit, Component, HostListener, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, HostListener, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { TasksService } from '../../core/services/tasks.service';
 import { TreeYearService } from '../../core/services/treeyear.service';
 import { DrawerService, DrawerEdge } from '../../core/services/drawer.service';
+import { SpatialBus } from '../../core/services/spatial-bus.service';
 import { DrawerComponent } from '../drawer/drawer.component';
-import {
-  StairsCanvasComponent,
-  SpatialNode,
-} from '../../shared/components/stairs-canvas/stairs-canvas.component';
+import { SpatialNode } from '../../shared/components/stairs-canvas/stairs-canvas.component';
 import { Task, TaskPriority } from '../../core/models/models';
 
 @Component({
   selector: 'app-mobile',
   standalone: true,
-  imports: [CommonModule, RouterLink, DrawerComponent, StairsCanvasComponent],
+  imports: [CommonModule, RouterLink, DrawerComponent],
   templateUrl: './mobile.component.html',
   styleUrl: './mobile.component.css',
 })
@@ -24,11 +22,19 @@ export class MobileComponent implements AfterViewInit {
   readonly tasks = inject(TasksService);
   readonly ty = inject(TreeYearService);
   readonly drawer = inject(DrawerService);
+  private readonly spatial = inject(SpatialBus);
+  private seenOpen = this.spatial.openTick()?.seq ?? 0;
 
   readonly dockActive = signal<'apply' | 'claim' | 'skuad' | 'export' | 'more'>('apply');
   readonly framed = signal(false);
 
   constructor() {
+    effect(() => {
+      const tick = this.spatial.openTick();
+      if (!tick || tick.seq === this.seenOpen) return;
+      this.seenOpen = tick.seq;
+      this.onSpatialOpen(tick.node);
+    });
     this.syncFrame();
     this.auth.refresh().subscribe((res) => {
       this.ty.loadCatalog();
@@ -70,6 +76,12 @@ export class MobileComponent implements AfterViewInit {
     this.drawer.show('auth', null, 'top');
   }
 
+  /** Championship drawer — challenge panel holds LB context */
+  openLeaderboard() {
+    this.ty.loadChampionship();
+    this.open('challenge', 'end');
+  }
+
   /** S03 Tasks list start */
   openTasks() {
     this.open('task-list', 'start');
@@ -86,7 +98,7 @@ export class MobileComponent implements AfterViewInit {
     this.open('challenge', 'end');
   }
 
-  /** S05 Shell / minotOR top */
+  /** S05 Shell / PillzBit top */
   openShell() {
     this.open('shell', 'top');
   }

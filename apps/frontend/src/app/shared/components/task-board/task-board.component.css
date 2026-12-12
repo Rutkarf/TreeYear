@@ -1,0 +1,228 @@
+:host {
+  display: block;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.task-board__models,
+.task-board__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin-bottom: 0.45rem;
+}
+
+.task-board__bulk .form-select {
+  width: auto;
+  min-width: 7.5rem;
+}
+
+.task-board__thesis {
+  line-height: 1.35;
+}
+
+.task-board__table-wrap {
+  overflow-x: auto;
+}
+
+.task-board__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.task-board__table th,
+.task-board__table td {
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid var(--stroke);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.task-board__table th {
+  color: var(--fog-3);
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.task-board__table .title {
+  white-space: normal;
+  min-width: 8rem;
+  font-weight: 650;
+}
+
+.task-board__table tr.is-selected td {
+  background: hsl(43 65% 55% / 0.12);
+}
+
+.task-board__table tr.overdue .title {
+  color: var(--danger, #ff8d8d);
+}
+
+.task-board__table tr.done .title {
+  opacity: 0.72;
+}
+
+.task-board__columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(9.2rem, 1fr));
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.task-board__column {
+  min-width: 9.2rem;
+  min-height: 7rem;
+  padding: 0.4rem;
+  border: 1px solid var(--stroke);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--shell-bg-2, #10161c) 55%, transparent);
+}
+
+.task-board__column.is-over {
+  border-color: var(--gold);
+  background: hsl(43 65% 55% / 0.12);
+}
+
+.task-board__column-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+}
+
+.task-board__column-h h3 {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.4rem;
+  padding: 0.45rem;
+  border: 1px solid var(--stroke);
+  border-left: 3px solid var(--baltic-2);
+  border-radius: 0.55rem;
+  background: var(--shell-bg);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.task-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.task-card.is-selected {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.task-card.done {
+  border-left-color: var(--ok);
+  opacity: 0.8;
+}
+
+.task-card.overdue {
+  border-left-color: var(--danger, #e05a5a);
+}
+
+.task-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.task-card .title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.task-board .task-item {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+
+.task-item.is-selected {
+  border-color: var(--gold);
+}
+
+.pillz-task h3 {
+  margin: 0 0 0.15rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-2, #e6c56a);
+}
+
+.pillz-task__minutes {
+  display: grid;
+  gap: 0.2rem;
+  margin-bottom: 0.35rem;
+}
+
+.pillz-task__minute {
+  display: grid;
+  grid-template-columns: 2.4rem 6rem 3rem 1fr;
+  gap: 0.3rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--stroke);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: inherit;
+  font-size: 0.68rem;
+}
+
+.pillz-task__minute.is-on,
+.pillz-task__minute.is-now {
+  border-color: var(--gold);
+  color: var(--gold-2, #e6c56a);
+}
+
+.pillz-task__rail {
+  position: relative;
+  height: 1.4rem;
+  margin-bottom: 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--shell-bg, #10161c) 70%, transparent);
+  border: 1px solid var(--stroke);
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.pillz-task__rail-knob {
+  position: absolute;
+  top: 0.2rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-left: -0.45rem;
+  border-radius: 50%;
+  background: var(--gold, #d9b340);
+}
+
+.task-board__ghost {
+  position: fixed;
+  z-index: 80;
+  max-width: 12rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.45rem;
+  background: var(--shell-bg);
+  border: 1px solid var(--gold);
+  color: var(--gold-2);
+  font-size: 0.75rem;
+  pointer-events: none;
+  transform: translate(12px, 12px);
+}

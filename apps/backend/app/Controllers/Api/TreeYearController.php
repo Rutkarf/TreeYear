@@ -2,6 +2,8 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\SlotDayMaterializer;
+use App\Libraries\WagerService;
 use App\Models\SlotBlockModel;
 use App\Models\UserModel;
 
@@ -33,12 +35,10 @@ class TreeYearController extends BaseApiController
         $uid = $this->currentUserId();
         $date = $this->request->getGet('date') ?: date('Y-m-d');
         $band = $this->request->getGet('band');
-        $model = new SlotBlockModel();
-        $q = $model->where('user_id', $uid)->where('slot_date', $date);
+        $slots = (new SlotDayMaterializer())->ensureDay($uid, $date);
         if ($band) {
-            $q->where('band', $band);
+            $slots = array_values(array_filter($slots, static fn ($s) => ($s['band'] ?? '') === $band));
         }
-        $slots = $q->orderBy('hour', 'ASC')->orderBy('block_index', 'ASC')->findAll();
         return $this->ok(['date' => $date, 'slots' => $slots, 'count' => count($slots)]);
     }
 
@@ -77,12 +77,12 @@ class TreeYearController extends BaseApiController
 
     public function apply($id = null)
     {
-        return $this->transition($id, 'todo', ['apply_state' => 'armed', 'status' => 'todo'], 'Apply armé');
+        return $this->transition($id, ['todo'], ['apply_state' => 'armed', 'status' => 'todo'], 'Apply armé');
     }
 
     public function start($id = null)
     {
-        return $this->transition($id, null, [
+        return $this->transition($id, ['todo'], [
             'status' => 'doing',
             'apply_state' => 'armed',
             'work_starts_at' => date('Y-m-d H:i:s'),
@@ -91,16 +91,16 @@ class TreeYearController extends BaseApiController
 
     public function complete($id = null)
     {
-        return $this->transition($id, 'doing', [
+        return $this->transition($id, ['doing'], [
             'status' => 'done',
             'work_ends_at' => date('Y-m-d H:i:s'),
             'pause_ends_at' => date('Y-m-d H:i:s', time() + 60),
-        ], 'Slot terminé — claim disponible');
+        ], 'Slot terminé — claim disponible', true);
     }
 
     public function skip($id = null)
     {
-        return $this->transition($id, null, [
+        return $this->transition($id, ['todo'], [
             'status' => 'skipped',
             'apply_state' => 'skipped',
         ], 'Slot skipped');
@@ -108,7 +108,7 @@ class TreeYearController extends BaseApiController
 
     public function off($id = null)
     {
-        return $this->transition($id, null, [
+        return $this->transition($id, ['todo', 'skipped'], [
             'status' => 'OFF',
             'apply_state' => 'OFF',
         ], 'Slot OFF');
@@ -134,7 +134,10 @@ class TreeYearController extends BaseApiController
         return $this->skip($this->jsonBody()['slot_id'] ?? null);
     }
 
-    private function transition(?string $id, ?string $from, array $data, string $msg)
+    /**
+     * @param list<string> $allowedFrom
+     */
+    private function transition(?string $id, array $allowedFrom, array $data, string $msg, bool $requireFiveMinutes = false)
     {
         $uid = $this->currentUserId();
         $model = new SlotBlockModel();
@@ -142,12 +145,37 @@ class TreeYearController extends BaseApiController
         if (! $slot || (int) $slot['user_id'] !== $uid) {
             return $this->fail('Slot non autorisé', 403, 'FORBIDDEN');
         }
-        if ($from !== null && $slot['status'] !== $from && ($from !== 'todo' || $slot['status'] !== 'todo')) {
-            // allow apply from todo; start from todo/armed; complete from doing
-            if (! ($from === 'doing' && $slot['status'] === 'doing')) {
-                // soft check — still allow if already in desired target
+
+        $target = $data['status'] ?? null;
+        if ($target !== null && $slot['status'] === $target) {
+            return $this->ok(['message' => $msg . ' (idempotent)', 'slot' => $slot]);
+        }
+
+        if (! in_array($slot['status'], $allowedFrom, true)) {
+            return $this->fail(
+                sprintf('Transition refusée : status=%s (attendu: %s)', $slot['status'], implode('|', $allowedFrom)),
+                422,
+                'INVALID_TRANSITION'
+            );
+        }
+
+        if ($requireFiveMinutes) {
+            $started = $slot['work_starts_at'] ?? null;
+            if (! $started) {
+                return $this->fail('Complete nécessite un start préalable.', 422, 'NOT_STARTED');
+            }
+            $elapsed = time() - strtotime((string) $started);
+            // Prod: 300s. Development: 5s so the rituel stays testable without waiting.
+            $need = (ENVIRONMENT === 'development') ? 5 : 300;
+            if ($elapsed < $need) {
+                return $this->fail(
+                    sprintf('Focus %ds requis (%ds restantes).', $need, $need - $elapsed),
+                    422,
+                    'FOCUS_TIMER'
+                );
             }
         }
+
         $data['updated_at'] = date('Y-m-d H:i:s');
         $model->update($id, $data);
         return $this->ok(['message' => $msg, 'slot' => $model->find($id)]);
@@ -156,6 +184,9 @@ class TreeYearController extends BaseApiController
     public function currentSlot()
     {
         $uid = $this->currentUserId();
+        $today = date('Y-m-d');
+        (new SlotDayMaterializer())->ensureDay($uid, $today);
+
         $model = new SlotBlockModel();
         $slot = $model->where('user_id', $uid)
             ->where('status', 'doing')
@@ -164,7 +195,7 @@ class TreeYearController extends BaseApiController
         if (! $slot) {
             $slot = $model->where('user_id', $uid)
                 ->where('status', 'todo')
-                ->where('slot_date', date('Y-m-d'))
+                ->where('slot_date', $today)
                 ->orderBy('hour', 'ASC')
                 ->orderBy('block_index', 'ASC')
                 ->first();
@@ -176,47 +207,38 @@ class TreeYearController extends BaseApiController
     {
         $uid = $this->currentUserId();
         $body = $this->jsonBody();
-        $wager = (int) ($body['wager_m4t3r'] ?? 0);
-        $metric = (string) ($body['metric'] ?? 'slots_done');
-        $duration = (int) ($body['duration_h'] ?? 24);
-        $opponentPseudo = (string) ($body['opponent_pseudo'] ?? 'Rutkarf');
-
-        if ($wager < 1 || $wager > 100) {
-            return $this->fail('Wager obligatoire entre 1 et 100.', 422, 'VALIDATION');
+        $result = (new WagerService())->create(
+            $uid,
+            (string) ($body['opponent_pseudo'] ?? 'Rutkarf'),
+            (int) ($body['wager_m4t3r'] ?? 0),
+            (string) ($body['metric'] ?? 'slots_done'),
+            (int) ($body['duration_h'] ?? 24),
+        );
+        if (! $result['ok']) {
+            return $this->fail($result['error'] ?? 'Challenge impossible', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
         }
 
-        $users = new UserModel();
-        $me = $users->resetDailyIfNeeded($users->find($uid));
-        if ((int) $me['m4t3r_balance'] < $wager) {
-            return $this->fail('Balance insuffisante.', 422, 'INSUFFICIENT_BALANCE');
-        }
-        if ((int) $me['m4t3r_earned_today'] < $wager) {
-            return $this->fail('Wager > M4T3R earned today (cap journalier).', 422, 'WAGER_CAP');
+        return $this->ok($result['payload'], 201);
+    }
+
+    public function acceptChallenge($id = null)
+    {
+        $result = (new WagerService())->accept($this->currentUserId(), (int) $id);
+        if (! $result['ok']) {
+            return $this->fail($result['error'] ?? 'Accept impossible', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
         }
 
-        $opponent = $users->where('pseudo', $opponentPseudo)->first();
-        if (! $opponent) {
-            return $this->fail('Adversaire introuvable.', 404, 'NOT_FOUND');
-        }
-        if ((int) $opponent['id'] === $uid) {
-            return $this->fail('Impossible de se défier soi-même.', 422, 'VALIDATION');
+        return $this->ok($result['payload']);
+    }
+
+    public function resolveChallenge($id = null)
+    {
+        $result = (new WagerService())->resolve($this->currentUserId(), (int) $id);
+        if (! $result['ok']) {
+            return $this->fail($result['error'] ?? 'Resolve impossible', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
         }
 
-        $now = date('Y-m-d H:i:s');
-        $db = db_connect();
-        $db->table('challenges')->insert([
-            'challenger_id' => $uid,
-            'opponent_id' => (int) $opponent['id'],
-            'wager_m4t3r' => $wager,
-            'metric' => $metric,
-            'duration_h' => $duration,
-            'status' => 'OPEN',
-            'created_at' => $now,
-            'ends_at' => date('Y-m-d H:i:s', time() + $duration * 3600),
-        ]);
-        $id = (int) $db->insertID();
-        $challenge = $db->table('challenges')->where('id', $id)->get()->getRowArray();
-        return $this->ok(['challenge' => $challenge], 201);
+        return $this->ok($result['payload']);
     }
 
     public function challenges()
@@ -251,6 +273,41 @@ class TreeYearController extends BaseApiController
         return $this->ok([
             'a' => ['pseudo' => $a['pseudo'], 'role' => $a['role'], 'stats' => $stats((int) $a['id'])],
             'b' => ['pseudo' => $b['pseudo'], 'role' => $b['role'], 'stats' => $stats((int) $b['id'])],
+        ]);
+    }
+
+    /** Day compliance: 240 slots + Discord hello/bye done. */
+    public function conformite()
+    {
+        $uid = $this->currentUserId();
+        $date = $this->request->getGet('date') ?: date('Y-m-d');
+        $slots = (new SlotDayMaterializer())->ensureDay($uid, $date);
+        $count = count($slots);
+        $hello = null;
+        $bye = null;
+        foreach ($slots as $s) {
+            if ((int) $s['hour'] === 12 && (int) $s['block_index'] === 7) {
+                $hello = $s;
+            }
+            if ((int) $s['hour'] === 18 && (int) $s['block_index'] === 0) {
+                $bye = $s;
+            }
+        }
+        $done = count(array_filter($slots, static fn ($s) => ($s['status'] ?? '') === 'done'));
+        $ok = $count === 240
+            && $hello
+            && $bye
+            && ($hello['status'] ?? '') === 'done'
+            && ($bye['status'] ?? '') === 'done';
+
+        return $this->ok([
+            'date' => $date,
+            'conform' => $ok,
+            'slots_count' => $count,
+            'done_count' => $done,
+            'hello_done' => ($hello['status'] ?? '') === 'done',
+            'bye_done' => ($bye['status'] ?? '') === 'done',
+            'year_target' => 87600,
         ]);
     }
 }

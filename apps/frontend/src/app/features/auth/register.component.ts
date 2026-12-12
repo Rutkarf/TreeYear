@@ -37,7 +37,8 @@ import { AuthService } from '../../core/services/auth.service';
   styles: [
     `
       .auth-page {
-        min-height: 100vh;
+        height: 100%;
+        min-height: 0;
         display: grid;
         place-items: center;
         padding: 1rem;

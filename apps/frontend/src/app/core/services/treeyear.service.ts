@@ -1,14 +1,28 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { tap, catchError, of } from 'rxjs';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { tap, catchError, of, map } from 'rxjs';
 import { ApiService } from './api.service';
+import { AudioService } from './audio.service';
+import { environment } from '../../../environments/environment';
 import { ApiOk, SlotBlock } from '../models/models';
+
+export type LeaderboardScope = 'all_time' | 'day_24h' | 'streak';
 
 @Injectable({ providedIn: 'root' })
 export class TreeYearService {
   private readonly api = inject(ApiService);
+  private readonly http = inject(HttpClient);
+  private readonly audio = inject(AudioService);
+
   readonly slots = signal<SlotBlock[]>([]);
   readonly currentSlot = signal<SlotBlock | null>(null);
   readonly leaderboard = signal<Array<{ scope?: string; score: number; pseudo: string }>>([]);
+  readonly leaderboardScope = signal<LeaderboardScope>('all_time');
+  readonly streakScore = signal(0);
+  readonly dayScore = signal(0);
+  readonly yearEarned = signal(0);
+  readonly yearTarget = 87600;
+  readonly conformite = signal<Record<string, unknown> | null>(null);
   readonly bands = signal<Array<{ code: string; label: string; hours?: string }>>([]);
   readonly themes = signal<Array<{ code: string; label: string }>>([]);
   readonly skuads = signal<Array<Record<string, unknown>>>([]);
@@ -20,31 +34,81 @@ export class TreeYearService {
   readonly minotorPrefs = signal<Record<string, unknown> | null>(null);
   readonly toast = signal<string | null>(null);
   readonly lastClaimBalance = signal<number | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly loadingSlots = signal(false);
+
+  readonly earnedToday = computed(() => this.slots().filter((s) => s.status === 'done').length);
+  readonly claimedToday = computed(() => this.slots().filter((s) => s.m4t3r_claimed).length);
+  readonly yearProgressPct = computed(() => {
+    const earned = this.yearEarned();
+    return Math.min(100, Math.round((earned / this.yearTarget) * 1000) / 10);
+  });
 
   loadSlots(date?: string) {
     const q = date ? `?date=${date}` : '';
+    this.loadingSlots.set(true);
+    this.error.set(null);
     return this.api.get<ApiOk<{ slots: SlotBlock[] }>>(`/treeyear/slots${q}`).pipe(
       tap((res) => this.slots.set(res.slots)),
-      catchError(() => of(null)),
+      catchError((err) => {
+        this.error.set(err?.error?.message || 'Erreur chargement slots');
+        return of(null);
+      }),
+      tap(() => this.loadingSlots.set(false)),
     );
   }
 
   loadCurrent() {
     return this.api.get<ApiOk<{ slot: SlotBlock | null }>>('/treeyear/slots/current').pipe(
       tap((res) => this.currentSlot.set(res.slot)),
-      catchError(() => of(null)),
+      catchError((err) => {
+        this.error.set(err?.error?.message || 'Erreur slot courant');
+        return of(null);
+      }),
     );
   }
 
-  loadLeaderboard() {
+  loadLeaderboard(scope: LeaderboardScope = 'all_time') {
+    this.leaderboardScope.set(scope);
     return this.api
       .get<ApiOk<{ leaderboard: Array<{ scope?: string; score: number; pseudo: string }> }>>(
-        '/public/leaderboard?scope=all_time',
+        `/public/leaderboard?scope=${scope}`,
       )
       .pipe(
-        tap((res) => this.leaderboard.set(res.leaderboard || [])),
+        tap((res) => {
+          const rows = res.leaderboard || [];
+          this.leaderboard.set(rows);
+          if (scope === 'streak' && rows[0]) this.streakScore.set(rows[0].score);
+          if (scope === 'day_24h' && rows[0]) this.dayScore.set(rows[0].score);
+          if (scope === 'all_time' && rows[0]) this.yearEarned.set(rows[0].score);
+        }),
         catchError(() => of(null)),
       );
+  }
+
+  /** Boot the three championship scopes used by desktop/mobile HUD. */
+  loadChampionship() {
+    this.loadLeaderboard('all_time').subscribe();
+    this.api
+      .get<ApiOk<{ leaderboard: Array<{ score: number; pseudo: string }> }>>('/public/leaderboard?scope=day_24h')
+      .pipe(
+        tap((res) => {
+          const me = res.leaderboard?.[0];
+          if (me) this.dayScore.set(me.score);
+        }),
+        catchError(() => of(null)),
+      )
+      .subscribe();
+    this.api
+      .get<ApiOk<{ leaderboard: Array<{ score: number; pseudo: string }> }>>('/public/leaderboard?scope=streak')
+      .pipe(
+        tap((res) => {
+          const me = res.leaderboard?.[0];
+          if (me) this.streakScore.set(me.score);
+        }),
+        catchError(() => of(null)),
+      )
+      .subscribe();
   }
 
   loadBands() {
@@ -112,7 +176,7 @@ export class TreeYearService {
 
   /** Boot bundle used by mobile + desktop drawers */
   loadCatalog() {
-    this.loadLeaderboard().subscribe();
+    this.loadChampionship();
     this.loadBands().subscribe();
     this.loadThemes().subscribe();
     this.loadSeeds().subscribe();
@@ -124,48 +188,85 @@ export class TreeYearService {
     this.loadMinotorPrefs().subscribe();
   }
 
+  private refreshSlot(res: { slot: SlotBlock } | null) {
+    if (!res?.slot) return;
+    this.currentSlot.set(res.slot);
+    this.slots.update((list) => {
+      const i = list.findIndex((s) => s.id === res.slot.id);
+      if (i < 0) return list;
+      const next = list.slice();
+      next[i] = res.slot;
+      return next;
+    });
+  }
+
   apply(id: string) {
+    this.error.set(null);
     return this.api.post<ApiOk<{ slot: SlotBlock }>>('/treeyear/apply', { slot_id: id }).pipe(
-      tap((res) => this.currentSlot.set(res.slot)),
-      catchError(() => of(null)),
+      tap((res) => this.refreshSlot(res)),
+      catchError((err) => {
+        this.error.set(err?.error?.message || 'Apply impossible');
+        this.showToast(err?.error?.message || 'Apply impossible');
+        return of(null);
+      }),
     );
   }
 
   start(id: string) {
+    this.error.set(null);
     return this.api.post<ApiOk<{ slot: SlotBlock }>>('/treeyear/start', { slot_id: id }).pipe(
-      tap((res) => this.currentSlot.set(res.slot)),
-      catchError(() => of(null)),
+      tap((res) => this.refreshSlot(res)),
+      catchError((err) => {
+        this.error.set(err?.error?.message || 'Start impossible');
+        this.showToast(err?.error?.message || 'Start impossible');
+        return of(null);
+      }),
     );
   }
 
   complete(id: string) {
+    this.error.set(null);
     return this.api.post<ApiOk<{ slot: SlotBlock }>>('/treeyear/complete', { slot_id: id }).pipe(
-      tap((res) => this.currentSlot.set(res.slot)),
-      catchError(() => of(null)),
+      tap((res) => this.refreshSlot(res)),
+      catchError((err) => {
+        this.error.set(err?.error?.message || 'Complete impossible');
+        this.showToast(err?.error?.message || 'Complete impossible');
+        return of(null);
+      }),
     );
   }
 
   skip(id: string) {
+    this.error.set(null);
     return this.api.post<ApiOk<{ slot: SlotBlock }>>('/treeyear/skip', { slot_id: id }).pipe(
-      tap((res) => this.currentSlot.set(res.slot)),
-      catchError(() => of(null)),
+      tap((res) => this.refreshSlot(res)),
+      catchError((err) => {
+        this.error.set(err?.error?.message || 'Skip impossible');
+        this.showToast(err?.error?.message || 'Skip impossible');
+        return of(null);
+      }),
     );
   }
 
   claim(slotId: string) {
     return this.api
-      .post<ApiOk<{ amount: number; balance: number; idempotent?: boolean; message?: string }>>('/faucet/claim', {
-        slot_id: slotId,
-      })
+      .post<ApiOk<{ amount: number; balance: number; idempotent?: boolean; message?: string; earned_today?: number }>>(
+        '/faucet/claim',
+        { slot_id: slotId },
+      )
       .pipe(
         tap((res) => {
           this.lastClaimBalance.set(res.balance);
           this.showToast(res.idempotent ? 'Déjà claimé (idempotent)' : '+1 M4T3R claimed');
+          if (!res.idempotent) this.audio.playRedeem();
           const cur = this.currentSlot();
           if (cur && cur.id === slotId) {
             this.currentSlot.set({ ...cur, m4t3r_claimed: 1 });
           }
+          if (typeof res.earned_today === 'number') this.dayScore.set(res.earned_today);
+          if (typeof res.balance === 'number') this.yearEarned.set(res.balance);
           this.loadSlots().subscribe();
+          this.loadChampionship();
         }),
         catchError((err) => {
           this.showToast(err?.error?.message || 'Claim impossible');
@@ -176,19 +277,59 @@ export class TreeYearService {
 
   challenge(wager: number, opponent = 'Rutkarf', metric = 'slots_done') {
     return this.api
-      .post('/treeyear/challenge', {
+      .post<ApiOk<{ challenge: Record<string, unknown>; balance?: number }>>('/treeyear/challenge', {
         wager_m4t3r: wager,
         opponent_pseudo: opponent,
         metric,
         duration_h: 24,
       })
       .pipe(
-        tap(() => this.loadChallenges().subscribe()),
+        tap((res) => {
+          this.loadChallenges().subscribe();
+          if (typeof res.balance === 'number') this.yearEarned.set(res.balance);
+          this.showToast('Challenge OPEN — escrow débité');
+        }),
         catchError((err) => {
           this.showToast(err?.error?.message || 'Challenge impossible');
           return of(null);
         }),
       );
+  }
+
+  acceptChallenge(id: number) {
+    return this.api.post<ApiOk<{ challenge: Record<string, unknown>; balance?: number }>>(`/treeyear/challenges/${id}/accept`).pipe(
+      tap((res) => {
+        this.loadChallenges().subscribe();
+        this.showToast('Challenge ACTIVE');
+        return res;
+      }),
+      catchError((err) => {
+        this.showToast(err?.error?.message || 'Accept impossible');
+        return of(null);
+      }),
+    );
+  }
+
+  resolveChallenge(id: number) {
+    return this.api.post<ApiOk<{ challenge: Record<string, unknown>; winner_id?: number | null }>>(`/treeyear/challenges/${id}/resolve`).pipe(
+      tap(() => {
+        this.loadChallenges().subscribe();
+        this.loadChampionship();
+        this.showToast('Challenge résolu');
+      }),
+      catchError((err) => {
+        this.showToast(err?.error?.message || 'Resolve impossible');
+        return of(null);
+      }),
+    );
+  }
+
+  loadConformite(date?: string) {
+    const q = date ? `?date=${date}` : '';
+    return this.api.get<ApiOk<Record<string, unknown>>>(`/treeyear/conformite${q}`).pipe(
+      tap((res) => this.conformite.set(res)),
+      catchError(() => of(null)),
+    );
   }
 
   joinGuild() {
@@ -219,9 +360,39 @@ export class TreeYearService {
   }
 
   exportWeekly(format: 'json' | 'csv' = 'json') {
-    return this.api.get(`/export/weekly.${format}`).pipe(
-      tap(() => this.showToast(`Export ${format.toUpperCase()}`)),
-      catchError(() => of(null)),
+    const path = `${environment.apiUrl}/export/weekly.${format}`;
+    const download = (blob: Blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `treeyear-weekly.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      this.showToast(`Export ${format.toUpperCase()} téléchargé`);
+    };
+
+    if (format === 'csv') {
+      return this.http.get(path, { withCredentials: true, responseType: 'text' }).pipe(
+        map((body) => {
+          download(new Blob([body], { type: 'text/csv;charset=utf-8' }));
+          return body;
+        }),
+        catchError((err) => {
+          this.showToast(err?.error?.message || 'Export impossible');
+          return of(null);
+        }),
+      );
+    }
+
+    return this.http.get(path, { withCredentials: true, responseType: 'json' }).pipe(
+      map((body) => {
+        download(new Blob([JSON.stringify(body, null, 2)], { type: 'application/json' }));
+        return body;
+      }),
+      catchError((err) => {
+        this.showToast(err?.error?.message || 'Export impossible');
+        return of(null);
+      }),
     );
   }
 
@@ -238,5 +409,15 @@ export class TreeYearService {
 
   peekSlots(n = 6): SlotBlock[] {
     return this.slots().slice(0, n);
+  }
+
+  /** Map current slot onto the 11 stair landings (home ≈ mid). */
+  stairIndexForCurrent(stepCount = 11): number {
+    const slot = this.currentSlot();
+    if (!slot) return Math.floor(stepCount / 2);
+    const home = Math.floor(stepCount / 2);
+    const idx = Math.min(9, Math.max(0, slot.block_index));
+    // fold hour block into stair neighborhood around home
+    return Math.min(stepCount - 1, Math.max(0, home + (idx - 4)));
   }
 }

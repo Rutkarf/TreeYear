@@ -1,1 +1,16 @@
+<app-task-virtual (leaveScene)="closeCenter()" />
+<button
+  type="button"
+  class="ty-swap-ground"
+  [class.is-on]="centerSpace()"
+  (click)="toggleSpace()"
+  [attr.aria-label]="centerSpace() ? 'Rendre le fond à PillzBit' : 'Ouvrir l’espace central'"
+></button>
+<app-stairs-canvas
+  class="ty-world"
+  [class.ty-world--center]="centerSpace()"
+  (nodeSelect)="onSpatialSelect($event)"
+  (openDetail)="onSpatialOpen($event)"
+  (frameToggle)="toggleSpace()"
+/>
 <router-outlet />

@@ -1,0 +1,17 @@
+{
+  "name": "TreeYear · Resurgence",
+  "short_name": "TreeYear",
+  "description": "ToDoList immersive Resurgences — blocs 5+1 · M4T3R · arbre année",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b10",
+  "theme_color": "#1A598C",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}

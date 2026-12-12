@@ -71,7 +71,8 @@ class Security extends BaseConfig
      *
      * Regenerate CSRF Token on every submission.
      */
-    public bool $regenerate = true;
+    /** SPA: keep token stable across mutating calls; Angular refreshes via /auth/csrf. */
+    public bool $regenerate = false;
 
     /**
      * --------------------------------------------------------------------------

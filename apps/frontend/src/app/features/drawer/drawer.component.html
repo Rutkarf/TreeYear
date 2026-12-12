@@ -10,12 +10,12 @@
     role="presentation"
   >
     <div
+      #panel
       class="drawer-panel"
       role="dialog"
       aria-modal="true"
       [attr.aria-labelledby]="'drawer-title'"
       (click)="$event.stopPropagation()"
-      (keydown.escape)="drawer.close()"
       tabindex="-1"
     >
       <div class="drawer-h">
@@ -32,7 +32,7 @@
               @case ('skuad') { Skuad / Guild / League }
               @case ('export') { Export · Weekly }
               @case ('settings') { Settings · PWA · Seeds }
-              @case ('shell') { Shell · minotOR }
+              @case ('shell') { Shell · PillzBit }
               @case ('slot') { SLOT_BLOCK · HUD 3D }
             }
           </h2>
@@ -48,7 +48,7 @@
               @case ('skuad') { S08 · ORG }
               @case ('export') { S09 · EXPORT }
               @case ('settings') { S09 · SETTINGS }
-              @case ('shell') { S05 · MINOTOR }
+              @case ('shell') { S05 · PillzBit }
               @case ('slot') { S10 · SLOT_BLOCK }
             }
           </span>
@@ -117,13 +117,6 @@
           }
 
           @case ('task-list') {
-            <div class="d-flex gap-1 mb-2 flex-wrap" role="group" aria-label="Filtres de statut">
-              @for (f of ['ALL','A_FAIRE','EN_COURS','TERMINE']; track f) {
-                <button type="button" class="btn btn-sm btn-ghost" [class.active]="tasks.filter()===f" [attr.aria-pressed]="tasks.filter()===f" (click)="setFilter($any(f))">
-                  {{ f === 'ALL' ? 'Tous' : f }}
-                </button>
-              }
-            </div>
             <div class="merise-bar mb-2" aria-hidden="true">
               <span class="code-chip">FK_USER</span>
               <span class="code-chip">COD_TASK</span>
@@ -134,26 +127,8 @@
             @if (!auth.isLoggedIn()) {
               <p class="meta">Connectez-vous (RG02 / T11).</p>
               <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('auth', null, 'top')">Ouvrir auth</button>
-            } @else if (tasks.filtered().length === 0) {
-              <p class="meta mb-0">Aucune tâche.</p>
             } @else {
-              <ul class="list-unstyled mb-0">
-                @for (t of tasks.filtered(); track t.id) {
-                  <li class="mb-2">
-                    <article class="task-item" [class.overdue]="tasks.isOverdue(t)" [class.done]="t.status==='TERMINE'">
-                      <span class="badge-soft" [ngClass]="priorityClass(t.priority)">{{ t.status === 'TERMINE' ? 'TERMINE' : t.priority }}</span>
-                      <div class="min-w-0">
-                        <h3 class="title h6 mb-0 text-truncate" style="font-size:.84rem">{{ t.title }}</h3>
-                        <p class="meta mb-0 text-truncate"><span class="code-chip">COD_TASK {{ t.id }}</span> · {{ t.due_date || t.status }}</p>
-                      </div>
-                      <div class="d-flex gap-1 flex-shrink-0">
-                        <button type="button" class="btn btn-sm btn-ghost" (click)="openTask(t)" aria-label="Voir {{ t.title }}">👁</button>
-                        <button type="button" class="btn btn-sm btn-ghost" (click)="editTask(t)" aria-label="Modifier {{ t.title }}">✎</button>
-                      </div>
-                    </article>
-                  </li>
-                }
-              </ul>
+              <app-task-board (openTask)="openTask($event)" (editTask)="editTask($event)" (removeTask)="deleteFromBoard($event)" />
             }
           }
 
@@ -223,7 +198,7 @@
                 <span class="code-chip">h{{ s.hour }}</span>
                 @if (s.theme_code) { <span class="code-chip">{{ s.theme_code }}</span> }
               </div>
-              <p class="meta mb-3">minotOR · Un seul bloc. Cinq minutes. Je suis avec toi.</p>
+              <p class="meta mb-3">PillzBit · Un seul bloc. Cinq minutes. Je suis avec toi.</p>
               <div class="drawer-actions">
                 <button type="button" class="btn btn-sm btn-gold" (click)="doApply()">Apply / Start</button>
                 <button type="button" class="btn btn-sm btn-ghost" (click)="doComplete()">Done</button>
@@ -281,8 +256,16 @@
               <hr class="border-secondary-subtle my-3" />
               <p class="meta mb-1">CHALLENGE récents</p>
               <ul class="list-unstyled mb-0">
-                @for (c of ty.challenges().slice(0, 5); track $index) {
-                  <li class="meta text-truncate">{{ c['status'] || 'OPEN' }} · wager {{ c['wager_m4t3r'] || c['wager'] || '—' }}</li>
+                @for (c of ty.challenges().slice(0, 5); track c['id'] ?? $index) {
+                  <li class="d-flex align-items-center gap-1 flex-wrap">
+                    <span class="meta text-truncate flex-grow-1">{{ c['status'] || 'OPEN' }} · wager {{ c['wager_m4t3r'] || c['wager'] || '—' }}</span>
+                    @if (c['status'] === 'OPEN') {
+                      <button type="button" class="btn btn-sm btn-ghost" (click)="acceptChallenge(c['id'])">Accept</button>
+                    }
+                    @if (c['status'] === 'OPEN' || c['status'] === 'ACTIVE') {
+                      <button type="button" class="btn btn-sm btn-ghost" (click)="resolveChallenge(c['id'])">Resolve</button>
+                    }
+                  </li>
                 }
               </ul>
             }
@@ -335,7 +318,7 @@
             <div class="shell mb-0" style="min-height:14rem;border-radius:.5rem;overflow:hidden">
               <div class="shell-bar">
                 <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-                <span class="ms-2">minotOR · safe_kind · MINOTOR_PREF</span>
+                <span class="ms-2">PillzBit · safe_kind · MINOTOR_PREF</span>
               </div>
               <div class="shell-body" style="max-height:12rem;overflow:auto">
                 @for (line of shellLines(); track $index) {
@@ -371,7 +354,7 @@
                 }
               </div>
             }
-            <button type="button" class="btn btn-sm btn-ghost w-100" (click)="openShell()">Ouvrir shell minotOR</button>
+            <button type="button" class="btn btn-sm btn-ghost w-100" (click)="openShell()">Ouvrir shell PillzBit</button>
           }
 
           @case ('settings') {

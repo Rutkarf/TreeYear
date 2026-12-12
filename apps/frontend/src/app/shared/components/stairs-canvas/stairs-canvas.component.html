@@ -7,12 +7,13 @@
     [attr.aria-label]="
       'Espace TreeYear immersif. ' +
       (selected()?.label || 'Aucune sélection') +
-      '. Orbit, zoom molette, pan, flèches, M modifier, O orbit auto, R reset.'
+      '. Molette ou + pour zoomer, 6 ou − pour dézoomer, pincer au doigt, flèches, M modifier, O orbit auto, R reset.'
     "
   ></canvas>
 
   <div class="stairs-canvas__hud" aria-live="polite">
     <p class="stairs-canvas__hint">{{ hint() }}</p>
+    <p class="stairs-canvas__slot-hud meta">{{ slotHud() }} · claim {{ ty.claimedToday() }}/240</p>
     @if (selected(); as node) {
       <div class="stairs-canvas__chip">
         <span class="stairs-canvas__chip-kind">{{ node.kind }}</span>
@@ -23,22 +24,43 @@
         </button>
       </div>
     }
+    @if (history(); as block) {
+      <ol class="stairs-canvas__minutes" aria-label="Historique des minutes du bloc">
+        @for (m of block.minutes; track m.n) {
+          <li [class.is-now]="m.state === 'en cours'">
+            <span>min {{ m.n }}</span>
+            <span>{{ m.from }}–{{ m.to }}</span>
+            <span>{{ m.role === 'pause' ? 'pause' : 'focus' }}</span>
+            <span>{{ m.state }}</span>
+          </li>
+        }
+      </ol>
+    }
+  </div>
+
+  <div class="stairs-canvas__pad" role="group" aria-label="Déplacer PillzBot">
+    <button type="button" class="stairs-canvas__pad-btn" (click)="focusNext(-1)" aria-label="Reculer PillzBot d'un palier">
+      ◀
+    </button>
+    <button type="button" class="stairs-canvas__pad-btn" (click)="focusNext(1)" aria-label="Avancer PillzBot d'un palier">
+      ▶
+    </button>
   </div>
 
   <div class="stairs-canvas__nav" role="toolbar" aria-label="Spatial browsing">
-    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(-1)" aria-label="Marche précédente">
+    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(-1)" aria-label="Reculer d'un palier">
       ‹
     </button>
     <button type="button" class="stairs-canvas__nav-btn" (click)="resetView()" aria-label="Vue globale">
       ⌖
     </button>
-    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(1)" aria-label="Marche suivante">
+    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(1)" aria-label="Avancer d'un palier">
       ›
     </button>
-    <button type="button" class="stairs-canvas__nav-btn" (click)="zoomBy(0.82)" aria-label="Zoom avant">
+    <button type="button" class="stairs-canvas__nav-btn stairs-canvas__nav-btn--zoom" (click)="zoomBy(0.82)" aria-label="Zoomer PillzBit">
       +
     </button>
-    <button type="button" class="stairs-canvas__nav-btn" (click)="zoomBy(1.2)" aria-label="Zoom arrière">
+    <button type="button" class="stairs-canvas__nav-btn stairs-canvas__nav-btn--zoom" (click)="zoomBy(1.2)" aria-label="Dézoomer PillzBit">
       −
     </button>
     <button
