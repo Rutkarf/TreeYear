@@ -55,6 +55,7 @@ import {
   randomPickOrganism,
 } from './hybrid-composition';
 import { InstrumentStore } from '../core/instrument.store';
+import { R4v3TokenFxService, type TokenFxKind } from '../core/services/r4v3-token-fx.service';
 import { DragTiltDirective } from '../core/directives/drag-tilt.directive';
 
 type RankQueryMap = Record<TaxonRank, string>;
@@ -230,8 +231,17 @@ export class OrganismSelectDrawer implements OnDestroy {
   readonly beside = input(false);
   readonly choisi = output<string>();
   readonly ferme = output<void>();
+  /** Accès direct aux tâches sans passer par le laboratoire (bouton hébergé ici, ex-préface). */
+  readonly skipLab = output<void>();
+  /** Déverrouille la sélection O.V.N.I. (bouton hébergé ici, ex-préface). */
+  readonly continueToOvni = output<void>();
 
   private readonly store = inject(InstrumentStore);
+  private readonly tokenFx = inject(R4v3TokenFxService);
+  /** Écho visuel quand le jeton central / la préface répond à une action. */
+  readonly tokenEcho = signal(false);
+  private tokenEchoTimer = 0;
+  private lastEchoSeq = 0;
   private stageEl: HTMLCanvasElement | null = null;
   private stageObserver: ResizeObserver | null = null;
 
@@ -341,6 +351,17 @@ export class OrganismSelectDrawer implements OnDestroy {
       if (!this.show()) this.browsed.set(false);
       else if (this.phase() !== 'settled') this.browsed.set(true);
     });
+    // Retour du jeton : quand le jeton central ou la préface célèbre,
+    // la scène OVNI fait écho (halo) — l'animation voyage dans les deux sens.
+    effect(() => {
+      const pulse = this.tokenFx.pulse();
+      if (!pulse || pulse.seq === this.lastEchoSeq) return;
+      this.lastEchoSeq = pulse.seq;
+      if (pulse.origin === 'ovni' || pulse.origin === 'carousel') return;
+      this.tokenEcho.set(true);
+      window.clearTimeout(this.tokenEchoTimer);
+      this.tokenEchoTimer = window.setTimeout(() => this.tokenEcho.set(false), 650);
+    });
     let prevOpen = false;
     effect(() => {
       const open = this.show();
@@ -416,6 +437,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.openSuggestRank.set(null);
     this.openSuggestList.set(null);
     this.rebuildScene();
+    this.celebrateBoth('axis', this.axisAccent(axis));
   }
 
   /**
@@ -571,6 +593,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.motifQueries.update((q) => ({ ...q, [fieldId]: chosen }));
     this.openSuggestList.set(null);
     this.publishMotif();
+    this.celebrateBoth('step', findMotif(this.pickedMotifId())?.accent ?? this.axisAccent('motif'));
   }
 
   clearMotifField(fieldId: string): void {
@@ -650,6 +673,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.brainQueries.update((q) => ({ ...q, [fieldId]: chosen }));
     this.openSuggestList.set(null);
     this.publishBrain();
+    this.celebrateBoth('step', findBrain(this.pickedBrainId())?.accent ?? this.axisAccent('brain'));
   }
 
   clearBrainField(fieldId: string): void {
@@ -863,6 +887,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.pickedOrganismId.set(org.id);
     this.taxonLockSig.set(this.taxonSignature());
     this.publishOrganism();
+    this.celebrateBoth('validate', org.accent);
   }
 
   taxonChainLocked(): boolean {
@@ -881,6 +906,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.pickedMotifId.set(id);
     this.motifLockSig.set(this.motifSignature());
     this.publishMotif();
+    this.celebrateBoth('validate', findMotif(id)?.accent ?? this.axisAccent('motif'));
   }
 
   motifChainLocked(): boolean {
@@ -899,6 +925,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.pickedBrainId.set(id);
     this.brainLockSig.set(this.brainSignature());
     this.publishBrain();
+    this.celebrateBoth('validate', findBrain(id)?.accent ?? this.axisAccent('brain'));
   }
 
   brainChainLocked(): boolean {
@@ -928,6 +955,9 @@ export class OrganismSelectDrawer implements OnDestroy {
   /** Joue le sursaut, puis ouvre le laboratoire. */
   playEnter(): void {
     if (!this.chainsLocked() || this.entering || this.smoked()) return;
+    this.celebrateBoth('enter', this.organismFromChain()?.accent ?? this.axisAccent('taxon'), {
+      big: true,
+    });
     this.entering = true;
     this.enterTap.set(false);
     window.clearTimeout(this.enterTapTimer);
@@ -1080,6 +1110,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     const nextBrowse = nextRankAfter(next);
     this.searchRank.set(nextBrowse);
     this.rebuildScene(0);
+    this.celebrateBoth('step', sample?.accent ?? this.axisAccent('taxon'));
   }
 
   clearFrom(rank: TaxonRank): void {
@@ -1096,6 +1127,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     });
     this.searchRank.set(rank);
     if (this.axis() === 'taxon') this.rebuildScene(0);
+    this.celebrateBoth('clear', this.axisAccent('taxon'), { dir: -1 });
   }
 
   resetTaxonomy(): void {
@@ -1110,6 +1142,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.taxonLockSig.set(null);
     this.openSuggestRank.set(null);
     if (this.axis() === 'taxon') this.rebuildScene(0);
+    this.celebrateBoth('clear', this.axisAccent('taxon'), { dir: -1 });
   }
 
   /** Vide la chaîne motif et retire le cadenas. */
@@ -1119,6 +1152,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.motifLockSig.set(null);
     if (this.openSuggestList() === 'motif') this.openSuggestList.set(null);
     if (this.axis() === 'motif') this.rebuildScene();
+    this.celebrateBoth('clear', this.axisAccent('motif'), { dir: -1 });
   }
 
   /** Vide la chaîne atlas et retire le cadenas. */
@@ -1128,6 +1162,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.brainLockSig.set(null);
     if (this.openSuggestList() === 'brain') this.openSuggestList.set(null);
     if (this.axis() === 'brain') this.rebuildScene();
+    this.celebrateBoth('clear', this.axisAccent('brain'), { dir: -1 });
   }
 
   taxonChainFilled(): boolean {
@@ -1218,6 +1253,7 @@ export class OrganismSelectDrawer implements OnDestroy {
       return;
     }
     this.pickedOrganismId.set(o.id);
+    this.celebrateBoth('validate', o.accent, { big: true });
     this.store.setHybridComposition({
       organismId: o.id,
       organismLabel: o.scientificName,
@@ -1235,6 +1271,7 @@ export class OrganismSelectDrawer implements OnDestroy {
 
   /** Retour explicite : quitte le laboratoire sans choisir (bouton ← du bandeau). */
   goBack(): void {
+    this.tokenFx.celebrate('clear', { origin: 'ovni', accent: this.axisAccent(this.axis()), dir: -1 });
     this.ferme.emit();
   }
 
@@ -1345,18 +1382,21 @@ export class OrganismSelectDrawer implements OnDestroy {
   randomizeTaxonomyChain(): void {
     const org = this.drawOther(randomPickOrganism, this.pickedOrganismId(), (o) => o.id);
     this.applyOrganism(org);
+    this.celebrateBoth('dice', org.accent, { big: true });
   }
 
   /** Remplit tout le dossier du motif et met à jour seulement le circuit 3D. */
   randomizeMotifChain(): void {
     const active = this.drawOther(randomPickMotif, this.pickedMotifId(), (m) => m.id);
     this.applyMotif(active);
+    this.celebrateBoth('dice', active.accent, { big: true });
   }
 
   /** Remplit tout le dossier de l’atlas et met à jour seulement le nuage 4D. */
   randomizeBrainChain(): void {
     const active = this.drawOther(randomPickBrain, this.pickedBrainId(), (b) => b.key);
     this.applyBrain(active);
+    this.celebrateBoth('dice', active.accent, { big: true });
   }
 
   private applyOrganism(org: OvniOrganismChoice): void {
@@ -1386,6 +1426,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     }
     this.rebuildScene(idx);
     this.publishOrganism();
+    this.celebrateBoth('pick', org.accent);
   }
 
   private motifFamille(active: RoiMotifChoice): string {
@@ -1413,6 +1454,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.axis.set('motif');
     this.rebuildScene();
     this.publishMotif();
+    this.celebrateBoth('pick', active.accent);
   }
 
   private applyBrain(active: BrainAtlasChoice): void {
@@ -1432,6 +1474,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.axis.set('brain');
     this.rebuildScene();
     this.publishBrain();
+    this.celebrateBoth('pick', active.accent);
   }
 
   statusLabel(s: OrganismStatus): string {
@@ -1450,10 +1493,38 @@ export class OrganismSelectDrawer implements OnDestroy {
 
   private bootCarousel(): void {
     if (!this.show() || !this.stageEl) return;
-    if (!this.carousel) this.carousel = new OrganismCarousel();
+    if (!this.carousel) this.carousel = this.makeCarousel();
     this.carousel.mount(this.stageEl);
     this.rebuildScene();
     this.carousel.resize();
+  }
+
+  /** Carrousel neuf + relais pas → jeton central (relais OVNI ↔ token). */
+  private makeCarousel(): OrganismCarousel {
+    const carousel = new OrganismCarousel();
+    carousel.onStep = (dir, accent) => {
+      this.tokenFx.celebrate('step', { origin: 'carousel', accent, dir });
+    };
+    return carousel;
+  }
+
+  private axisAccent(axis: CompositionAxis): number {
+    if (axis === 'motif') return 0xf0a020;
+    if (axis === 'brain') return 0x48dbfb;
+    return 0x1faa56;
+  }
+
+  /**
+   * Célébration complète d'une action OVNI : le token du carrousel pop
+   * sur place ET le jeton central (couloir beside) rejoue l'impulsion.
+   */
+  private celebrateBoth(
+    kind: TokenFxKind,
+    accentHex: number,
+    opts?: { dir?: 1 | -1; big?: boolean },
+  ): void {
+    this.tokenFx.celebrate(kind, { origin: 'ovni', accent: accentHex, dir: opts?.dir, big: opts?.big });
+    this.carousel?.celebrateToken(accentHex, opts?.big ?? false, opts?.dir ?? 1);
   }
 
   private teardownCarousel(): void {
@@ -1466,7 +1537,7 @@ export class OrganismSelectDrawer implements OnDestroy {
   private rebuildScene(preferIndex?: number): void {
     if (!this.stageEl) return;
     if (!this.carousel) {
-      this.carousel = new OrganismCarousel();
+      this.carousel = this.makeCarousel();
       this.carousel.mount(this.stageEl);
     } else {
       this.carousel.mount(this.stageEl);

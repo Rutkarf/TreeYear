@@ -40,26 +40,25 @@
   z-index: 2;
 }
 
+/*
+ * Première ligne du bandeau, tout sur la même rangée horizontale :
+ * titre collé à gauche, acronyme centré sur le panneau (absolu, voir
+ * .acronym), boutons à droite — retour explicite hors du laboratoire
+ * en tête du groupe, juste avant le Tilt.
+ */
 .bandeau {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   padding: 0.5rem 0.75rem 0.45rem;
   border-bottom: 1px solid rgba(244, 244, 242, 0.1);
   flex-shrink: 0;
 }
 
-/* Coin supérieur gauche : retour explicite hors du laboratoire. */
-.bandeau-back {
-  grid-column: 1;
-  justify-self: start;
-  display: flex;
-  align-items: center;
-}
-
-/* Coin supérieur droit : inclinaison d'angle + drag & drop du panneau. */
+/* Coin supérieur droit : retour + inclinaison d'angle + drag & drop du panneau. */
 .bandeau-actions {
-  grid-column: 3;
+  grid-column: 2;
   display: flex;
   gap: 0.4rem;
   justify-content: flex-end;
@@ -67,8 +66,14 @@
 }
 
 .titre-bloc {
-  grid-column: 2;
-  text-align: center;
+  grid-column: 1;
+  justify-self: start;
+  min-width: 0;
+  text-align: left;
+}
+
+.titre-bloc h2 {
+  margin: 0;
 }
 
 .titre-bloc h1 {
@@ -80,12 +85,33 @@
   line-height: 1.1;
 }
 
+/*
+ * Acronyme sur la première ligne du bandeau, centré sur le panneau
+ * (left/top 50% + translate) : aligné horizontalement avec le titre à
+ * gauche et les boutons à droite, sans voler une seconde ligne.
+ * Masqué sous 1200px en modale (le panneau n'y laisse plus la place
+ * entre titre 40px et boutons) — les modes beside ré-affichent là où
+ * la largeur le permet (voir organism-select-drawer.beside.css).
+ */
 .acronym {
-  margin: 0.2rem 0 0;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
   font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: var(--muted);
   line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (max-width: 1199.98px) {
+  .acronym {
+    display: none;
+  }
 }
 
 .corps {
@@ -855,6 +881,62 @@
   background: transparent;
   box-shadow: none;
   animation: none;
+}
+
+/* Accès ex-préface hébergés dans ce choix O.V.N.I. : même rangée d'actions
+   que l'entrée laboratoire ci-dessous — fantôme pour quitter vers les tâches,
+   or pour continuer/déverrouiller la sélection. */
+.ovni-access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+}
+
+.ovni-access-actions__skip,
+.ovni-access-actions__continue {
+  flex: 1 1 10rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease, filter 0.16s ease;
+}
+
+.ovni-access-actions__skip {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+
+.ovni-access-actions__skip:hover,
+.ovni-access-actions__skip:focus-visible {
+  border-color: rgba(245, 245, 242, 0.45);
+  color: var(--blanc);
+}
+
+.ovni-access-actions__continue {
+  border: 1px solid rgba(217, 179, 64, 0.65);
+  background: linear-gradient(180deg, #e3bf55, #d9b340);
+  color: #121212;
+}
+
+.ovni-access-actions__continue:hover,
+.ovni-access-actions__continue:focus-visible {
+  border-color: var(--gold, #d9b340);
+  filter: brightness(1.08);
+}
+
+.ovni-access-actions__skip:focus-visible,
+.ovni-access-actions__continue:focus-visible {
+  outline: 2px solid var(--gold, #d9b340);
+  outline-offset: 2px;
 }
 
 .chaines {

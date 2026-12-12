@@ -1,0 +1,188 @@
+/*
+ * Jeton R4V3 d'accueil : centre exact de la page, dans le couloir beside
+ * entre le tiroir O.V.N.I. (gauche) et le panneau ToDoList (droite),
+ * par-dessus le graphe StarConquest / Jarvis (particle-background, z 2).
+ * Sous les panneaux beside (z 10010 / 30000) et sous l'écran d'appel
+ * (z 40000) : le couloir central (--ty-beside-corridor) reste libre,
+ * le jeton ne chevauche donc aucun panneau en desktop.
+ * Seul le slot du jeton capte les pointeurs (OrbitControls) — le fond
+ * galactique reste non interactif derrière.
+ */
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: block;
+  pointer-events: none;
+}
+
+.r4v3-home-token__stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(var(--ty-beside-corridor, 280px), 100vw);
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.r4v3-home-token__slot {
+  --r4v3-token-size: min(220px, 88vw);
+  position: relative;
+  width: var(--r4v3-token-size);
+  height: var(--r4v3-token-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  border-radius: 50%;
+  color: #ede7d9;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.r4v3-home-token__slot:active {
+  cursor: grabbing;
+}
+
+/* Célébration OVNI ↔ jeton : pop + halo teinté de l'accent de l'action
+   (--r4v3-token-accent posé par le composant, vert par défaut). */
+.r4v3-home-token__slot.is-pulsed {
+  animation: r4v3-home-token-pulse 0.62s ease-out;
+  filter: brightness(1.25);
+}
+
+.r4v3-home-token__slot.is-pulsed::before {
+  background: radial-gradient(
+    circle,
+    var(--r4v3-token-accent, rgba(9, 129, 74, 0.58)) 0%,
+    transparent 68%
+  );
+  opacity: 0.95;
+}
+
+@keyframes r4v3-home-token-pulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.r4v3-home-token__slot:focus-visible {
+  outline: 2px solid rgba(217, 179, 64, 0.9);
+  outline-offset: 6px;
+}
+
+/* Aura douce (même halo que le jeton d'appel) : lisible sur le graphe clair. */
+.r4v3-home-token__slot::before,
+.r4v3-home-token__slot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  transform-origin: center center;
+}
+
+.r4v3-home-token__slot::before {
+  width: 78%;
+  height: 78%;
+  background: radial-gradient(circle, rgba(9, 129, 74, 0.58) 0%, rgba(9, 129, 74, 0.32) 42%, transparent 68%);
+  filter: blur(6px);
+  animation: r4v3-home-token-aura 2.8s ease-in-out infinite;
+}
+
+.r4v3-home-token__slot::after {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, transparent 26%, rgba(139, 157, 173, 0.42) 46%, rgba(9, 129, 74, 0.22) 60%, transparent 74%);
+  filter: blur(8px);
+  animation: r4v3-home-token-aura-outer 2.8s ease-in-out infinite;
+}
+
+@keyframes r4v3-home-token-aura {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.68);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.14);
+  }
+}
+
+@keyframes r4v3-home-token-aura-outer {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.3);
+  }
+}
+
+/* Canvas créé en JS : styles inline TS en secours, opacity pilotée par .is-ready. */
+.r4v3-home-token__slot canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.r4v3-home-token__slot.is-ready canvas {
+  opacity: 1;
+}
+
+.r4v3-home-token__fallback {
+  position: relative;
+  z-index: 2;
+  font-size: 8rem;
+  line-height: 1;
+  color: #235789;
+}
+
+/* Libellé sous le jeton, hors flux : le jeton reste centré au pixel près. */
+.r4v3-home-token__caption {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + min(220px, 88vw) / 2 + 0.75rem);
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: "Roboto", sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: rgba(217, 179, 64, 0.95);
+  text-shadow: 0 1px 8px rgba(8, 16, 28, 0.55);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .r4v3-home-token__slot::before,
+  .r4v3-home-token__slot::after,
+  .r4v3-home-token__slot.is-pulsed {
+    animation: none;
+  }
+
+  .r4v3-home-token__slot.is-pulsed {
+    filter: none;
+  }
+}

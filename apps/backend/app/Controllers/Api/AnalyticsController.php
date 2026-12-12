@@ -10,8 +10,6 @@ namespace App\Controllers\Api;
 class AnalyticsController extends BaseApiController
 {
     private const ALLOWED_EVENTS = [
-        'gate_refused',
-        'gate_passed',
         'preface_continue',
         'lab_skipped_to_tasks',
         'task_created',

@@ -27,7 +27,9 @@ import {
   type StarConquestGpuQuality,
 } from './star-conquest-scale';
 import { starConquestRenderSize } from './star-conquest-viewport.util';
+import { starConquestGalaxyRadius } from './star-conquest-ui-maturity.config';
 import { StarConquestJarvisService } from './star-conquest-jarvis.service';
+import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 /**
  * Fond plein écran Star Conquest — composant `particle-background` de
@@ -37,20 +39,27 @@ import { StarConquestJarvisService } from './star-conquest-jarvis.service';
  * - renderer alpha, DPR cap `ultra-low` (= 1), caméra fov 75 à `CAMERA_Z` ;
  * - `StarConquestWorld` + `StarConquestGraph` sur le catalogue source
  *   (`STAR_CONQUEST_MOCK_QUESTS` cloné), thème par défaut `agent-swarm` :
- *   les 5 galaxies voyagent sur le cercle incliné (effet du thème) ;
- * - cerceau intro ENG toujours actif : `world.content.rotation.y`
- *   counter-rotatif à 0,22 rad/s — les constellations passent devant
- *   puis derrière le token, en boucle, autour de son axe Y ;
+ *   les 5 galaxies sont posées sur l’anneau horizontal (tilt π/2) ;
+ * - orbite horizontale parfaite autour du jeton R4V3 central : la phase
+ *   interne du swarm est gelée (`driftSpeedMult: 0`), les galaxies sont
+ *   posées sur le cercle horizontal (y = 0, centre = origine monde,
+ *   projetée au centre écran là où le jeton d’accueil est garé), un
+ *   halo doré visible matérialise cette trajectoire autour du token,
+ *   et OrbitControls (zone de capture du couloir central) fait orbiter
+ *   la caméra horizontalement autour du token — auto-rotation douce,
+ *   glisser pour orbiter à la main, devant puis derrière le jeton ;
  * - layout par `layoutQuestsInBand` repris à chaque resize.
  *
  * Adaptations TreeYear (fond ToDoList, pas l'app R4V3chain) :
  * - viewport = fenêtre réelle (buffer + layout dynamiques, voir
  *   `star-conquest-viewport.util`) au lieu du buffer fixe 250×550 étiré ;
- * - fond non interactif (`pointer-events: none`) : pas de joystick/pan,
+ * - canvas non interactif (`pointer-events: none`) : pas de joystick/pan,
  *   panneau/scanner de quête ni synchro Knowledge Graph — la couche réseau
- *   du graphe reste vide, comme avant le premier `syncKnowledgeGraph` source ;
- * - monté à la racine (app.html) sous les panneaux inclinés, actif pendant
- *   la scène du jeton (appel + beside), détruit à l'entrée du laboratoire
+ *   du graphe reste vide, comme avant le premier `syncKnowledgeGraph` source.
+ *   Seule la zone de capture du couloir (OrbitControls ci-dessus) capte
+ *   les pointeurs ; les panneaux et le jeton restent au-dessus ;
+ * - monté à la racine (app.html) sous les panneaux inclinés, actif en
+ *   beside autour du jeton central, détruit à l'entrée du laboratoire
  *   pour ne pas cumuler un contexte WebGL plein écran avec la scène stairs ;
  * - Jarvis (`star-conquest-jarvis.service`, Alt+J / « Jarvis, … ») pilote
  *   focus, univers, modes et conquêtes via les API publiques du graphe —
@@ -67,6 +76,7 @@ export class ParticleBackgroundComponent implements OnDestroy {
   private readonly zone = inject(NgZone);
   private readonly jarvis = inject(StarConquestJarvisService);
   @ViewChild('scCanvas') private readonly canvasRef?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('orbitCapture') private readonly orbitCaptureRef?: ElementRef<HTMLDivElement>;
 
   private renderer?: THREE.WebGLRenderer;
   private scene?: THREE.Scene;
@@ -80,8 +90,12 @@ export class ParticleBackgroundComponent implements OnDestroy {
   private disposed = false;
   private contextLost = false;
   private staticFrame = false;
-  /** Cerceau intro ENG : rotation Y inverse du spin du token. */
-  private hoopRad = 0;
+  /** OrbitControls du graphe : orbite horizontale autour du jeton (origine). */
+  private controls?: OrbitControls;
+  /** Halo doré autour du token : trajectoire horizontale des galaxies. */
+  private halo?: THREE.Group;
+  private haloBaseR = 0;
+  private readonly haloMats: { mat: THREE.MeshBasicMaterial | THREE.LineBasicMaterial; base: number }[] = [];
 
   ngAfterViewInit(): void {
     this.zone.runOutsideAngular(() => {
@@ -98,6 +112,16 @@ export class ParticleBackgroundComponent implements OnDestroy {
     this.resizeRafId = 0;
     window.removeEventListener('resize', this.onWindowResize);
     this.unbindContextSafety();
+    this.controls?.dispose();
+    this.controls = undefined;
+    this.halo?.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      mesh.geometry?.dispose?.();
+      const mat = (obj as THREE.Mesh).material as THREE.Material | undefined;
+      mat?.dispose?.();
+    });
+    this.halo = undefined;
+    this.haloMats.length = 0;
     this.graph?.dispose();
     this.graph = undefined;
     this.camera?.clearViewOffset();
@@ -160,10 +184,20 @@ export class ParticleBackgroundComponent implements OnDestroy {
       this.world.attachContent(this.graph.group);
       this.graph.clearJoystickExclusion();
 
+      // Halo autour du jeton central : les galaxies circulent dessus,
+      // dans le plan horizontal (y = 0) centré sur l’origine monde.
+      this.halo = this.buildTokenHalo();
+      this.world.root.add(this.halo);
+
       // Défaut source : `DEFAULT_QUEST_VISUALIZATION_MODE` = 'hybrid'.
       this.graph.setVisualizationMode('hybrid');
       this.graph.setGpuQuality(gpuQuality);
-      this.graph.setUniverse(starConquestUniverseTheme(DEFAULT_STAR_CONQUEST_UNIVERSE));
+      // Orbite horizontale propre : phase du swarm figée, la caméra
+      // orbite autour du token (OrbitControls) — voir l’en-tête.
+      this.graph.setUniverse({
+        ...starConquestUniverseTheme(DEFAULT_STAR_CONQUEST_UNIVERSE),
+        driftSpeedMult: 0,
+      });
 
       // Jarvis : logique seule sur l'API publique du graphe existant —
       // aucun visuel (shader, layout, thème par défaut) n'est modifié.
@@ -175,7 +209,10 @@ export class ParticleBackgroundComponent implements OnDestroy {
         },
         setUniverse: (id) => this.graph?.setUniverse(starConquestUniverseTheme(id)),
         setVisualizationMode: (mode) => this.graph?.setVisualizationMode(mode),
-        resetView: () => this.world?.resetView(false),
+        resetView: () => {
+          this.world?.resetView(false);
+          this.controls?.reset();
+        },
         completeQuest: (id) => {
           const quest = this.quests.find((q) => q.id === id);
           if (!quest) return 'missing';
@@ -209,6 +246,7 @@ export class ParticleBackgroundComponent implements OnDestroy {
       this.staticFrame =
         typeof window.matchMedia === 'function' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.bindGraphOrbit();
       this.renderFrame();
       if (!this.staticFrame) {
         this.lastMs = performance.now();
@@ -241,6 +279,12 @@ export class ParticleBackgroundComponent implements OnDestroy {
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(this.dprCap('ultra-low'));
     this.renderer.setSize(width, height, false);
+    if (this.halo && this.haloBaseR > 0) {
+      const r = starConquestGalaxyRadius() * 0.62;
+      const s = r / this.haloBaseR;
+      this.halo.scale.set(s, 1, s);
+      this.haloBaseR = r;
+    }
     this.relayout();
     if (this.staticFrame) this.renderFrame();
   }
@@ -263,9 +307,103 @@ export class ParticleBackgroundComponent implements OnDestroy {
   }
 
   /**
-   * Boucle source : `world.tick` -> cerceau intro -> caméra monde ->
-   * `graph.tick` -> rendu. Le cerceau ENG ne tournait qu'en `intro-feed-sc` ;
-   * ici il est permanent : c'est ce qui fait graviter l'arceau autour du token.
+   * Halo du graphe Jarvis : anneau horizontal (plan XZ, y = 0) centré sur
+   * l’origine monde — là où le jeton R4V3 est garé au centre écran. Les
+   * galaxies, posées sur le même cercle (tilt π/2), circulent dessus.
+   */
+  private buildTokenHalo(): THREE.Group {
+    const r = starConquestGalaxyRadius() * 0.62;
+    this.haloBaseR = r;
+    const group = new THREE.Group();
+    group.name = 'r4v3-token-halo';
+
+    const torusMat = new THREE.MeshBasicMaterial({
+      color: 0xd9b340,
+      transparent: true,
+      opacity: 0.5,
+    });
+    const torus = new THREE.Mesh(
+      new THREE.TorusGeometry(r, Math.max(0.7, r * 0.004), 8, 180),
+      torusMat,
+    );
+    torus.name = 'sc-token-halo-ring';
+    torus.rotation.x = Math.PI / 2;
+    torus.raycast = () => {};
+    group.add(torus);
+    this.haloMats.push({ mat: torusMat, base: 0.5 });
+
+    const outerMat = new THREE.LineBasicMaterial({
+      color: 0x5ea9dd,
+      transparent: true,
+      opacity: 0.18,
+    });
+    const pts: THREE.Vector3[] = [];
+    const seg = 160;
+    for (let s = 0; s <= seg; s++) {
+      const a = (s / seg) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * r * 1.18, 0, Math.sin(a) * r * 1.18));
+    }
+    const outer = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      outerMat,
+    );
+    outer.name = 'sc-token-halo-outer';
+    outer.raycast = () => {};
+    group.add(outer);
+    this.haloMats.push({ mat: outerMat, base: 0.18 });
+    return group;
+  }
+
+  /**
+   * OrbitControls du graphe Jarvis : la caméra orbite horizontalement
+   * autour du jeton central (cible origine monde). Glisser dans le
+   * couloir central orbite à la main ; auto-rotation douce au repos
+   * (désactivée en `prefers-reduced-motion`, la boucle démarre alors
+   * au premier drag). Pan et zoom désactivés : orbite pure.
+   */
+  private bindGraphOrbit(): void {
+    const capture = this.orbitCaptureRef?.nativeElement;
+    if (!capture || !this.camera || this.controls || this.disposed) return;
+    void import('three/examples/jsm/controls/OrbitControls.js').then(({ OrbitControls }) => {
+      if (this.disposed || !this.camera || this.controls) return;
+      // Biais visuel 4D : caméra relevée (polaire ~1,25 rad, ~18° au-dessus
+      // du plan horizontal) — l’anneau projeté devient une ellipse autour
+      // du token : l’arc avant passe devant/en bas, l’arc arrière derrière/en haut.
+      const polar = 1.25;
+      this.camera.position.set(
+        0,
+        CAMERA_Z * Math.cos(polar),
+        CAMERA_Z * Math.sin(polar),
+      );
+      this.camera.lookAt(0, 0, 0);
+      const controls = new OrbitControls(this.camera, capture);
+      controls.target.set(0, 0, 0);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.enablePan = false;
+      controls.enableZoom = false;
+      controls.autoRotate = !this.staticFrame;
+      controls.autoRotateSpeed = 2.0;
+      controls.rotateSpeed = 0.65;
+      controls.minPolarAngle = 1.05;
+      controls.maxPolarAngle = 2.05;
+      controls.update();
+      controls.saveState();
+      this.controls = controls;
+      controls.addEventListener('start', () => {
+        if (this.staticFrame && !this.rafId && !this.disposed) {
+          this.lastMs = performance.now();
+          this.rafId = requestAnimationFrame(this.frame);
+        }
+      });
+    });
+  }
+
+  /**
+   * Boucle : `world.tick` -> caméra OrbitControls autour du token
+   * (ou caméra monde tant que les contrôles ne sont pas montés) ->
+   * `graph.tick` -> rendu. Le contenu ne tourne plus sur lui-même :
+   * c’est la caméra qui orbite horizontalement autour du jeton.
    */
   private frame = (now: number): void => {
     if (this.disposed || this.contextLost || !this.scene || !this.camera || !this.renderer) {
@@ -273,16 +411,16 @@ export class ParticleBackgroundComponent implements OnDestroy {
     }
     const delta = this.lastMs ? now - this.lastMs : 16;
     this.lastMs = now;
-    const dt = Math.min(0.05, delta / 1000);
 
     this.world?.tick(delta);
-    // tickIntroCounterSpin (source) : même axe Y que le spin token, sens inverse.
-    this.hoopRad += 0.22 * dt;
-    this.world?.content.rotation.set(0, -this.hoopRad, 0);
-    this.world?.root.updateMatrixWorld(true);
-    if (this.world) {
+    if (this.controls) {
+      this.controls.update();
+    } else if (this.world) {
       this.world.applyToCamera(this.camera, this.camera.position.z);
     }
+    const pulse = 0.82 + 0.18 * Math.sin(now * 0.0016);
+    for (const h of this.haloMats) h.mat.opacity = h.base * pulse;
+    this.world?.root.updateMatrixWorld(true);
     this.graph?.tick(delta, this.camera);
     this.renderer.render(this.scene, this.camera);
 

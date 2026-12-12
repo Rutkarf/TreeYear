@@ -147,7 +147,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private resumeFrame: (() => void) | null = null;
   /** Modales opaques : ne pas animer ni peindre la scène cachée. */
   private sceneOccluded(): boolean {
-    return !!document.querySelector('.age-call, .fond, .ty-preface:not(.ty-preface--cover)');
+    return !!document.querySelector('.fond, .ty-preface:not(.ty-preface--cover)');
   }
   private readonly onVis = () => {
     if (document.hidden || this.disposed || this.raf) return;
@@ -267,8 +267,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     // init() measures the canvas (clientWidth/Height via ResizeObserver +
     // immediate resize). Reading layout before the page/stylesheets have
     // loaded makes Firefox log "Layout was forced before the page was
-    // fully loaded" (FOUC warning). The scene is covered by the age-call
-    // gate at boot, so waiting for `load` + fonts costs nothing visually.
+    // fully loaded" (FOUC warning). Waiting for `load` + fonts avoids
+    // measuring before webfonts settle.
     const start = () => {
       if (!this.disposed) this.init();
     };
@@ -471,7 +471,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const texBaltic = this.makeNoiseTexture(128, this.BALTIC, 0.45);
     const texStone = this.makeNoiseTexture(128, this.PAST, 0.55);
     const texGrid = this.makeEggHuntPlayGridTexture(512);
-    const texSky = this.makeSkyTexture(512);
+    // Pas de texture ciel : renderer alpha + scene.background null — le sol
+    // PillzBot s'étale sur le fond blanc de la vue d'initialisation
+    // (--ty-white du body / backdrop centre), comme les panneaux autour.
 
     this.mats.past = new THREE.MeshStandardMaterial({
       map: texStone,
@@ -498,9 +500,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     const scene = new THREE.Scene();
     this.scene = scene;
-    // Egg Hunt–like soft blue haze (readable checker at chase distance)
-    scene.fog = new THREE.FogExp2(0x6a9ec4, 0.028);
-    scene.background = texSky;
+    // Brume claire alignée sur le blanc d'initialisation (--ty-white) :
+    // le quadrillage du sol se perd dans le blanc à l'horizon au lieu d'un ciel sombre.
+    scene.fog = new THREE.FogExp2(0xe9eff5, 0.028);
+    scene.background = null;
 
     const camera = new THREE.PerspectiveCamera(this.compact ? 50 : 58, 1, 0.08, 120);
     this.camera = camera;
@@ -508,13 +511,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: false,
-      alpha: false,
+      alpha: true,
       stencil: false,
       depth: true,
       powerPreference: 'low-power',
       precision: 'mediump',
     });
     this.renderer = renderer;
+    renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
@@ -567,8 +571,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const gridHelper = new THREE.GridHelper(
       TY_GROUND_RADIUS * 2,
       this.lite ? 32 : TY_GRID_DIVISIONS,
-      0x4ba3e3,
-      0x1a598c,
+      0x8b9dad,
+      0x39424d,
     );
     gridHelper.position.y = TY_GROUND_Y + 0.012;
     const gMat = gridHelper.material;
@@ -1179,7 +1183,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         this.controls.enableDamping = true;
         this.camera.fov = this.compact ? 50 : 58;
         this.camera.updateProjectionMatrix();
-        if (this.scene) this.scene.fog = new THREE.FogExp2(0x6a9ec4, 0.028);
+        if (this.scene) this.scene.fog = new THREE.FogExp2(0xe9eff5, 0.028);
       }
       // Pas de fermeture auto ici : reposé sur un socle, PillzBot peut repartir
       // (WASD/pad/clic) — la session déplaçable ne se ferme que via resetView (R/Home/⌖).
@@ -1196,7 +1200,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       // Egg Hunt–like wider gameplay FOV (chase / near first-view)
       this.camera.fov = this.compact ? 62 : 72;
       this.camera.updateProjectionMatrix();
-      if (this.scene) this.scene.fog = new THREE.FogExp2(0x8eb8d8, 0.018);
+      if (this.scene) this.scene.fog = new THREE.FogExp2(0xe9eff5, 0.018);
       this.hint.set('First view · PillzBot · gridded floor · R4V3token');
     }
 
@@ -1225,31 +1229,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.controls.update();
     this.focusCam.copy(this.camera.position);
     this.focusTarget.copy(this.controls.target);
-  }
-
-  private makeSkyTexture(size: number) {
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const ctx = c.getContext('2d')!;
-    // Egg Hunt clear-day gradient (light cyan → horizon blue)
-    const g = ctx.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0, '#b8e0f5');
-    g.addColorStop(0.45, '#7eb8dc');
-    g.addColorStop(0.75, '#4a8fb8');
-    g.addColorStop(1, '#1a598c');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-    for (let i = 0; i < 40; i++) {
-      const x = Math.random() * size;
-      const y = Math.random() * size * 0.45;
-      ctx.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.45})`;
-      ctx.fillRect(x, y, 1.4, 1.4);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.mapping = THREE.EquirectangularReflectionMapping;
-    this.textures.push(tex);
-    return tex;
   }
 
   private onControlsStart = () => {
@@ -2619,7 +2598,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.controls.enableDamping = false;
     this.camera.fov = this.compact ? 62 : 72;
     this.camera.updateProjectionMatrix();
-    if (this.scene) this.scene.fog = new THREE.FogExp2(0x8eb8d8, 0.018);
+    if (this.scene) this.scene.fog = new THREE.FogExp2(0xe9eff5, 0.018);
     const yaw = this.mino.rotation.y;
     this.camera.position.set(
       this.mino.position.x - Math.sin(yaw) * 1.85,

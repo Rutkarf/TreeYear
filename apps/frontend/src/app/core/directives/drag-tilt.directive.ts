@@ -1,6 +1,6 @@
 import { Directive, ElementRef, Input, OnDestroy, OnInit, inject } from '@angular/core';
 
-type DragTiltState = { x?: number; y?: number; yaw?: number; pitch?: number };
+type DragTiltState = { x?: number; y?: number; yaw?: number; pitch?: number; bias50?: boolean };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -16,6 +16,11 @@ const MAX_TILT_YAW = 75;
  *   souris (droite = yaw+, bas = pitch+), variables CSS sur l'hôte.
  * - Poignées focusables : flèches clavier (Shift = pas large).
  * - Double-clic sur une poignée : réinitialise position + inclinaison.
+ * - Bouton [data-reset-view] : bascule entre deux états à chaque clic —
+ *   (1) position initiale : à ras du bord du navigateur, même angle et
+ *   même taille que le panneau en miroir (inclinaison par défaut du
+ *   thème, charnière au bord, aucun translate) ;
+ *   (2) en biais à 50° (yaw ±50°, pitch d'origine, charnière au bord).
  * - État persisté en localStorage (`ty-dragtilt:<id>`).
  */
 @Directive({ selector: '[appDragTilt]', standalone: true })
@@ -59,11 +64,18 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     try {
       const raw = localStorage.getItem(this.storageKey);
       if (!raw) return;
-      const saved = JSON.parse(raw) as DragTiltState;
+      const saved = JSON.parse(raw) as DragTiltState & { flat?: boolean };
+      // Ancien état plat (version précédente du bouton) : purgé pour
+      // repartir sur la position initiale en miroir de l'autre panneau.
+      if (saved.flat) {
+        localStorage.removeItem(this.storageKey);
+        return;
+      }
       if (typeof saved.x === 'number') this.state.x = saved.x;
       if (typeof saved.y === 'number') this.state.y = saved.y;
       if (typeof saved.yaw === 'number') this.state.yaw = clamp(saved.yaw, -MAX_TILT_YAW, MAX_TILT_YAW);
       if (typeof saved.pitch === 'number') this.state.pitch = clamp(saved.pitch, -60, 60);
+      if (typeof saved.bias50 === 'boolean') this.state.bias50 = saved.bias50;
       this.apply();
     } catch {
       /* stockage indisponible */
@@ -83,7 +95,9 @@ export class DragTiltDirective implements OnInit, OnDestroy {
       this.el.style.setProperty('--drag-pitch', `${this.state.pitch}deg`);
     }
     if (this.state.yaw != null || this.state.pitch != null) {
-      const label = `Tilt ${this.state.yaw ?? 0}° / ${this.state.pitch ?? 0}° — drag · arrows · double-click = reset`;
+      const label = this.state.bias50
+        ? 'Biais 50° — Reset view = position initiale (à ras du bord, comme l’autre panneau) · drag · arrows · double-click = reset'
+        : `Tilt ${this.state.yaw ?? 0}° / ${this.state.pitch ?? 0}° — drag · arrows · double-click = reset`;
       this.el.querySelectorAll('[data-tilt-handle]').forEach((h: Element) => h.setAttribute('title', label));
     }
   }
@@ -168,6 +182,8 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     if (!this.active && Math.hypot(dx, dy) < 6) return;
     this.active = true;
     ev.preventDefault();
+    // Mouvement manuel : on quitte l'état biais 50°.
+    delete this.state.bias50;
     if (this.mode === 'move') {
       const clamped = this.clampMove(this.baseX + dx, this.baseY + dy);
       this.state.x = clamped.x;
@@ -210,10 +226,35 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     window.removeEventListener('pointercancel', this.onUp);
   }
 
-  /** Bouton visible [data-reset-view] : recentre position + inclinaison. */
+  /**
+   * Bascule Reset view à deux états (à chaque clic, l’autre état) :
+   * - position initiale : aucun état inline (resetAll) — géométrie du
+   *   thème à ras du bord du navigateur, même angle et même taille
+   *   que le panneau en miroir (charnière au bord) ;
+   * - biais à 50° : yaw ±50° (signe du thème via la variable CSS),
+   *   pitch d’origine, translate à 0 : le bord externe reste plaqué
+   *   au bord du navigateur, parallèle à celui-ci.
+   */
+  private toggleResetView(): void {
+    if (this.state.bias50) {
+      this.resetAll();
+    } else {
+      this.state = {
+        x: 0,
+        y: 0,
+        yaw: 50,
+        pitch: Number(this.tiltDefaultPitch) || 0,
+        bias50: true,
+      };
+      this.apply();
+      this.persist();
+    }
+  }
+
+  /** Bouton visible [data-reset-view] : bascule initiale <-> biais 50°. */
   private readonly onResetClick = (ev: MouseEvent): void => {
     const target = ev.target as HTMLElement | null;
-    if (target?.closest('[data-reset-view]')) this.resetAll();
+    if (target?.closest('[data-reset-view]')) this.toggleResetView();
   };
 
   private readonly onDblClick = (ev: MouseEvent): void => {
@@ -249,6 +290,7 @@ export class DragTiltDirective implements OnInit, OnDestroy {
       return;
     }
     ev.preventDefault();
+    delete this.state.bias50;
     this.apply();
     this.persist();
   };

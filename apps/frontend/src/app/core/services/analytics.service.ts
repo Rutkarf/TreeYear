@@ -1,8 +1,6 @@
 import { Injectable } from '@angular/core';
 
 export type FunnelEvent =
-  | 'gate_refused'
-  | 'gate_passed'
   | 'preface_continue'
   | 'lab_skipped_to_tasks'
   | 'task_created'
@@ -16,7 +14,7 @@ const MAX_ENTRIES = 100;
 
 /**
  * Entonnoir local (A5) : événements anonymes, aucun réseau, aucun contenu
- * utilisateur. Le tampon sert à mesurer les chutes gate → tâche avant
+ * utilisateur. Le tampon sert à mesurer les chutes accueil → tâche avant
  * tout branchement analytics externe (consentement RGPD = zéro envoi).
  */
 @Injectable({ providedIn: 'root' })

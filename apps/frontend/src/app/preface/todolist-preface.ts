@@ -1,20 +1,32 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
+import { TasksService } from '../core/services/tasks.service';
+import { TreeYearService } from '../core/services/treeyear.service';
 import { DragTiltDirective } from '../core/directives/drag-tilt.directive';
 import type { StagePhase } from '../core/services/stage-entry';
+import { Task, TaskPriority, TaskStatus } from '../core/models/models';
+import { TaskBoardComponent } from '../shared/components/task-board/task-board.component';
+import { R4v3TokenFxService } from '../core/services/r4v3-token-fx.service';
 import { TODO_PROFILES, TodoPlan, ProfileId } from './todolist-pricing';
 
 const PLAN_KEY = 'ty.preface.plan';
+const STATUSES: TaskStatus[] = ['A_FAIRE', 'EN_COURS', 'TERMINE'];
 
 /**
  * Préface « ToDoList » (patron Niha0 : accès + offres) — première destination
- * après le jeton d’appel @R4V3army, avant le choix O.V.N.I.
+ * après la séquence d’appel centrale, avant le choix O.V.N.I. Les deux
+ * accès laboratoire vivent dans le composant O.V.N.I.
+ * (organism-select-drawer), pas dans ce hero.
+ * Bas du panneau : tableau Kanban type GitHub Project (maquette
+ * `docs/TreeYear_Client_Board_GitHubAD.png`), colonnes = domaine Merise
+ * TASK.COD_STATUS (MCD → table `tasks` MLD/MPD), CRUD via TasksService.
  */
 @Component({
   selector: 'app-todolist-preface',
-  imports: [FormsModule, DragTiltDirective, RouterLink],
+  imports: [CommonModule, FormsModule, DragTiltDirective, RouterLink, TaskBoardComponent],
   templateUrl: './todolist-preface.html',
   styleUrl: './todolist-preface.css',
 })
@@ -24,11 +36,14 @@ export class TodolistPreface {
   readonly cover = input(false);
   /** Plan à droite du jeton, dans la scène d’appel — pas une modale. */
   readonly beside = input(false);
+  /** Relayé après session ouverte : déverrouille le choix O.V.N.I. */
   readonly proceed = output<void>();
-  /** Accès direct aux tâches sans passer par le laboratoire O.V.N.I. (A1). */
-  readonly skipLab = output<void>();
 
   readonly auth = inject(AuthService);
+  readonly tasks = inject(TasksService);
+  readonly ty = inject(TreeYearService);
+  /** Relais d'animation : les actions de la préface célèbrent le jeton central. */
+  private readonly tokenFx = inject(R4v3TokenFxService);
 
   readonly profiles = TODO_PROFILES;
   readonly mode = signal<'login' | 'register'>('login');
@@ -36,14 +51,45 @@ export class TodolistPreface {
   readonly planCode = signal(this.readStoredPlan() ?? 'ESSENTIEL');
   readonly showPwd = signal(false);
 
-  readonly profile = computed(() => this.profiles.find((p) => p.id === this.profileId()) ?? this.profiles[0]);
+  // ── Tableau Kanban TASK (bas du panneau, GitHub Project) ──
+  readonly columns: { id: TaskStatus; label: string }[] = [
+    { id: 'A_FAIRE', label: 'To do' },
+    { id: 'EN_COURS', label: 'In progress' },
+    { id: 'TERMINE', label: 'Done' },
+  ];
+  readonly statusFilters: ('ALL' | TaskStatus)[] = ['ALL', 'A_FAIRE', 'EN_COURS', 'TERMINE'];
+  readonly priorityFilters: ('ALL' | TaskPriority)[] = ['ALL', 'BASSE', 'MOYENNE', 'HAUTE'];
+  readonly showForm = signal(false);
+  readonly editingId = signal<number | null>(null);
+  readonly pendingDelete = signal<number | null>(null);
+  readonly dragOver = signal<TaskStatus | null>(null);
+  readonly formError = signal<string | null>(null);
+  private dragId: number | null = null;
+  private lastDragEndAt = 0;
+
+  // Champs formulaire — codes MLD table `tasks` (LIB_TITLE, COD_STATUS, …)
+  tTitle = '';
+  tStatus: TaskStatus = 'A_FAIRE';
+  tPriority: TaskPriority = 'MOYENNE';
+  tDue = '';
+  tDesc = '';
 
   email = '';
   password = '';
   pseudo = '';
 
+  readonly profile = computed(() => this.profiles.find((p) => p.id === this.profileId()) ?? this.profiles[0]);
+
   constructor() {
     this.auth.refresh().subscribe();
+    // Session ouverte → alimente le tableau du bas (RG02 : anonyme = aucun appel).
+    effect(() => {
+      if (this.auth.isLoggedIn()) {
+        this.tasks.load().subscribe();
+        this.ty.loadCurrent().subscribe();
+        this.ty.loadSlots().subscribe();
+      }
+    });
   }
 
   selectProfile(id: string): void {
@@ -51,6 +97,7 @@ export class TodolistPreface {
     if (!next) return;
     this.profileId.set(next.id);
     this.planCode.set((next.plans.find((p) => p.featured) ?? next.plans[0]).code);
+    this.tokenFx.celebrate('axis', { origin: 'preface', accent: 0xd9b340 });
   }
 
   selectPlan(code: string): void {
@@ -71,16 +118,23 @@ export class TodolistPreface {
   submit(): void {
     if (this.mode() === 'login') {
       this.auth.login(this.email, this.password).subscribe((res) => {
-        if (res) this.proceed.emit();
+        if (res) {
+          this.tokenFx.celebrate('validate', { origin: 'preface', accent: 0xd9b340 });
+          this.proceed.emit();
+        }
       });
       return;
     }
     this.auth.register(this.pseudo, this.email, this.password).subscribe((res) => {
-      if (res) this.proceed.emit();
+      if (res) {
+        this.tokenFx.celebrate('validate', { origin: 'preface', accent: 0xd9b340 });
+        this.proceed.emit();
+      }
     });
   }
 
   choosePlan(plan: TodoPlan): void {
+    this.tokenFx.celebrate('plan', { origin: 'preface', accent: 0xd9b340, big: true });
     this.selectPlan(plan.code);
     if (this.auth.isLoggedIn()) {
       this.proceed.emit();
@@ -88,6 +142,207 @@ export class TodolistPreface {
     }
     this.setMode('register');
     queueMicrotask(() => document.getElementById('preface-email')?.focus());
+  }
+
+  logout(): void {
+    this.auth.logout().subscribe(() => {
+      this.tasks.tasks.set([]);
+      this.cancelForm();
+      this.pendingDelete.set(null);
+    });
+  }
+
+  // ── Kanban : lecture / filtres (signaux TasksService partagés) ──
+
+  columnTasks(status: TaskStatus): Task[] {
+    return this.tasks.filtered().filter((t) => t.status === status);
+  }
+
+  setStatusFilter(f: 'ALL' | TaskStatus): void {
+    this.tasks.filter.set(f);
+  }
+
+  setPriorityFilter(p: 'ALL' | TaskPriority): void {
+    this.tasks.priorityFilter.set(p);
+  }
+
+  priorityClass(p: TaskPriority): string {
+    if (p === 'HAUTE') return 'ty-board__prio--haute';
+    if (p === 'MOYENNE') return 'ty-board__prio--moyenne';
+    return 'ty-board__prio--basse';
+  }
+
+  moveStatus(task: Task, status: TaskStatus): void {
+    if (task.status === status) return;
+    this.tokenFx.celebrate('step', {
+      origin: 'preface',
+      accent: 0xd9b340,
+      dir: STATUSES.indexOf(status) > STATUSES.indexOf(task.status) ? 1 : -1,
+    });
+    // Optimiste comme le task-board du dashboard, rechargement si refus serveur (T10).
+    this.tasks.tasks.update((list) => list.map((t) => (t.id === task.id ? { ...t, status } : t)));
+    this.tasks.update(task.id, { status }).subscribe((res) => {
+      if (!res) this.tasks.load().subscribe();
+    });
+  }
+
+  /** ←/→ sur carte focalisée : change de colonne (accessibilité du drag). */
+  onCardKey(event: KeyboardEvent, task: Task): void {
+    const target = event.target as HTMLElement;
+    if (target.closest('input, select, textarea, button')) return;
+    const i = STATUSES.indexOf(task.status);
+    if (event.key === 'ArrowRight' && i < STATUSES.length - 1) {
+      event.preventDefault();
+      this.moveStatus(task, STATUSES[i + 1]);
+    } else if (event.key === 'ArrowLeft' && i > 0) {
+      event.preventDefault();
+      this.moveStatus(task, STATUSES[i - 1]);
+    }
+  }
+
+  // Drag & drop GitHub Project (souris) — boutons ←/→ et clavier couvrent le tactile.
+  onDragStart(event: DragEvent, task: Task): void {
+    this.dragId = task.id;
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(task.id));
+    }
+  }
+
+  onDragEnd(): void {
+    this.dragId = null;
+    this.dragOver.set(null);
+    this.lastDragEndAt = Date.now();
+  }
+
+  /** Clic sur la carte (hors boutons) = modifier : le CRUD clic complète le drag & drop. */
+  onCardClick(event: MouseEvent, task: Task): void {
+    if (Date.now() - this.lastDragEndAt < 300) return;
+    if ((event.target as HTMLElement).closest('button, a, input, select, textarea')) return;
+    if (this.pendingDelete() === task.id) return;
+    this.startEdit(task);
+  }
+
+  onColumnDragOver(event: DragEvent, status: TaskStatus): void {
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    this.dragOver.set(status);
+  }
+
+  onColumnDrop(event: DragEvent, status: TaskStatus): void {
+    event.preventDefault();
+    const id = this.dragId ?? Number(event.dataTransfer?.getData('text/plain'));
+    this.onDragEnd();
+    if (!id) return;
+    const task = this.tasks.tasks().find((t) => t.id === id);
+    if (task) this.moveStatus(task, status);
+  }
+
+  // ── Formulaire inline CREATE / UPDATE TASK ──
+
+  startCreate(preset?: TaskStatus): void {
+    this.editingId.set(null);
+    this.tTitle = '';
+    this.tStatus = preset ?? 'A_FAIRE';
+    this.tPriority = 'MOYENNE';
+    this.tDue = '';
+    this.tDesc = '';
+    this.formError.set(null);
+    this.showForm.set(true);
+  }
+
+  startEdit(task: Task): void {
+    this.editingId.set(task.id);
+    this.tTitle = task.title;
+    this.tStatus = task.status;
+    this.tPriority = task.priority;
+    this.tDue = task.due_date || '';
+    this.tDesc = task.description || '';
+    this.formError.set(null);
+    this.showForm.set(true);
+  }
+
+  cancelForm(): void {
+    this.showForm.set(false);
+    this.editingId.set(null);
+    this.formError.set(null);
+  }
+
+  saveTask(): void {
+    if (!this.tTitle.trim()) {
+      this.formError.set('LIB_TITLE obligatoire · RG07');
+      return;
+    }
+    const payload = {
+      title: this.tTitle.trim(),
+      status: this.tStatus,
+      priority: this.tPriority,
+      due_date: this.tDue || null,
+      description: this.tDesc || null,
+    };
+    const editing = this.editingId();
+    const obs = editing ? this.tasks.update(editing, payload) : this.tasks.create(payload);
+    obs.subscribe((res) => {
+      if (res) {
+        this.tokenFx.celebrate('pick', { origin: 'preface', accent: 0xd9b340 });
+        this.cancelForm();
+      } else this.formError.set(this.tasks.error());
+    });
+  }
+
+  askDelete(task: Task): void {
+    this.pendingDelete.set(task.id);
+  }
+
+  cancelDelete(): void {
+    this.pendingDelete.set(null);
+  }
+
+  /** Sortie du task-board existant (vue repliée ci-dessous) : même confirmation que le drawer d'origine. */
+  removeFromBoard(task: Task): void {
+    if (!confirm(`Supprimer « ${task.title} » ?`)) return;
+    this.tasks.remove(task.id).subscribe();
+  }
+
+  confirmDelete(): void {
+    const id = this.pendingDelete();
+    if (!id) return;
+    this.tasks.remove(id).subscribe((res) => {
+      this.pendingDelete.set(null);
+      if (res) this.tokenFx.celebrate('clear', { origin: 'preface', accent: 0xd9b340, dir: -1 });
+      if (res && this.editingId() === id) this.cancelForm();
+    });
+  }
+
+  // ── SLOT_BLOCK courant (5+1 → claim M4T3R, même séquence que le drawer) ──
+
+  applyNow(): void {
+    const s = this.ty.currentSlot();
+    if (!s) return;
+    this.ty.apply(s.id).subscribe((res) => {
+      if (res) this.ty.start(s.id).subscribe();
+    });
+  }
+
+  completeNow(): void {
+    const s = this.ty.currentSlot();
+    if (s) this.ty.complete(s.id).subscribe();
+  }
+
+  claimNow(): void {
+    const s = this.ty.claimableSlot();
+    if (!s) return;
+    this.ty.claim(s.id).subscribe((res) => {
+      if (res && typeof res.balance === 'number') {
+        this.auth.setBalance(res.balance);
+        this.tokenFx.celebrate('validate', { origin: 'preface', accent: 0xd9b340, big: true });
+      }
+    });
+  }
+
+  reloadSlots(): void {
+    this.ty.loadCurrent().subscribe();
+    this.ty.loadSlots().subscribe();
   }
 
   private readStoredPlan(): string | null {

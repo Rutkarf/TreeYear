@@ -21,8 +21,8 @@
 .ty-baltic-backdrop {
   --ty-trident-void: #010204;
   --ty-trident-ink: #071018;
-  --ty-trident-baltic: #1a598c;
-  --ty-trident-mist: #4ba3e3;
+  --ty-trident-baltic: #39424d;
+  --ty-trident-mist: #8b9dad;
   --ty-trident-hot: #f4f7fb;
   --ty-trident-or: #d9b340;
 
@@ -383,4 +383,42 @@
 .ty-home-action:hover {
   transform: translateY(-1px);
   filter: brightness(1.08);
+}
+
+/*
+  Post-labo / PillzBot démarré (mode centre, `.is-on`) : tous les composants
+  en anneau (app-bg-shell) et le sol PillzBot (stairs-canvas, ciel rendu
+  transparent côté renderer) sont étalés sur le fond blanc de la vue
+  d'initialisation beside — même --ty-white que le body, au lieu du void
+  noir Trident. Le masque elliptique tombe : le blanc est uniforme, seul le
+  canvas du sol garde son clip ovale (voir stairs-canvas.component.css).
+  Hors mode centre (beside + graphe Jarvis), le backdrop historique à
+  0.28 reste inchangé pour garder le graphe lisible.
+*/
+.ty-baltic-backdrop.is-on {
+  opacity: 1;
+  background: var(--ty-white, #f5f8fb);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.ty-baltic-backdrop.is-on .ty-trident-void {
+  background: transparent;
+}
+
+.ty-baltic-backdrop.is-on .ty-trident-vignette {
+  opacity: 0;
+}
+
+.ty-baltic-backdrop.is-on .ty-trident-horizon,
+.ty-baltic-backdrop.is-on .ty-trident-bloom {
+  opacity: 0.3;
+}
+
+.ty-baltic-backdrop.is-on .ty-trident-stars {
+  opacity: 0.3;
+}
+
+.ty-baltic-backdrop.is-on .ty-trident-spark {
+  opacity: 0.22;
 }

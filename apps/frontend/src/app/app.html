@@ -1,14 +1,13 @@
 @if (particleBackgroundVisible()) {
   <app-particle-background />
 }
-<app-age-call-gate />
+<app-r4v3-home-token [show]="homeTokenVisible()" />
 <app-todolist-preface
   [show]="preface.open()"
   [phase]="preface.phase()"
   [cover]="preface.cover()"
   [beside]="preface.beside()"
   (proceed)="onPrefaceProceed()"
-  (skipLab)="onPrefaceSkipLab()"
 />
 <app-organism-select-drawer
   [show]="ovni.open()"
@@ -17,6 +16,8 @@
   [beside]="preface.beside()"
   (choisi)="onChimeraChosen($event)"
   (ferme)="onChimeraClosed()"
+  (skipLab)="onPrefaceSkipLab()"
+  (continueToOvni)="onPrefaceProceed()"
 />
 
 @if (showHomeActions()) {
@@ -63,7 +64,7 @@
   aria-hidden="true"
 ></div>
 
-@defer (on idle) {
+@defer (on idle; on timer(2000ms)) {
   <app-stairs-canvas
     class="ty-world"
     [class.ty-world--center]="centerSpace()"

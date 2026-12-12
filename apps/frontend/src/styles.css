@@ -104,7 +104,7 @@
         des deux panneaux qui flanquent le jeton : O.V.N.I. à gauche du
         couloir central, préface ToDoList à droite. Les deux composants
         consomment ces variables, aucun calc(50% ±148px) dupliqué ailleurs.
-        Couloir = colonne du jeton (.age-call__shade, 280px centrée).
+        Couloir = colonne du jeton central (280px centrée).
         Inclinaison repos : 12°/3° en xl, 14°/4° en tablette md+lg
         (768–1199, renforcée — paliers ci-dessous), 6°/2° en phone —
         jamais les 22°/7° transitoires des vols d’entrée
@@ -118,7 +118,7 @@
       --ty-beside-perspective: 1400px;
       --ty-beside-yaw: 12deg;
       --ty-beside-pitch: 3deg;
-      /* Fond unique : dégradé de la colonne du jeton (.age-call__shade),
+      /* Fond unique : dégradé de la colonne du jeton central,
          partagé par les panneaux inclinés gauche (O.V.N.I. .tiroir beside)
          et droite (préface --beside __stage) pour un fond continu de
          part et d'autre du couloir central — seules les inclinaisons
@@ -137,8 +137,8 @@
       Tablette / fenêtre à moitié de la largeur desktop (< 1400) :
       le couloir du jeton ne reste pas figé à 280px — à 1024px de large il
       ne laisserait que ~360px par panneau latéral, pas assez pour les
-      chaînes O.V.N.I. Il se rétracte (plancher 200px, garde les boutons
-      d’appel 250px dans l’axe), et sous 1200px les panneaux beside
+      chaînes O.V.N.I. Il se rétracte (plancher 200px, garde le jeton
+      central dans l’axe), et sous 1200px les panneaux beside
       passent en cartes empilées scrollables (voir .fond--beside /
       .ty-preface--beside) plutôt qu’en colonnes latérales tronquées.
     */
@@ -172,9 +172,8 @@
       }
     }
 
-    /* Colonnes tablette paysage/carré : couloir calé sur les actions
-       resserrées (200px, age-call-gate.css) — panneaux latéraux pleins
-       hauteur, jamais tronqués en hauteur. */
+    /* Colonnes tablette paysage/carré : couloir resserré (200px) —
+       panneaux latéraux pleine hauteur, jamais tronqués en hauteur. */
     @media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
       :root {
         --ty-beside-corridor: clamp(200px, 24vw, 280px);
@@ -189,11 +188,14 @@
     }
 
     * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
+    html, body { height: 100%; margin: 0; background: var(--bg-app); }
     app-root { display:flex; flex-direction:column; min-height:100%; height:100%; }
     body {
       font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: transparent;
+      /* Fond blanc d'initialisation (--ty-white) : peint explicitement au lieu
+         du blanc navigateur par défaut, pour que les vues post-labo / PillzBot
+         s'étalent sur le même blanc que la vue d'accueil beside. */
+      background: var(--bg-app);
       color: var(--ink-1);
       min-height: 100vh;
       height: 100%;
@@ -218,7 +220,7 @@
       content: "";
       position: fixed; inset: 0; pointer-events: none; z-index: 0;
       background-image:
-        linear-gradient(color-mix(in srgb, var(--baltic) 12%, transparent) 1px, transparent 1px),
+        linear-gradient(color-mix(in srgb, #8b9dad 12%, transparent) 1px, transparent 1px),
         linear-gradient(90deg, color-mix(in srgb, var(--gold) 10%, transparent) 1px, transparent 1px);
       background-size: 48px 48px;
       mask-image: radial-gradient(ellipse at 50% 30%, #000 18%, transparent 78%);
@@ -726,37 +728,33 @@
    10% on each edge is the PillzBit gutter: the staircase stays bare for the gesture. */
 router-outlet + * { display:flex; flex-direction:column; flex:1; min-height:0; }
 
-app-root > app-age-call-gate {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-app-root > app-age-call-gate:not(:has(.age-call)) {
-  pointer-events: none;
-}
-
-/* Pendant l’appel, la route (login / shell) ne traverse pas le verre fumé.
-   display:none — un enfant en visibility:visible resterait peint. */
-app-root:has(.age-call) app-login,
-app-root:has(.age-call) app-register,
-app-root:has(.age-call) app-shell {
-  display: none !important;
-}
-
 /* Home beside (OVNI gauche / ToDoList droite en biais) : le shell routé
    plat est masqué derrière la composition aérée — plus de colonnes pleine
    taille ni de scène paysage qui transparaissent entre les panneaux.
-   « Passer le labo — mes tâches » (beside off) le réaffiche immédiatement. */
-app-root:has(.ty-preface--beside) app-shell,
-app-root:has(.ty-preface--beside) app-mobile {
+   Exception mode centre (ty-center-space, actif dès l'initialisation en
+   Accueil spatial) : /dashboard sert de fond global dans la zone blanche —
+   panneaux en anneau sur l'arène stairs, inertes et atténués derrière
+   les panneaux beside (z 10010/30000). Refermer le centre (swap-ground)
+   masque de nouveau le shell et rend le couloir au graphe Jarvis.
+   « Passer le labo — mes tâches » (panneau O.V.N.I., beside off) réaffiche le plat. */
+app-root:has(.ty-preface--beside):not(.ty-center-space) app-shell,
+app-root:has(.ty-preface--beside):not(.ty-center-space) app-mobile {
+  display: none !important;
+}
+
+/* Atténuation (opacity/filter) portée par les bindings inline du shell
+   (ShellComponent) : déterministe quelle que soit la cascade des feuilles. */
+app-root.ty-center-space:has(.ty-preface--beside) app-shell,
+app-root.ty-center-space:has(.ty-preface--beside) app-mobile {
+  pointer-events: none !important;
+}
+
+app-root.ty-center-space:has(.ty-preface--beside) app-bg-shell,
+app-root.ty-center-space:has(.ty-preface--beside) app-drawer {
+  pointer-events: none !important;
+}
+
+app-root.ty-center-space:has(.ty-preface--beside) app-drawer {
   display: none !important;
 }
 
@@ -805,29 +803,8 @@ app-root > app-organism-select-drawer:has(.fond--smoked) {
 }
 
 /*
-  Accueil : séquence d’appel devant, plaque tarifaire à droite, carrousel en fond.
-  Le tiroir reste visible (navigation spatiale) mais recule sous le jeton.
-*/
-app-root:has(.age-call) > app-organism-select-drawer {
-  z-index: 40;
-  pointer-events: none !important;
-}
-
-app-root:has(.age-call) app-organism-select-drawer .fond {
-  background: transparent !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  pointer-events: none !important;
-  justify-content: flex-start;
-  align-items: center;
-  padding-left: 1.25rem;
-}
-
-/*
   Géométrie du tiroir O.V.N.I. en beside : source unique dans le composant
   (organism-select-drawer.css, .fond--beside / .fond--smoked .tiroir).
-  L'ancien miroir global en !important est supprimé : il écrasait le CSS
-  encapsulé du composant pendant l'appel et imposait une double maintenance.
   Seules les règles d'hôte ci-dessus (position, z-index, vars) restent ici.
 */
 
@@ -837,7 +814,7 @@ app-root:has(.age-call) app-organism-select-drawer .fond {
 /* Paliers tablette paysage/portrait du tiroir : voir les media queries
    correspondantes dans organism-select-drawer.css (source unique). */
 
-app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
+app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(app-r4v3-home-token):not(.ty-home-actions) {
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
@@ -869,7 +846,7 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
   the dashboard. Phone (below md) is full-bleed.
 */
 @media (max-width: 1399.98px) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(app-r4v3-home-token):not(.ty-home-actions) {
     margin: 0.35rem 10vw 3.85rem;
     height: calc(100dvh - 4.2rem);
     max-height: calc(100dvh - 4.2rem);
@@ -886,7 +863,7 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
 }
 
 @media (max-width: 767.98px) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(app-r4v3-home-token):not(.ty-home-actions) {
     margin: 0;
     width: 100%;
     max-width: 100%;
@@ -907,7 +884,7 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
   One circle = PillzBot stage. External effects inspired by
   https://tridentstars.maserati.com/en (void + horizon glow + starfield).
 */
-app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
+app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(app-r4v3-home-token):not(.ty-home-actions) {
   z-index: 3;
   width: 100vw;
   max-width: 100vw;
@@ -970,12 +947,14 @@ app-root.ty-center-space app-mobile {
 
 /* Modals own the pointer. The WebGL plane yields while they are open. */
 app-root:has(.ty-preface:not(.ty-preface--cover):not([data-phase='staged']):not([data-phase='leaving'])) .stairs-canvas__webgl,
-app-root:has(.age-call) .stairs-canvas__webgl,
 app-root:has(.fond) .stairs-canvas__webgl {
   pointer-events: none !important;
 }
 
-/* Fond semi-opaque : la cover ToDoList (patron Niha0) reste lisible dessous. */
+/* Cover ToDoList parquée derrière la scène post-labo : le backdrop noir
+   Trident est masqué, et le sol PillzBot garde sa pleine opacité sur le
+   fond blanc de la cover (--ty-white, voir todolist-preface.css) au lieu
+   d'être atténué à 24% sur le voile sombre. */
 app-root:has(.ty-preface--cover) > .ty-baltic-backdrop,
 app-root:has(.ty-preface--cover) > .ty-arena-halo {
   opacity: 0 !important;
@@ -988,7 +967,7 @@ body:has(.ty-preface--cover)::before {
 }
 
 app-root:has(.ty-preface--cover) .stairs-canvas__webgl {
-  opacity: 0.24;
+  opacity: 1;
 }
 
 /* Auth pages stay clickable above the WebGL plane */
@@ -1397,8 +1376,8 @@ app-root.ty-center-space .panel-b {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions),
-  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(app-r4v3-home-token):not(.ty-home-actions),
+  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(app-r4v3-home-token):not(.ty-home-actions) {
     transition: none !important;
   }
   app-root.ty-center-space app-bg-shell {
@@ -1559,12 +1538,6 @@ html.ty-lite .ty-trident-bloom {
    (ty-center-space) garde la scène à pleine intensité. */
 app-root:not(.ty-center-space) .stairs-canvas__webgl {
   opacity: 0.38;
-}
-
-/* Pendant l'appel : la scène stairs derrière le jeton est fortement
-   atténuée — les halos/étincelles restent confinés au couloir central. */
-app-root:has(.age-call):not(.ty-center-space) .stairs-canvas__webgl {
-  opacity: 0.16;
 }
 
 /* Téléphones (iPhone SE, Galaxy S10/S10+) : la page défile UNE fois,

@@ -27,28 +27,21 @@
         aria-label="Drag the right edge to tilt this panel up to 75 degrees · arrow keys adjust · double-click resets"
         title="Right edge = hinge on the browser edge · drag to tilt up to 75° · arrow keys · double-click = reset"
       ></button>
-      <header class="ty-preface__hero row align-items-end g-2" data-drag-handle title="Drag to move · tilt handle = inclination">
-        <div class="col-12 col-lg-7">
-          <!-- Coin supérieur gauche : inclinaison d'angle + drag & drop du panneau. -->
-          <div class="ty-preface__corner-controls">
-            <button type="button" class="ty-tilthandle" data-tilt-handle aria-label="Drag to tilt this panel · arrow keys adjust · double-click resets" title="Drag to tilt · arrow keys · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
-            <button type="button" class="ty-tilthandle ty-dragbtn" data-drag-handle aria-label="Drag to move this panel · arrow keys adjust · double-click resets" title="Drag &amp; drop — move this panel · arrow keys · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
-            <button type="button" class="ty-tilthandle" data-reset-view aria-label="Reset panel position and tilt" title="Reset view — position + tilt"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
-          </div>
-          <p class="ty-preface__kicker meta mb-1">@R4V3army · TreeYear Resurgence</p>
-          <h1 id="preface-titre" class="ty-preface__brand mb-1">ToDoList</h1>
-          <p class="ty-preface__acronym mb-0" aria-label="To Do List Tree Year">
-            <span>To</span> <span>Do</span> <span class="hub">List</span> <span>Tree</span> <span>Year</span>
-          </p>
+      <!-- Première ligne horizontale, tout en haut : contrôles dans l'angle
+           gauche (inchangés), ToDoList en fracture centré au milieu,
+           To Do List Tree Year dans l'angle droit. Les deux boutons d'accès
+           au laboratoire vivent désormais dans le composant O.V.N.I.
+           (organism-select-drawer). -->
+      <header class="ty-preface__hero" data-drag-handle title="Drag to move · tilt handle = inclination">
+        <div class="ty-preface__corner-controls">
+          <button type="button" class="ty-tilthandle" data-tilt-handle aria-label="Drag to tilt this panel · arrow keys adjust · double-click resets" title="Drag to tilt · arrow keys · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+          <button type="button" class="ty-tilthandle ty-dragbtn" data-drag-handle aria-label="Drag to move this panel · arrow keys adjust · double-click resets" title="Drag &amp; drop — move this panel · arrow keys · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+          <button type="button" class="ty-tilthandle" data-reset-view aria-label="Reset view — toggle initial flush position / 50 degree angled panel" title="Reset view — bascule position initiale à ras du bord (miroir) / biais 50°"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
         </div>
-        <div class="col-12 col-lg-5 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
-          <button type="button" class="btn btn-sm btn-ghost ty-preface__skiplab" (click)="skipLab.emit()">
-            Passer le labo — mes tâches
-          </button>
-          <button type="button" class="btn btn-sm btn-gold ty-preface__skip" (click)="proceed.emit()">
-            Continue to O.V.N.I. &rarr;
-          </button>
-        </div>
+        <h1 id="preface-titre" class="ty-preface__brand">ToDoList</h1>
+        <p class="ty-preface__acronym" aria-label="To Do List Tree Year">
+          <span>To</span> <span>Do</span> <span class="hub">List</span> <span>Tree</span> <span>Year</span>
+        </p>
       </header>
 
       <div class="row g-3 ty-preface__split">
@@ -224,6 +217,206 @@
                 }
               </div>
               <p class="meta mt-2 mb-0 ty-preface__foot">Tous les profils TreeYear sont gratuits. <a routerLink="/confidentialite">Confidentialité</a></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tableau Kanban GitHub Project (maquette docs/TreeYear_Client_Board_GitHubAD.png) :
+           colonnes = TASK.COD_STATUS (MCD) → table `tasks` (MLD/MPD), une carte = une ligne TASK. -->
+      <div class="row g-3 ty-preface__board mt-1">
+        <section class="col-12" aria-labelledby="preface-board-titre">
+          <div class="panel ty-preface__card w-100">
+            <div class="panel-h">
+              <h2 id="preface-board-titre" class="h6 mb-0">GitHub Project · Tableau TASK</h2>
+              <span class="code-chip">MCD TASK → `tasks` · FK_USER · RG03–RG13</span>
+            </div>
+            <div class="panel-b">
+              @if (!auth.isLoggedIn()) {
+                <p class="meta mb-0" role="status">
+                  Aucune carte sans session — <span class="code-chip">RG02 · T11</span>
+                  connecte-toi ci-dessus pour alimenter le tableau.
+                </p>
+              } @else {
+                <div class="ty-board__toolbar" role="group" aria-label="Filtres du tableau">
+                  <div class="ty-board__pills" role="group" aria-label="Filtre statut · T08">
+                    @for (f of statusFilters; track f) {
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        [class.btn-gold]="tasks.filter() === f"
+                        [class.btn-ghost]="tasks.filter() !== f"
+                        [attr.aria-pressed]="tasks.filter() === f"
+                        (click)="setStatusFilter(f)"
+                      >{{ f === 'ALL' ? 'Tous' : f }}</button>
+                    }
+                  </div>
+                  <div class="ty-board__pills" role="group" aria-label="Filtre priorité · T09">
+                    @for (p of priorityFilters; track p) {
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        [class.btn-gold]="tasks.priorityFilter() === p"
+                        [class.btn-ghost]="tasks.priorityFilter() !== p"
+                        [attr.aria-pressed]="tasks.priorityFilter() === p"
+                        (click)="setPriorityFilter(p)"
+                      >{{ p === 'ALL' ? 'Priorité' : p }}</button>
+                    }
+                  </div>
+                  <button type="button" class="btn btn-sm btn-gold" (click)="startCreate()">+ Nouvelle tâche</button>
+                  <span class="meta">Glisser-déposer = changer COD_STATUS · clic carte = modifier</span>
+                </div>
+
+                @if (tasks.error()) {
+                  <p class="meta mb-2 ty-preface__error" role="alert">{{ tasks.error() }}</p>
+                }
+                @if (tasks.loading()) {
+                  <p class="meta mb-2" aria-live="polite">Chargement TASK…</p>
+                }
+
+                @if (showForm()) {
+                  <form class="ty-board__form panel mb-3" (submit)="$event.preventDefault(); saveTask()">
+                    <div class="panel-h">
+                      <h3 class="h6 mb-0">{{ editingId() ? 'Modifier TASK · UPDATE' : 'Nouvelle TASK · INSERT' }}</h3>
+                      <span class="code-chip">{{ editingId() ? 'COD_TASK #' + editingId() : 'table `tasks`' }}</span>
+                    </div>
+                    <div class="panel-b">
+                      <label class="form-label meta" for="board-title">LIB_TITLE * · RG07 · VARCHAR(120)</label>
+                      <input
+                        id="board-title"
+                        name="lib_title"
+                        class="form-control field mb-2"
+                        maxlength="120"
+                        placeholder="Nouvelle tâche…"
+                        [(ngModel)]="tTitle"
+                        required
+                      />
+                      <div class="row g-2">
+                        <div class="col-6 col-md-3">
+                          <label class="form-label meta" for="board-status">COD_STATUS * · RG10</label>
+                          <select id="board-status" name="cod_status" class="form-select form-select-sm field" [(ngModel)]="tStatus" required>
+                            <option value="A_FAIRE">A_FAIRE</option>
+                            <option value="EN_COURS">EN_COURS</option>
+                            <option value="TERMINE">TERMINE</option>
+                          </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                          <label class="form-label meta" for="board-priority">COD_PRIORITY * · RG11</label>
+                          <select id="board-priority" name="cod_priority" class="form-select form-select-sm field" [(ngModel)]="tPriority" required>
+                            <option value="BASSE">BASSE</option>
+                            <option value="MOYENNE">MOYENNE</option>
+                            <option value="HAUTE">HAUTE</option>
+                          </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                          <label class="form-label meta" for="board-due">DAT_DUE · RG12</label>
+                          <input id="board-due" name="dat_due" class="form-control field" type="date" [(ngModel)]="tDue" />
+                        </div>
+                        <div class="col-6 col-md-3 d-flex align-items-end gap-1 pb-1">
+                          <button type="submit" class="btn btn-sm btn-gold">{{ editingId() ? 'Enregistrer' : 'Créer' }}</button>
+                          <button type="button" class="btn btn-sm btn-ghost" (click)="cancelForm()">Annuler</button>
+                        </div>
+                      </div>
+                      <label class="form-label meta mt-2" for="board-desc">TXT_DESCRIPTION</label>
+                      <textarea id="board-desc" name="txt_description" class="form-control field" rows="2" [(ngModel)]="tDesc"></textarea>
+                      @if (formError()) {
+                        <p class="meta mt-2 mb-0 ty-preface__error" role="alert">{{ formError() }}</p>
+                      }
+                    </div>
+                  </form>
+                }
+
+                <div class="ty-board" aria-label="Tableau Kanban des tâches">
+                  @for (col of columns; track col.id; let ci = $index) {
+                    <section
+                      class="ty-board__col"
+                      [class.is-over]="dragOver() === col.id"
+                      [attr.aria-label]="col.id + ' · ' + col.label"
+                      (dragover)="onColumnDragOver($event, col.id)"
+                      (dragleave)="dragOver.set(null)"
+                      (drop)="onColumnDrop($event, col.id)"
+                    >
+                      <header class="ty-board__col-h">
+                        <h3 class="h6 mb-0">{{ col.id }} <span class="meta">· {{ col.label }}</span></h3>
+                        <span class="code-chip">{{ columnTasks(col.id).length }}</span>
+                        <button type="button" class="btn btn-sm btn-ghost ty-board__add" (click)="startCreate(col.id)" [attr.aria-label]="'Nouvelle tâche ' + col.id" title="Nouvelle tâche dans cette colonne">+</button>
+                      </header>
+                      <p class="meta ty-board__code mb-2">COD_STATUS = '{{ col.id }}' · idx_tasks_user_status</p>
+                      <div class="ty-board__cards">
+                        @if (columnTasks(col.id).length === 0) {
+                          <p class="meta mb-0">Aucune carte — glisse une tâche ici.</p>
+                        }
+                        @for (t of columnTasks(col.id); track t.id) {
+                          <article
+                            class="ty-board__card"
+                            [class.overdue]="tasks.isOverdue(t)"
+                            [class.done]="t.status === 'TERMINE'"
+                            tabindex="0"
+                            draggable="true"
+                            title="Glisser vers une colonne pour changer de statut · cliquer pour modifier"
+                            (dragstart)="onDragStart($event, t)"
+                            (dragend)="onDragEnd()"
+                            (click)="onCardClick($event, t)"
+                            (keydown)="onCardKey($event, t)"
+                            [attr.aria-label]="'Tâche ' + t.title + ' · ' + t.status"
+                          >
+                            <div class="ty-board__card-top">
+                              <span class="ty-board__prio" [ngClass]="priorityClass(t.priority)">{{ t.priority }}</span>
+                              <span class="code-chip">COD_TASK #{{ t.id }}</span>
+                            </div>
+                            <h4 class="h6 mb-1" [title]="t.title">{{ t.title }}</h4>
+                            <p class="meta mb-0">
+                              DAT_DUE {{ t.due_date || '—' }}
+                              @if (tasks.isOverdue(t)) { · <strong>overdue · T12</strong> }
+                            </p>
+                            @if (t.description) {
+                              <p class="meta mb-0">{{ t.description }}</p>
+                            }
+                            @if (pendingDelete() === t.id) {
+                              <p class="meta mt-2 mb-1" role="alert">Supprimer définitivement « {{ t.title }} » ? · RG06</p>
+                              <div class="ty-board__actions">
+                                <button type="button" class="btn btn-sm btn-danger" (click)="confirmDelete()">Confirmer</button>
+                                <button type="button" class="btn btn-sm btn-ghost" (click)="cancelDelete()">Annuler</button>
+                              </div>
+                            } @else {
+                              <div class="ty-board__actions mt-2">
+                                <button type="button" class="btn btn-sm btn-ghost" [disabled]="ci === 0" (click)="moveStatus(t, columns[ci - 1].id)" [attr.aria-label]="'Reculer ' + t.title" title="Colonne précédente">&larr;</button>
+                                <button type="button" class="btn btn-sm btn-ghost" [disabled]="ci === columns.length - 1" (click)="moveStatus(t, columns[ci + 1].id)" [attr.aria-label]="'Avancer ' + t.title" title="Colonne suivante">&rarr;</button>
+                                <button type="button" class="btn btn-sm btn-ghost" (click)="startEdit(t)" [attr.aria-label]="'Modifier ' + t.title">Modifier</button>
+                                <button type="button" class="btn btn-sm btn-ghost" (click)="askDelete(t)" [attr.aria-label]="'Supprimer ' + t.title">Supprimer</button>
+                              </div>
+                            }
+                          </article>
+                        }
+                      </div>
+                    </section>
+                  }
+                </div>
+
+                <details class="ty-board__legacy">
+                  <summary class="meta">Vue existante complète — liste / tableau / PillzTask (task-board d'origine, mêmes signaux)</summary>
+                  <div class="ty-board__legacy-wrap">
+                    <app-task-board (openTask)="startEdit($event)" (editTask)="startEdit($event)" (removeTask)="removeFromBoard($event)" />
+                  </div>
+                </details>
+
+                <div class="ty-board__slot">
+                  @if (ty.currentSlot(); as s) {
+                    <span class="code-chip">SLOT_BLOCK</span>
+                    <span class="meta">{{ s.band }} · bloc {{ s.block_index + 1 }}/10 · {{ s.status }} · 5+1</span>
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="applyNow()">Apply</button>
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="completeNow()">Done</button>
+                    <button type="button" class="btn btn-sm btn-gold" [disabled]="!ty.claimableSlot()" (click)="claimNow()">Claim +1 M4T3R</button>
+                  } @else {
+                    <span class="meta">SLOT_BLOCK · aucun slot courant</span>
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="reloadSlots()">Recharger</button>
+                  }
+                  <span class="meta">BOL_M4T3R_CLAIMED {{ ty.claimedToday() }}/240 j · NBR_M4T3R_BALANCE {{ auth.user()?.m4t3r_balance ?? 0 }} · année {{ ty.yearEarned() }}/87600</span>
+                  @if (ty.toast()) {
+                    <span class="meta" role="status">{{ ty.toast() }}</span>
+                  }
+                </div>
+              }
             </div>
           </div>
         </section>

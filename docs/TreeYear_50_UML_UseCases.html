@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TreeYear · 50 UML Use Cases</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1117; --panel: #161b22; --border: #30363d;
+      --text: #e6edf3; --muted: #8b949e; --baltic: #1a598c; --gold: #d9b340;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, sans-serif; background: var(--bg); color: var(--text); }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      padding: 1rem 1.5rem; background: #161b22ee; backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 1.15rem; }
+    h1 span { color: var(--gold); }
+    .meta { font-family: "IBM Plex Mono", monospace; font-size: .75rem; color: var(--muted); }
+    .filters { display: flex; flex-wrap: wrap; gap: .4rem; padding: .75rem 1.5rem; border-bottom: 1px solid var(--border); }
+    .filters button {
+      border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+      border-radius: 999px; padding: .35rem .75rem; font-size: .75rem; cursor: pointer;
+    }
+    .filters button.active, .filters button:hover { color: #fff; border-color: var(--baltic); background: #1a598c44; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1rem; padding: 1.25rem 1.5rem 3rem;
+    }
+    .uc {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: .85rem; display: flex; flex-direction: column; gap: .65rem;
+    }
+    .uc header-row { display: flex; justify-content: space-between; align-items: center; }
+    .id { font-family: "IBM Plex Mono", monospace; color: var(--gold); font-size: .78rem; font-weight: 600; }
+    .sys { font-size: .68rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: .15rem .5rem; }
+    svg { width: 100%; height: auto; background: #010409; border-radius: 8px; border: 1px solid #21262d; }
+    .map {
+      margin: 1.25rem 1.5rem; padding: 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--panel);
+    }
+    .map h2 { margin: 0 0 .75rem; font-size: 1rem; }
+    .map .actors { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .chip { font-size: .72rem; padding: .3rem .6rem; border-radius: 6px; background: #21262d; border: 1px solid var(--border); }
+    a.nav { color: var(--gold); text-decoration: none; font-size: .85rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>TreeYear M4T3R · <span>50 diagrammes UML Use Case</span></h1>
+      <div class="meta">Appliqués au CDC client · RG01–13 · T01–T12 · faucet · Skuad · shell · 3D · PWA</div>
+    </div>
+    <a class="nav" href="../desktop/screens/index.html">→ 10 écrans Desktop</a>
+  </header>
+
+  <section class="map">
+    <h2>Carte système (acteurs → TreeYear)</h2>
+    <div class="actors" id="actor-map"></div>
+    <p class="meta" style="margin:.75rem 0 0">Chaque carte ci-dessous = 1 diagramme use case UML (acteur + ovale + frontière système). Lié à l’écran drawer S01–S10.</p>
+  </section>
+
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+
+  <script>
+    const UCS = [
+      ["UC01","Visiteur","S'inscrire","Auth","T01","S02"],
+      ["UC02","Visiteur","Se connecter (password)","Auth","RG02 T03","S02"],
+      ["UC03","Visiteur","Se connecter OAuth Discord","Auth","OAuth2","S02"],
+      ["UC04","Joueur","Se déconnecter","Auth","SESSION","S02"],
+      ["UC05","Système","Refuser e-mail dupliqué","Auth","RG01 T02","S02"],
+      ["UC06","Système","Refuser mauvais mot de passe","Auth","T04","S02"],
+      ["UC07","Système","Redirect sans session","Auth","RG02 T11","S02"],
+      ["UC08","Système","Protéger CSRF / login attempts","Auth","Sécurité","S02"],
+      ["UC09","Joueur","Créer une tâche","Tasks","RG04,07–09 T05","S03"],
+      ["UC10","Joueur","Modifier une tâche","Tasks","RG05 T06","S03"],
+      ["UC11","Joueur","Supprimer une tâche","Tasks","RG06 T07","S04"],
+      ["UC12","Joueur","Filtrer par statut","Tasks","RG10 T08","S01"],
+      ["UC13","Joueur","Filtrer par priorité","Tasks","RG11 T09","S01"],
+      ["UC14","Système","Signaler échéance dépassée","Tasks","RG12 T12","S04"],
+      ["UC15","Système","Isoler tâches par owner","Tasks","RG03,05 T10","S04"],
+      ["UC16","Joueur","Posséder plusieurs tâches","Tasks","RG04","S01"],
+      ["UC17","Système","Exiger titre non vide","Tasks","RG07","S03"],
+      ["UC18","Système","Valider enum statut","Tasks","RG08 RG10","S03"],
+      ["UC19","Système","Valider enum priorité","Tasks","RG09 RG11","S03"],
+      ["UC20","Système","Conserver tâches terminées","Tasks","RG13","S01"],
+      ["UC21","Joueur","Voir atome courant","Slots","5+1","S10"],
+      ["UC22","Joueur","Apply sur un bloc","Slots","todo→doing","S05"],
+      ["UC23","Joueur","Marquer bloc done","Slots","doing→done","S05"],
+      ["UC24","Joueur","Skip un bloc","Slots","skipped","S05"],
+      ["UC25","Joueur","Couper bande /OFF","Slots","cendre","S05"],
+      ["UC26","Joueur","Claim faucet +1 M4T3R","Économie","faucet","S06"],
+      ["UC27","Système","Idempotence claim / slot_id","Économie","UNIQUE claim","S06"],
+      ["UC28","Joueur","Lier tâche ↔ slot","Slots","FK_TASK","S10"],
+      ["UC29","Système","Jouer son redeem","Économie","AUDIO_REDEEM","S06"],
+      ["UC30","Joueur","Lire escalier past/now/next","3D","ASSET_3D","S01"],
+      ["UC31","Système","Appliquer bandes SLEEP…PERSO","Slots","7 bandes","S10"],
+      ["UC32","Joueur","Pointeuse Discord hello/bye","Slots","12:42 / 18:00","S05"],
+      ["UC33","Joueur","Consulter solde M4T3R","Économie","BALANCE","S01"],
+      ["UC34","Joueur","Lancer challenge wager","Championship","1–100","S07"],
+      ["UC35","Joueur","Voir leaderboard all-time","Championship","scope","S01"],
+      ["UC36","Joueur","Voir leaderboard 24h","Championship","scope","S01"],
+      ["UC37","Joueur","Suivre streak","Championship","streak","S01"],
+      ["UC38","Joueur","Rejoindre Skuad","Org","Skuad","S08"],
+      ["UC39","Système","Prélever 5% Skuad sur claim","Économie","caisse","S06"],
+      ["UC40","Joueur","Entrer Guild HolloR4V3nation","Org","Guild","S08"],
+      ["UC41","Joueur","Versus Admin Global","Championship","seed","S07"],
+      ["UC42","Joueur","Multi-appartenance League","Org","League","S08"],
+      ["UC43","Joueur","Dialoguer shell minotOR","Shell","MINOTOR_PREF","S05"],
+      ["UC44","Joueur","Vue TreeYear 3D","3D","GLTF","S10"],
+      ["UC45","Joueur","Vue Arène","3D","multi","S08"],
+      ["UC46","Joueur","Leaderboard 3D","3D","rank","S08"],
+      ["UC47","Joueur","Guild Hall","3D","hall","S08"],
+      ["UC48","Joueur","Export weekly CSV/JSON/DOCX/PPTX","Export","weekly","S09"],
+      ["UC49","Joueur","Installer / utiliser PWA","PWA","widget","S09"],
+      ["UC50","Joueur","Régler avatar / PLAYER_SEED","Settings","ASSET_3D×10","S09"]
+    ].map(([id,actor,name,system,rg,screen]) => ({id,actor,name,system,rg,screen}));
+
+    const systems = [...new Set(UCS.map(u => u.system))];
+    const actors = [...new Set(UCS.map(u => u.actor))];
+
+    document.getElementById('actor-map').innerHTML = actors.map(a => {
+      const n = UCS.filter(u => u.actor === a).length;
+      return `<span class="chip">${a} · ${n} UC</span>`;
+    }).join('') + systems.map(s => `<span class="chip" style="border-color:#1a598c">${s}</span>`).join('');
+
+    const filters = document.getElementById('filters');
+    filters.innerHTML = ['Tous', ...systems].map((s,i) =>
+      `<button data-sys="${s}" class="${i===0?'active':''}">${s}</button>`
+    ).join('');
+
+    function diagram(u) {
+      const label = u.name.length > 28 ? u.name.slice(0,26) + '…' : u.name;
+      return `<svg viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${u.id}">
+        <rect x="88" y="18" width="210" height="114" rx="6" fill="none" stroke="#30363d" stroke-dasharray="4 3"/>
+        <text x="98" y="34" fill="#8b949e" font-size="9" font-family="IBM Plex Mono,monospace">${u.system}</text>
+        <ellipse cx="195" cy="82" rx="78" ry="28" fill="#0d1117" stroke="#d9b340" stroke-width="1.5"/>
+        <text x="195" y="78" text-anchor="middle" fill="#e6edf3" font-size="10" font-family="Inter,sans-serif" font-weight="600">${label}</text>
+        <text x="195" y="92" text-anchor="middle" fill="#d9b340" font-size="8" font-family="IBM Plex Mono,monospace">${u.id}</text>
+        <circle cx="36" cy="70" r="10" fill="none" stroke="#8b949e"/>
+        <line x1="36" y1="80" x2="36" y2="108" stroke="#8b949e"/>
+        <line x1="36" y1="90" x2="22" y2="100" stroke="#8b949e"/>
+        <line x1="36" y1="90" x2="50" y2="100" stroke="#8b949e"/>
+        <line x1="36" y1="108" x2="24" y2="128" stroke="#8b949e"/>
+        <line x1="36" y1="108" x2="48" y2="128" stroke="#8b949e"/>
+        <text x="36" y="142" text-anchor="middle" fill="#8b949e" font-size="9">${u.actor}</text>
+        <line x1="46" y1="78" x2="117" y2="82" stroke="#58a6ff" stroke-width="1.25"/>
+      </svg>`;
+    }
+
+    function render(sys) {
+      const list = sys === 'Tous' ? UCS : UCS.filter(u => u.system === sys);
+      document.getElementById('grid').innerHTML = list.map(u => `
+        <article class="uc" data-sys="${u.system}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="id">${u.id}</span>
+            <span class="sys">${u.system} · ${u.screen}</span>
+          </div>
+          ${diagram(u)}
+          <div style="font-size:.85rem;font-weight:600">${u.name}</div>
+          <div class="meta">${u.rg} · acteur ${u.actor}</div>
+        </article>`).join('');
+    }
+
+    filters.addEventListener('click', e => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      filters.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render(btn.dataset.sys);
+    });
+    render('Tous');
+  </script>
+</body>
+</html>

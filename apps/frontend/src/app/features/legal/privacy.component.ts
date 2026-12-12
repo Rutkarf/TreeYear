@@ -15,10 +15,10 @@ import { RouterLink } from '@angular/router';
         <li><strong>Tâches et progression</strong> : tes tâches, blocs TreeYear et solde M4T3R liés à ton compte.</li>
         <li><strong>Sécurité</strong> : tentatives de connexion (e-mail testé + adresse IP), conservées
           <strong>7 jours</strong> puis supprimées automatiquement (anti-force-brute).</li>
-        <li><strong>Mesure d'audience</strong> : événements anonymes d'entonnoir (gate, création de tâche…),
+        <li><strong>Mesure d'audience</strong> : événements anonymes d'entonnoir (accueil, création de tâche…),
           sans adresse IP ni contenu de tes tâches ; journal tronqué en rotation (1000 entrées max).</li>
         <li><strong>Stockage local de ton navigateur</strong> : préférences d'affichage (vue des tâches, position
-          des panneaux), tampon d'événements d'audience, état de passage de la vérification d'âge (12 mois).</li>
+          des panneaux), tampon d'événements d'audience.</li>
       </ul>
 
       <h2>Cookies</h2>
@@ -34,9 +34,8 @@ import { RouterLink } from '@angular/router';
       </ul>
 
       <h2>Principes</h2>
-      <p>TreeYear fonctionne sur la confiance : la vérification d'âge est déclarative
-        (auto-déclaration 21 ans et 3 mois), aucun refus n'entraîne de sanction ni de bannissement,
-        et aucune adresse IP n'est conservée pour punir un refus.</p>
+      <p>L'entrée du site est libre : aucun contrôle déclaratif n'est demandé
+        et aucune adresse IP n'est conservée pour interdire l'accès.</p>
 
       <p><a class="legal__back" routerLink="/dashboard">← Retour au tableau de bord</a></p>
     </main>

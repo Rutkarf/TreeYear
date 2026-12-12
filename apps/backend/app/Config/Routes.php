@@ -30,10 +30,6 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
     // Entonnoir anonymisé (A5) : réception sendBeacon, zéro donnée personnelle.
     $routes->post('analytics/collect', 'Api\AnalyticsController::collect');
 
-    // Age-gate access control (called before sign-in, no CSRF-sensible body)
-    $routes->get('access/status', 'Api\AccessController::status');
-    $routes->post('access/age-decline', 'Api\AccessController::ageDecline');
-
     // Public catalogues (no per-user data — browsable before sign-in)
     $routes->get('treeyear/bands', 'Api\TreeYearController::bands');
     $routes->get('treeyear/themes', 'Api\TreeYearController::themes');

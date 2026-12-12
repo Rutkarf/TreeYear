@@ -29,3 +29,26 @@
   background: transparent;
   pointer-events: none;
 }
+
+/*
+ * OrbitControls du graphe Jarvis : zone transparente du couloir central
+ * (entre les panneaux beside, autour du jeton R4V3 garé au centre).
+ * Seule cette zone capte les pointeurs ; les panneaux (z supérieurs),
+ * le jeton d'appel/accueil et les boutons restent au-dessus.
+ */
+.particle-orbit-capture {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: min(var(--ty-beside-corridor, 280px), 100vw);
+  height: 100%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.particle-orbit-capture:active {
+  cursor: grabbing;
+}

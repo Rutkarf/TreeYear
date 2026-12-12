@@ -60,6 +60,9 @@
   right: calc(50% + var(--ty-beside-corridor, 280px) / 2);
   width: auto;
   height: auto;
+  /* Même taille que la préface beside en miroir : le plafond modal
+     (54rem, drawer.css) ferait un panneau plus court à l’initialisation. */
+  max-height: none;
   opacity: 1;
   pointer-events: auto;
   animation: none;
@@ -359,7 +362,7 @@
 
   .fond.fond--beside .acronym {
     font-size: 0.75rem;
-    margin-top: 0.1rem;
+    margin: 0;
   }
 
   .fond.fond--beside .corps,
@@ -720,7 +723,7 @@
   .fond .tiroir .corps {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
     gap: 0.5rem;
     overflow: hidden;
   }
@@ -730,6 +733,7 @@
   .fond .chaines,
   .fond .stage-wrap,
   .fond .fiche,
+  .fond .ovni-access-actions,
   .fond .random-pick {
     min-width: 0;
   }
@@ -757,8 +761,12 @@
     grid-row: 5;
   }
 
-  .fond .random-pick {
+  .fond .ovni-access-actions {
     grid-row: 6;
+  }
+
+  .fond .random-pick {
+    grid-row: 7;
   }
 
   .fond.fond--beside .chaines .fil,
@@ -881,6 +889,13 @@
     font-size: 0.75rem;
     padding: 0.25rem 0.35rem;
   }
+
+  .fond .ovni-access-actions__skip,
+  .fond .ovni-access-actions__continue {
+    font-size: 0.72rem;
+    padding: 0.35rem 0.5rem;
+    min-height: 2.25rem;
+  }
 }
 
 /*
@@ -895,10 +910,8 @@
     padding-bottom: 0.4rem;
   }
 
-  .fond.fond--beside .acronym,
-  .fond.fond--smoked .acronym {
-    display: none;
-  }
+  /* L'acronyme n'est plus masqué ici : il vit sur la première ligne du
+     bandeau (absolu, centré), il ne coûte plus une ligne de hauteur. */
 
   .fond.fond--beside .lede,
   .fond.fond--smoked .lede {
@@ -1032,5 +1045,140 @@
     height: 10.5rem;
     min-height: 10.5rem;
     overflow: visible;
+  }
+}
+
+/*
+ * Première ligne du bandeau (beside/smoked) : titre à gauche, acronyme
+ * centré sur la même ligne (absolu — base dans organism-select-drawer.css),
+ * boutons à droite dont le retour juste avant le Tilt. Le panneau beside
+ * fait ~50vw − couloir/2 : la ligne ne tient qu'en resserrant titre,
+ * acronyme et boutons selon la largeur. L'acronyme se masque là où même
+ * resserré il chevaucherait (cartes étroites, tablette paysage), comme
+ * il l'était déjà sur téléphone — titre et boutons restent sur la ligne.
+ */
+
+/* ≥ 1600px (panneau ≥ 660px) : boutons 44px conservés, titre borné, acronyme resserré. */
+@media (min-width: 1600px) {
+  .fond.fond--beside .titre-bloc h2,
+  .fond.fond--smoked .titre-bloc h2 {
+    font-size: clamp(1.25rem, 1.15vw, 1.5rem);
+    white-space: nowrap;
+  }
+
+  .fond.fond--beside .acronym,
+  .fond.fond--smoked .acronym {
+    font-size: 0.68rem;
+  }
+}
+
+/* ≥ 1800px (panneau ≥ 760px) : l'acronyme retrouve sa taille de base. */
+@media (min-width: 1800px) {
+  .fond.fond--beside .acronym,
+  .fond.fond--smoked .acronym {
+    font-size: 0.75rem;
+  }
+}
+
+/* 1366–1399px (panneau ~535–560px) : bandeau resserré, boutons à 36px, acronyme réduit. */
+@media (min-width: 1366px) and (max-width: 1399.98px) {
+  .fond.fond--beside .bandeau .ty-tilthandle,
+  .fond.fond--smoked .bandeau .ty-tilthandle {
+    width: 2.25rem;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+
+  .fond.fond--beside .titre-bloc h2,
+  .fond.fond--smoked .titre-bloc h2 {
+    font-size: 1.08rem;
+    white-space: nowrap;
+  }
+
+  .fond.fond--beside .acronym,
+  .fond.fond--smoked .acronym {
+    font-size: 0.54rem;
+  }
+}
+
+/* 1400–1599px (panneau 560–660px) : même resserrement, acronyme un peu plus grand. */
+@media (min-width: 1400px) and (max-width: 1599.98px) {
+  .fond.fond--beside .bandeau .ty-tilthandle,
+  .fond.fond--smoked .bandeau .ty-tilthandle {
+    width: 2.25rem;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+
+  .fond.fond--beside .titre-bloc h2,
+  .fond.fond--smoked .titre-bloc h2 {
+    font-size: 1.08rem;
+    white-space: nowrap;
+  }
+
+  .fond.fond--beside .acronym,
+  .fond.fond--smoked .acronym {
+    font-size: 0.57rem;
+  }
+}
+
+/* 1200–1365px (panneau 468–535px) : pas de place pour l'acronyme sur la ligne. */
+@media (min-width: 1200px) and (max-width: 1365.98px) {
+  .fond.fond--beside .bandeau .ty-tilthandle,
+  .fond.fond--smoked .bandeau .ty-tilthandle {
+    width: 2.25rem;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+
+  .fond.fond--beside .titre-bloc h2,
+  .fond.fond--smoked .titre-bloc h2 {
+    font-size: 1.1rem;
+    white-space: nowrap;
+  }
+
+  .fond.fond--beside .acronym,
+  .fond.fond--smoked .acronym {
+    display: none;
+  }
+}
+
+/* < 1200px : cartes beside étroites — boutons du bandeau à 36px, titre sur une ligne. */
+@media (max-width: 1199.98px) {
+  .fond.fond--beside .bandeau .ty-tilthandle,
+  .fond.fond--smoked .bandeau .ty-tilthandle {
+    width: 2.25rem;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+
+  .fond.fond--beside .titre-bloc h2,
+  .fond.fond--smoked .titre-bloc h2 {
+    white-space: nowrap;
+  }
+}
+
+/*
+ * Tablette portrait (768–1199, rangée pleine largeur ≥ 700px utiles) :
+ * la place revient — l'acronyme réapparaît sur la première ligne,
+ * en version resserrée.
+ */
+@media (min-width: 768px) and (max-width: 1199.98px) and (max-aspect-ratio: 999/1000) {
+  .fond.fond--beside .acronym,
+  .fond.fond--smoked .acronym {
+    display: block;
+    font-size: 0.6rem;
+  }
+}
+
+/* Tablette paysage (700–1199, panneau latéral 360–450px) : acronyme masqué. */
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
+  .fond.fond--beside .acronym,
+  .fond.fond--smoked .acronym {
+    display: none;
   }
 }

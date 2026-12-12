@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { StageEntry } from '../core/services/stage-entry';
 
-/** Préface ToDoList : première destination après le jeton d’appel @R4V3army. */
+/** Préface ToDoList : première destination après le jeton d’appel central. */
 @Injectable({ providedIn: 'root' })
 export class PrefaceEntryService extends StageEntry {
   /** Une fois quittée, la préface reste la cover visible sous le fond semi-opaque. */
@@ -9,7 +9,7 @@ export class PrefaceEntryService extends StageEntry {
   /** Plan des offres à droite du jeton, dans la scène d’initialisation. */
   readonly beside = signal(false);
 
-  /** Plan SaaS lisible à droite du jeton @R4V3army, sans modal plein écran. */
+  /** Plan SaaS lisible à droite du jeton central, sans modal plein écran. */
   showBeside(): void {
     this.cover.set(false);
     this.beside.set(true);

@@ -8,19 +8,18 @@ import {
   StairsCanvasComponent,
 } from './shared/components/stairs-canvas/stairs-canvas.component';
 import { TaskVirtualComponent } from './shared/components/task-virtual/task-virtual.component';
-import { AgeCallGate } from './shared/age-call-gate/age-call-gate';
-import { AgeGateService } from './shared/age-call-gate/age-gate.service';
 import { OrganismSelectDrawer } from './organism-select/organism-select-drawer';
 import { OvniEntryService } from './organism-select/ovni-entry.service';
 import { TodolistPreface } from './preface/todolist-preface';
 import { PrefaceEntryService } from './preface/preface-entry.service';
 import { ParticleBackgroundComponent } from './star-conquest/particle-background';
+import { R4v3HomeTokenComponent } from './star-conquest/r4v3-home-token';
 
 /** Mode d'accueil persistant : 'dashboard' = tâches pleines, sinon home beside diagonale. */
 const HOME_MODE_KEY = 'ty.home.mode.v1';
 
 @Component({
-  imports: [RouterOutlet, StairsCanvasComponent, TaskVirtualComponent, AgeCallGate, OrganismSelectDrawer, TodolistPreface, ParticleBackgroundComponent],
+  imports: [RouterOutlet, StairsCanvasComponent, TaskVirtualComponent, OrganismSelectDrawer, TodolistPreface, ParticleBackgroundComponent, R4v3HomeTokenComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -28,25 +27,29 @@ const HOME_MODE_KEY = 'ty.home.mode.v1';
 export class App {
   private readonly spatial = inject(SpatialBus);
   private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly age = inject(AgeGateService);
   private readonly router = inject(Router);
   private readonly analytics = inject(AnalyticsService);
   private readonly auth = inject(AuthService);
   readonly ovni = inject(OvniEntryService);
   readonly preface = inject(PrefaceEntryService);
   readonly centerSpace = signal(false);
-  /** Fond galactique ENG autour du jeton : scène d'appel + panneaux beside,
-      détruit dès l'entrée au laboratoire (pas de cumul avec la scène stairs). */
-  readonly particleBackgroundVisible = computed(() => this.age.active() || this.preface.beside());
+  /** Fond de l'Accueil spatial : /dashboard en mode centre (panneaux en
+      anneau sur la scène stairs) occupe la zone blanche derrière les
+      panneaux beside. Le graphe Jarvis ne reprend le couloir que si le
+      centre est refermé (swap-ground) — jamais de cumul des deux fonds. */
+  readonly particleBackgroundVisible = computed(() => this.preface.beside() && !this.centerSpace());
+  /** Jeton STL R4V3 au centre exact du graphe Jarvis sur l'accueil beside :
+      visible immédiatement dès le beside, sans séquence préalable. */
+  readonly homeTokenVisible = computed(() => this.preface.beside());
   /** Continue déverrouille le carrousel même sans session. */
   private readonly ovniReleased = signal(false);
 
   /**
-   * Accueil intuitif : hors mode beside (gate passée ou labo quitté), une
+   * Accueil intuitif : hors mode beside (dashboard ou labo quitté), une
    * barre d'accès direct O.V.N.I. / Kanban reste toujours visible —
    * le spatial browsing ne doit jamais devenir sans retour.
    */
-  readonly showHomeActions = computed(() => !this.age.active() && !this.preface.beside());
+  readonly showHomeActions = computed(() => !this.preface.beside());
   private ovniPushed = false;
 
   openOvniFromHome(): void {
@@ -56,6 +59,7 @@ export class App {
   }
 
   goHomeDashboard(): void {
+    this.setCenterSpace(false);
     this.ovni.close();
     this.ovniPushed = false;
     try {
@@ -66,7 +70,9 @@ export class App {
     void this.router.navigateByUrl('/dashboard');
   }
 
-  /** Retour à la home beside diagonale (OVNI gauche / ToDoList droite), mode persistant effacé. */
+  /** Retour à la home beside diagonale (OVNI gauche / ToDoList droite) :
+      /dashboard en mode centre sert de fond global dans la zone blanche,
+      mode persistant effacé (le beside est le défaut au boot). */
   openHomeBeside(): void {
     try {
       localStorage.removeItem(HOME_MODE_KEY);
@@ -75,6 +81,7 @@ export class App {
     }
     this.ovni.close();
     this.preface.showBeside();
+    this.setCenterSpace(true);
   }
 
   /**
@@ -83,7 +90,6 @@ export class App {
    */
   @HostListener('window:keydown', ['$event'])
   onShortcutKeydown(event: KeyboardEvent): void {
-    if (this.age.active()) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
     if ((event.key === 'n' || event.key === 'N') && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -111,6 +117,7 @@ export class App {
     }
     this.ovniReleased.set(true);
     this.preface.parkAsCover();
+    this.setCenterSpace(false);
     this.ovni.close();
     void this.router.navigateByUrl('/dashboard');
   }
@@ -121,7 +128,7 @@ export class App {
       this.analytics.track('client_error', { msg: String(ev.message ?? 'error').slice(0, 80) });
     });
     // Home par défaut = composition beside diagonale décidée (OVNI gauche /
-    // ToDoList droite, biais + corridor), même au retour (gate persistée) —
+    // ToDoList droite, jeton STL centré entre les deux), même au retour —
     // sauf si l'utilisateur a explicitement choisi le dashboard tâches.
     let homeMode: string | null = null;
     try {
@@ -129,16 +136,14 @@ export class App {
     } catch {
       /* ignore */
     }
-    if (this.age.active() || homeMode !== 'dashboard') this.preface.showBeside();
+    if (homeMode !== 'dashboard') {
+      this.preface.showBeside();
+      // Initialisation en Accueil spatial : la scène centre (/dashboard en
+      // anneau sur l'arène stairs) est le fond global dès le premier paint.
+      this.setCenterSpace(true);
+    }
     effect(() => {
-      const callUp = this.age.active();
-      const beside = this.preface.beside();
-      if (!callUp && !beside) return;
-      // L’appel reste le premier plan. Le carrousel ne monte qu’une fois la séquence terminée.
-      if (callUp) {
-        this.ovni.showSmoked();
-        return;
-      }
+      if (!this.preface.beside()) return;
       if (this.auth.isLoggedIn() || this.ovniReleased()) this.ovni.unlock();
       else this.ovni.showSmoked();
     });
@@ -152,25 +157,25 @@ export class App {
     this.spatial.open(node);
   }
 
+  /** Scène spatiale centre : signal + classe hôte toujours synchronisés,
+      pour que le fond /dashboard de l'Accueil spatial suive le toggle. */
+  private setCenterSpace(on: boolean): void {
+    this.centerSpace.set(on);
+    this.host.nativeElement.classList.toggle('ty-center-space', on);
+  }
+
   toggleSpace() {
-    const next = !this.centerSpace();
-    this.centerSpace.set(next);
-    this.host.nativeElement.classList.toggle('ty-center-space', next);
+    this.setCenterSpace(!this.centerSpace());
   }
 
   closeCenter() {
-    this.centerSpace.set(false);
-    this.host.nativeElement.classList.remove('ty-center-space');
+    this.setCenterSpace(false);
   }
 
   /** Session ouverte ou Continue : le carrousel O.V.N.I. devient sélectionnable. */
   onPrefaceProceed(): void {
     this.analytics.track('preface_continue');
     this.ovniReleased.set(true);
-    if (this.age.active()) {
-      this.ovni.showSmoked();
-      return;
-    }
     if (this.preface.beside()) {
       this.ovni.unlock();
       return;
@@ -183,12 +188,10 @@ export class App {
 
   onChimeraChosen(_id: string): void {
     this.ovni.close();
-    this.age.end();
   }
 
   onChimeraClosed(): void {
     this.ovniPushed = false;
     this.ovni.close();
-    this.age.end();
   }
 }

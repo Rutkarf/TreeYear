@@ -15,7 +15,7 @@
   padding: clamp(0.75rem, 3vh, 2rem) clamp(0.5rem, 2vw, 1.5rem);
   color: var(--fog-1, #eef1f4);
   background:
-    radial-gradient(ellipse 80% 50% at 50% 0%, hsl(207 69% 33% / 0.55), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 50% 0%, hsl(210 10% 18% / 0.55), transparent 60%),
     radial-gradient(ellipse 50% 40% at 90% 90%, hsl(43 65% 55% / 0.14), transparent 55%),
     linear-gradient(165deg, #0a1320 0%, #070b10 60%, #05080c 100%);
   perspective: 1500px;
@@ -75,19 +75,35 @@
     filter 0.5s ease-in;
 }
 
-/* Cover Niha0 : reste peinte derrière la scène, sans capter le geste. */
+/* Cover Niha0 : reste peinte derrière la scène, sans capter le geste.
+   Post-labo / PillzBot démarré : son fond reprend le blanc de la vue
+   d'initialisation (--ty-white, mêmes halos Baltique/Or que le dégradé
+   sombre d'origine) — composants et sol stairs s'étalent dessus au lieu
+   du voile noir qui les recouvrait dans la vue dashboard. */
 .ty-preface.ty-preface--cover {
   z-index: 0 !important;
   pointer-events: none !important;
   align-items: center;
   overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, hsl(207 69% 33% / 0.08), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 90% 90%, hsl(43 65% 55% / 0.1), transparent 55%),
+    linear-gradient(165deg, var(--ty-white, #f5f8fb) 0%, var(--ty-white-soft, #eef3f7) 100%);
 }
 
-.ty-preface__skip {
-  white-space: nowrap;
-  width: auto;
-  max-width: 100%;
-  flex: 0 0 auto;
+/* Première ligne horizontale tout en haut : contrôles (angle gauche),
+   marque en fracture centrée, acronyme (angle droit) — colonnes 1fr/auto/1fr
+   pour un centrage réel de la marque quelle que soit la largeur des angles. */
+.ty-preface__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.ty-preface__hero > * {
+  min-width: 0;
 }
 
 /* Coin supérieur gauche : inclinaison d'angle + drag & drop du panneau. */
@@ -95,10 +111,12 @@
   display: flex;
   gap: 0.4rem;
   align-items: center;
-  margin-bottom: 0.5rem;
+  margin: 0;
 }
 
 .ty-preface__brand {
+  margin: 0;
+  text-align: center;
   font-family: var(--font-fraktur, 'UnifrakturMaguntia', serif);
   font-size: clamp(2.4rem, 6vw, 3.8rem);
   font-weight: 800;
@@ -111,6 +129,9 @@
 .ty-preface__acronym {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
+  margin: 0;
+  text-align: right;
   gap: 0.4rem;
   font-size: clamp(0.72rem, 1.6vw, 0.95rem);
   font-weight: 700;
@@ -268,7 +289,7 @@
 }
 
 /*
- * Init @R4V3army + après le bouton vert : plaque tarifaire à droite du couloir
+ * Après la séquence d’appel centrale : plaque tarifaire à droite du couloir
  * du jeton, en miroir du tiroir O.V.N.I. à gauche.
  * Sous la séquence d’appel (z 40000) pour que Decline / Answer restent le premier plan.
  * Emplacement = variables partagées --ty-beside-* (styles.css) : bord interne
@@ -380,8 +401,6 @@
    du split passent en pleine largeur. Les plans, eux, gardent la grille
    Bootstrap row-cols-md-3 (3 cartes côte à côte) — le forçage 100%
    précédent les empilait et explosait la hauteur du panneau. */
-.ty-preface--beside .col-lg-7,
-.ty-preface--beside .col-lg-5,
 .ty-preface--beside .col-lg-4,
 .ty-preface--beside .col-lg-8 {
   flex: 0 0 auto;
@@ -427,18 +446,29 @@
     padding: 0.65rem 0.7rem 0.8rem;
   }
 
+  /* Carte étroite (< xl) : les trois zones ne tiennent pas sur une ligne —
+     contrôles et acronyme restent sur la première, marque centrée dessous. */
   .ty-preface--beside .ty-preface__hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'controls acronym' 'brand brand';
     margin-bottom: 0.4rem;
+  }
+
+  .ty-preface--beside .ty-preface__corner-controls {
+    grid-area: controls;
+  }
+
+  .ty-preface--beside .ty-preface__brand {
+    grid-area: brand;
+  }
+
+  .ty-preface--beside .ty-preface__acronym {
+    grid-area: acronym;
   }
 
   .ty-preface--beside .ty-preface__acronym {
     font-size: 0.75rem;
     letter-spacing: 0.12em;
-  }
-
-  .ty-preface--beside .ty-preface__skip {
-    padding: 0.25rem 0.6rem;
-    font-size: 0.78rem;
   }
 
   .ty-preface--beside .ty-preface__split {
@@ -608,37 +638,11 @@
     mask-image: none;
   }
 
+  /* Première ligne du hero : grille de base (contrôles / marque centrée /
+     acronyme), aucun overlay — le stage flex met l'espacement via son gap. */
   .ty-preface--beside .ty-preface__hero {
     flex: 0 0 auto;
-  }
-
-  /* Coin supérieur gauche en overlay (padding du stage) : les boutons ne
-     poussent pas le hero — seul le kicker se décale à leur droite, le bas
-     des modules reste entier malgré le stage overflow:hidden. */
-  .ty-preface--beside .ty-preface__corner-controls {
-    position: absolute;
-    top: 0.55rem;
-    left: 0.85rem;
-    z-index: 7;
-    margin: 0;
-  }
-
-  .ty-preface--beside .ty-preface__kicker {
-    padding-left: 10rem;
-    padding-top: 0.65rem;
-  }
-
-  /* Annule le width:100% du palier commun pour le hero uniquement. */
-  .ty-preface--beside .col-lg-7 {
-    flex: 0 0 auto;
-    width: 58.3333%;
-    max-width: 58.3333%;
-  }
-
-  .ty-preface--beside .col-lg-5 {
-    flex: 0 0 auto;
-    width: 41.6667%;
-    max-width: 41.6667%;
+    margin-bottom: 0;
   }
 
   .ty-preface--beside .ty-preface__split {
@@ -787,15 +791,24 @@
   }
 }
 
-/* D1 all-time (phone) : les boutons du hero ne s'étirent pas en pleine largeur. */
+/* Phone : même repli deux lignes que la carte beside (< xl) — une ligne
+   unique contrôles + marque + acronyme ne tient pas en ~360px. */
 @media (max-width: 767.98px) {
-  .ty-preface--beside .ty-preface__hero > div:nth-child(2) {
-    justify-content: flex-start !important;
+  .ty-preface .ty-preface__hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'controls acronym' 'brand brand';
   }
 
-  .ty-preface--beside .ty-preface__skip,
-  .ty-preface--beside .ty-preface__skiplab {
-    flex: 0 0 auto;
+  .ty-preface .ty-preface__corner-controls {
+    grid-area: controls;
+  }
+
+  .ty-preface .ty-preface__brand {
+    grid-area: brand;
+  }
+
+  .ty-preface .ty-preface__acronym {
+    grid-area: acronym;
   }
 }
 
@@ -835,4 +848,260 @@
   .ty-preface--beside .ty-plan__list {
     display: none;
   }
+}
+
+/*
+ * Tableau Kanban GitHub Project — AJOUTÉ EN DESSOUS du split existant
+ * (maquette docs/TreeYear_Client_Board_GitHubAD.png : Primer sombre,
+ * radius 8, Baltique primaire, or secondaire, chips mono Merise).
+ * Le dessus (hero + auth + plans) retrouve son architecture d'origine :
+ * stage beside ≥1200px en no-scroll dur (palier xl ci-dessus inchangé,
+ * split flex:1 compressible côté plans comme prévu à l'origine).
+ * Le tableau ajouté en dessous prend la hauteur libérée et le scroll
+ * interne n'existe QUE dans ses colonnes (.ty-board__cards).
+ */
+@media (min-width: 1200px) {
+  .ty-preface--beside .ty-preface__board {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+  }
+
+  .ty-preface--beside .ty-preface__board > section {
+    display: flex;
+    min-height: 0;
+  }
+
+  .ty-preface--beside .ty-preface__board .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .ty-preface.ty-preface--beside .ty-preface__board .panel-b {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ty-preface--beside .ty-board {
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .ty-preface--beside .ty-board__col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .ty-preface--beside .ty-board__cards {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+.ty-preface .ty-preface__board .panel-b {
+  overflow: visible;
+}
+
+.ty-board__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.ty-board__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.ty-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  align-items: start;
+}
+
+.ty-board__col {
+  min-width: 0;
+  padding: 0.45rem;
+  border: 1px solid var(--stroke, rgb(255 255 255 / 10%));
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.ty-board__col.is-over {
+  border-color: var(--gold, #d9b340);
+  box-shadow: 0 0 0 1px var(--gold, #d9b340), 0 8px 24px hsl(43 90% 55% / 0.18);
+}
+
+.ty-board__col-h {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ty-board__add {
+  margin-left: auto;
+  min-width: 2rem;
+  padding: 0.15rem 0.45rem;
+  font-weight: 700;
+}
+
+.ty-board__code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.62rem;
+  margin-bottom: 0.3rem !important;
+}
+
+/* Seul scroll interne du panneau : les colonnes elles-mêmes. */
+.ty-board__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 24rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 0.15rem;
+}
+
+/* Étiquette rectangulaire basse : ~2× moins de hauteur qu'une carte
+   classique — titre et méta sur une ligne, pour en voir plein. */
+.ty-board__card {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--stroke, rgb(255 255 255 / 10%));
+  border-radius: 6px;
+  background: var(--surface, rgb(255 255 255 / 0.06));
+  cursor: grab;
+}
+
+.ty-board__card h4 {
+  font-size: 0.82rem;
+  line-height: 1.25;
+  margin-bottom: 0.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ty-board__card p {
+  font-size: 0.68rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ty-board__card:active {
+  cursor: grabbing;
+}
+
+.ty-board__card:focus-visible {
+  outline: 2px solid var(--gold, #d9b340);
+  outline-offset: 2px;
+}
+
+.ty-board__card.overdue {
+  border-color: var(--danger, #f0605a);
+}
+
+.ty-board__card.done {
+  opacity: 0.72;
+}
+
+.ty-board__card.done h4 {
+  text-decoration: line-through;
+}
+
+.ty-board__card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.15rem;
+}
+
+.ty-board__prio {
+  font-family: ui-monospace, monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.02rem 0.4rem;
+}
+
+.ty-board__prio--haute {
+  background: #da3633;
+  color: #fff;
+}
+
+.ty-board__prio--moyenne {
+  background: var(--gold, #d9b340);
+  color: #0a1320;
+}
+
+.ty-board__prio--basse {
+  border: 1px solid var(--baltic-3, #3b8bd9);
+  color: var(--fog-2, #b6bfc8);
+}
+
+.ty-board__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.ty-board__actions {
+  margin-top: 0.3rem !important;
+}
+
+.ty-board__actions .btn {
+  min-height: 1.55rem;
+  padding: 0.08rem 0.4rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.ty-board__slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--stroke, rgb(255 255 255 / 10%));
+}
+
+@media (max-width: 767.98px) {
+  .ty-board {
+    grid-template-columns: 1fr;
+  }
+
+  /* Mobile aussi : le scroll reste confiné aux colonnes. */
+  .ty-board__cards {
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+}
+
+/* Vue existante embarquée sous le tableau GitHub : jamais dépliée par
+   défaut, elle ne touche ni le dessus (split restauré) ni le tableau. */
+.ty-board__legacy {
+  margin-top: 0.65rem;
+}
+
+.ty-board__legacy summary {
+  cursor: pointer;
+  min-height: 2rem;
+}
+
+.ty-board__legacy-wrap {
+  height: 26rem;
+  margin-top: 0.4rem;
 }

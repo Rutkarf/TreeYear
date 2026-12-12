@@ -23,17 +23,15 @@
         title="Left edge = hinge on the browser edge · drag to tilt up to 75° · arrow keys · double-click = reset"
       ></button>
       <header class="bandeau" data-drag-handle title="Drag to move · tilt handle = inclination">
-        <div class="bandeau-back">
-          <button type="button" class="ty-tilthandle" (click)="goBack()" aria-label="Back — leave the laboratory" title="Retour — quitter le laboratoire"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></button>
-        </div>
         <div class="titre-bloc">
           <h2 id="org-select-titre" class="h1">Choose Your O.V.N.I.</h2>
-          <p class="acronym">O.rganisme V.ivant N.umerique I.ntelligent</p>
         </div>
+        <p class="acronym">O.rganisme V.ivant N.umerique I.ntelligent</p>
         <div class="bandeau-actions">
+          <button type="button" class="ty-tilthandle" (click)="goBack()" aria-label="Back — leave the laboratory" title="Retour — quitter le laboratoire"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></button>
           <button type="button" class="ty-tilthandle" data-tilt-handle aria-label="Drag to tilt this panel · arrow keys adjust · double-click resets" title="Drag to tilt · arrow keys · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
           <button type="button" class="ty-tilthandle ty-dragbtn" data-drag-handle aria-label="Drag to move this panel · arrow keys adjust · double-click resets" title="Drag &amp; drop — move this panel · arrow keys · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
-          <button type="button" class="ty-tilthandle" data-reset-view aria-label="Reset panel position and tilt" title="Reset view — position + tilt"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+          <button type="button" class="ty-tilthandle" data-reset-view aria-label="Reset view — toggle initial flush position / 50 degree angled panel" title="Reset view — bascule position initiale à ras du bord (miroir) / biais 50°"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
         </div>
       </header>
 
@@ -496,7 +494,7 @@
         </div>
 
         <!-- Carrousel 3D -->
-        <div class="stage-wrap" [attr.data-axis]="axis()">
+        <div class="stage-wrap" [attr.data-axis]="axis()" [class.token-echo]="tokenEcho()">
           <button
             type="button"
             class="nav prev"
@@ -562,6 +560,18 @@
             }
           </div>
         }
+
+        <!-- Accès hébergés ici (ex-hero de la préface ToDoList) : quitter le
+             labo vers ses tâches, ou continuer/déverrouiller ce choix O.V.N.I.
+             Rangée au-dessus de l'entrée du laboratoire, même groupe d'actions. -->
+        <div class="ovni-access-actions" aria-label="Accès laboratoire ou tâches">
+          <button type="button" class="ovni-access-actions__skip" (click)="skipLab.emit()">
+            Passer le labo — mes tâches
+          </button>
+          <button type="button" class="ovni-access-actions__continue" (click)="continueToOvni.emit()">
+            Continue to O.V.N.I. &rarr;
+          </button>
+        </div>
 
         <button
           type="button"

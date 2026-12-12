@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TreeYear · 10 écrans Desktop one-page + drawer</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --hue-b: 207; --hue-g: 43;
+      --baltic: hsl(207 69% 33%); --baltic-3: hsl(207 78% 55%);
+      --gold: hsl(43 65% 55%); --gold-2: hsl(43 75% 62%); --gold-glow: hsl(43 90% 55% / .35);
+      --ink-0: hsl(215 40% 6%); --ink-1: hsl(215 36% 9%); --ink-2: hsl(215 32% 12%);
+      --fog-1: hsl(210 20% 92%); --fog-2: hsl(210 14% 78%); --fog-3: hsl(210 10% 58%);
+      --stroke: hsl(215 30% 100% / .1); --r: 8px; --r2: 12px;
+      --shell: hsl(152 70% 65%);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: #010409; color: var(--fog-1); font-family: Inter, sans-serif; }
+    body { overflow: hidden; } /* DESKTOP: no page scroll */
+
+    .gallery-bar {
+      height: 48px; display: flex; align-items: center; gap: .5rem; padding: 0 .75rem;
+      background: #161b22; border-bottom: 1px solid #30363d; flex-wrap: nowrap; overflow-x: auto;
+    }
+    .gallery-bar button {
+      border: 1px solid #30363d; background: transparent; color: #8b949e;
+      border-radius: 6px; padding: .3rem .55rem; font-size: .72rem; white-space: nowrap; cursor: pointer;
+    }
+    .gallery-bar button.active { background: #1a598c; color: #fff; border-color: #1a598c; }
+    .gallery-bar a { color: var(--gold); font-size: .75rem; font-weight: 600; margin-left: auto; text-decoration: none; }
+
+    .stage {
+      height: calc(100vh - 48px); width: 100%;
+      display: grid; place-items: center; padding: .75rem;
+      overflow: hidden;
+    }
+    .desktop {
+      width: min(1440px, 100%); height: min(900px, 100%);
+      background:
+        radial-gradient(900px 400px at 10% -10%, hsl(207 69% 33% / .35), transparent 55%),
+        radial-gradient(700px 360px at 90% 0%, hsl(43 65% 55% / .1), transparent 50%),
+        linear-gradient(180deg, var(--ink-0), var(--ink-1));
+      border: 1px solid #30363d; border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden; /* no internal page scroll */
+      position: relative; box-shadow: 0 24px 64px #000a;
+    }
+
+    .ty-nav {
+      min-height: 52px; display: flex; align-items: center; gap: .75rem; padding: 0 .9rem;
+      background: hsl(215 36% 9% / .85); border-bottom: 1px solid var(--stroke); flex-shrink: 0;
+    }
+    .brand { font-weight: 800; letter-spacing: -.03em; }
+    .brand span { color: var(--gold-2); }
+    .nav-pill {
+      border: 0; background: transparent; color: var(--fog-3); border-radius: 999px;
+      padding: .3rem .7rem; font-size: .8rem; font-weight: 600;
+    }
+    .nav-pill.active { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: var(--ink-0); }
+    .pill-m4 {
+      margin-left: auto; display: inline-flex; gap: .4rem; align-items: center;
+      border: 1px solid hsl(43 65% 55% / .45); background: hsl(43 65% 55% / .14);
+      color: var(--gold-2); border-radius: 999px; padding: .28rem .7rem; font-size: .75rem; font-weight: 700;
+    }
+    .code { font-family: "IBM Plex Mono", monospace; font-size: .62rem; color: var(--gold-2);
+      border: 1px solid hsl(43 65% 55% / .35); background: hsl(43 65% 55% / .1); border-radius: 6px; padding: .1rem .35rem; }
+
+    .bands { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .45rem; padding: .45rem; overflow: hidden; }
+    .band-top { flex: 0 0 32%; min-height: 0; display: grid; grid-template-columns: 30% 1fr; gap: .45rem; }
+    .band-mid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+    .panel {
+      background: linear-gradient(180deg, hsl(215 30% 100% / .08), hsl(215 30% 100% / .03));
+      border: 1px solid var(--stroke); border-radius: var(--r2); overflow: hidden;
+      display: flex; flex-direction: column; min-height: 0;
+    }
+    .panel-h {
+      flex-shrink: 0; display: flex; justify-content: space-between; align-items: center;
+      padding: .45rem .7rem; border-bottom: 1px solid var(--stroke);
+      font-size: .65rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fog-2);
+    }
+    .panel-b { padding: .55rem .7rem; flex: 1; min-height: 0; overflow: hidden; font-size: .8rem; }
+    .auth-right { display: grid; grid-template-columns: 38% 1fr; gap: .45rem; min-height: 0; }
+    .rowish { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; }
+    .btn-g {
+      background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: var(--ink-0);
+      border: 0; border-radius: 999px; padding: .35rem .8rem; font-weight: 750; font-size: .75rem;
+      box-shadow: 0 4px 14px var(--gold-glow);
+    }
+    .btn-b { background: var(--baltic); color: #fff; border: 0; border-radius: 6px; padding: .35rem .7rem; font-weight: 650; font-size: .75rem; }
+    .btn-x {
+      background: hsl(215 30% 100% / .06); color: var(--fog-2); border: 1px solid var(--stroke);
+      border-radius: 6px; padding: .3rem .65rem; font-size: .75rem; font-weight: 600;
+    }
+    .stat { background: hsl(215 40% 4% / .35); border: 1px solid var(--stroke); border-radius: 8px; padding: .45rem; flex: 1; min-width: 70px; }
+    .stat .v { font-weight: 800; font-size: 1.05rem; }
+    .stat .k { font-size: .65rem; color: var(--fog-3); text-transform: uppercase; }
+    .shell {
+      background: #070b10; color: var(--shell); font-family: "IBM Plex Mono", monospace; font-size: .72rem;
+      height: 100%; display: flex; flex-direction: column; min-height: 0;
+    }
+    .shell-bar { background: #141b24; color: var(--fog-3); padding: .35rem .6rem; border-bottom: 1px solid #1a2330; display: flex; gap: .35rem; align-items: center; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .dot.r { background: #ff5f56; } .dot.y { background: #ffbd2e; } .dot.g { background: #27c93f; }
+    .shell-body { padding: .5rem .65rem; flex: 1; overflow: hidden; line-height: 1.45; }
+    .cmd { color: var(--gold-2); }
+    .stairs { height: 100%; background: linear-gradient(180deg, #05080e, #101925); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; padding: .5rem; }
+    .step { height: 22px; border-radius: 6px; border: 1px solid var(--stroke); display: grid; place-items: center; font-size: .65rem; color: var(--fog-3); }
+    .step.past { background: #4a556455; width: 42%; }
+    .step.now { background: var(--gold); color: var(--ink-0); font-weight: 700; width: 58%; box-shadow: 0 0 18px var(--gold-glow); }
+    .step.next { background: hsl(207 78% 55% / .35); width: 70%; color: var(--fog-1); }
+
+    .ty-footer {
+      flex-shrink: 0; min-height: 48px; display: flex; align-items: center; gap: .35rem; padding: 0 .7rem;
+      background: hsl(215 40% 6% / .9); border-top: 1px solid var(--stroke);
+    }
+    .ty-footer .meta { margin-left: auto; font-size: .65rem; color: var(--fog-3); font-family: "IBM Plex Mono", monospace; }
+
+    /* DRAWER — central modal, no new page, no page scroll */
+    .drawer-root {
+      position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+      background: hsl(215 40% 4% / .72); backdrop-filter: blur(6px); z-index: 40;
+    }
+    .drawer-root.open { display: flex; }
+    .drawer {
+      width: min(560px, 92%); max-height: 78%;
+      background: #161b22; border: 1px solid hsl(43 65% 55% / .4); border-radius: 12px;
+      box-shadow: 0 20px 60px #000c; display: flex; flex-direction: column; overflow: hidden;
+      animation: pop .28s cubic-bezier(.16,1,.3,1);
+    }
+    @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+    .drawer-h {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem;
+      padding: 1rem 1.1rem .75rem; border-bottom: 1px solid #30363d;
+    }
+    .drawer-h h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+    .drawer-h .uc { font-family: "IBM Plex Mono", monospace; font-size: .7rem; color: var(--gold-2); margin-top: .2rem; }
+    .drawer-b { padding: .9rem 1.1rem; font-size: .85rem; color: var(--fog-2); overflow: hidden; }
+    .drawer-b ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+    .drawer-b li { margin: .25rem 0; }
+    .drawer-f {
+      padding: .75rem 1.1rem 1rem; display: flex; gap: .45rem; flex-wrap: wrap;
+      border-top: 1px solid #30363d;
+    }
+    .hint { font-size: .68rem; color: var(--fog-3); font-family: "IBM Plex Mono", monospace; width: 100%; margin-top: .25rem; }
+
+    .task-line { display: flex; gap: .4rem; align-items: center; margin-bottom: .35rem; font-size: .78rem; }
+    .badge-h { background: #f85149; color: #fff; font-size: .6rem; font-weight: 700; border-radius: 4px; padding: .1rem .35rem; }
+    .badge-m { background: var(--gold); color: var(--ink-0); font-size: .6rem; font-weight: 700; border-radius: 4px; padding: .1rem .35rem; }
+    .badge-o { background: #3fb950; color: #fff; font-size: .6rem; font-weight: 700; border-radius: 4px; padding: .1rem .35rem; }
+  </style>
+</head>
+<body>
+  <div class="gallery-bar" id="tabs"></div>
+  <div class="stage">
+    <div class="desktop" id="desktop" aria-label="Desktop TreeYear 1440x900 no scroll">
+      <nav class="ty-nav">
+        <div class="brand">TreeYear <span>Resurgence</span></div>
+        <button class="nav-pill active" type="button">Desktop</button>
+        <button class="nav-pill" type="button" data-open="S08">Skuad</button>
+        <button class="nav-pill" type="button" data-open="S08">Arène</button>
+        <span class="pill-m4"><span class="code">M4T3R</span> 1 284 · gamme active</span>
+      </nav>
+
+      <div class="bands">
+        <div class="band-top">
+          <section class="panel">
+            <div class="panel-h"><span>Tasks · CRUD</span><span class="code">TASK</span></div>
+            <div class="panel-b">
+              <div class="task-line"><span class="badge-h">HAUTE</span> Spec Bootstrap Desktop</div>
+              <div class="task-line"><span class="badge-m">MOY</span> Claim faucet mock</div>
+              <div class="task-line"><span class="badge-o">OK</span> CDC 18 sections</div>
+              <div class="rowish mt-2">
+                <button class="btn-b" type="button" data-open="S03">Ajouter</button>
+                <button class="btn-x" type="button" data-open="S04">Détail</button>
+                <button class="btn-x" type="button" data-open="S01">Filtres</button>
+              </div>
+            </div>
+          </section>
+          <div class="auth-right">
+            <section class="panel">
+              <div class="panel-h"><span>Auth</span><span class="code">USER</span></div>
+              <div class="panel-b">
+                <div class="fw-semibold">demo_player</div>
+                <div style="font-size:.72rem;color:var(--fog-3)">demo@resurgences.local</div>
+                <button class="btn-x mt-2 w-100" type="button" data-open="S02">Ouvrir auth</button>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-h"><span>Championship</span><span class="code">LEADERBOARD</span></div>
+              <div class="panel-b">
+                <div class="rowish">
+                  <div class="stat"><div class="v">1284</div><div class="k">all-time</div></div>
+                  <div class="stat"><div class="v">86</div><div class="k">24h</div></div>
+                  <div class="stat"><div class="v">7</div><div class="k">streak</div></div>
+                </div>
+                <div class="rowish mt-2 justify-content-between">
+                  <span>toi <strong>vs</strong> Rutkarf</span>
+                  <button class="btn-g" type="button" data-open="S07">Challenge</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div class="band-mid">
+          <section class="panel p-0">
+            <div class="panel-h"><span>Shell · minotOR</span><span class="code">CHAT</span></div>
+            <div class="shell">
+              <div class="shell-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+                <span class="ms-2">rutkarf@treeyear — safe · no page scroll</span></div>
+              <div class="shell-body">
+                <div><span class="cmd">$</span> apply --atom</div>
+                <div>block 7 · RESURGENCES · doing · reward 1 M4T3R</div>
+                <div><span class="cmd">minotOR&gt;</span> Un seul bloc. Cinq minutes.</div>
+                <div class="mt-2"><button class="btn-g" type="button" data-open="S05">Apply drawer</button>
+                  <button class="btn-x" type="button" data-open="S06">Claim</button></div>
+              </div>
+            </div>
+          </section>
+          <section class="panel p-0">
+            <div class="panel-h"><span>Escalier atomes</span><span class="code">SLOT_BLOCK</span></div>
+            <div class="stairs">
+              <div class="step past">atome passé</div>
+              <div class="step past">atome passé</div>
+              <div class="step now">atome courant · minotOR</div>
+              <div class="step next">atome bientôt</div>
+              <button class="btn-b mt-1" type="button" data-open="S10">HUD slot</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="ty-footer">
+        <button class="btn-x" type="button" data-open="S05">Apply</button>
+        <button class="btn-g" type="button" data-open="S06">Claim</button>
+        <button class="btn-x" type="button" data-open="S08">Skuad</button>
+        <button class="btn-x" type="button" data-open="S08">Guild</button>
+        <button class="btn-x" type="button" data-open="S09">Export</button>
+        <button class="btn-x" type="button" data-open="S09">PWA</button>
+        <button class="btn-x" type="button" data-open="S09">Settings</button>
+        <span class="meta">1440×900 · overflow:hidden · drawer only</span>
+      </footer>
+
+      <div class="drawer-root" id="drawer" role="dialog" aria-modal="true">
+        <div class="drawer">
+          <div class="drawer-h">
+            <div>
+              <h2 id="d-title">—</h2>
+              <div class="uc" id="d-uc">—</div>
+            </div>
+            <button class="btn-x" type="button" id="d-close">Fermer ✕</button>
+          </div>
+          <div class="drawer-b" id="d-body"></div>
+          <div class="drawer-f" id="d-actions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCREENS = {
+      S01: {
+        title: 'Home one-page',
+        uc: 'S01 · drawer fermé · UC12–13 UC16 UC20 UC30 UC33–37',
+        body: `<p>État initial Desktop. Toute la demande cliente est visible <strong>sans scroll</strong> (CRUD, Auth, Championship, Shell, Escalier, footer).</p>
+          <ul><li>Filtres JS statut / priorité</li><li>Gamme M4T3R active (solde navbar)</li><li>Structure 30/70 + 50/50 conservée</li></ul>`,
+        actions: 'none'
+      },
+      S02: {
+        title: 'Auth · Session',
+        uc: 'UC01–UC08 · RG01–02 · T01–T04 T11',
+        body: `<ul>
+          <li>Inscription / Connexion password / OAuth Discord</li>
+          <li>Email UNIQUE (RG01) · mauvais mdp (T04)</li>
+          <li>Sans session → redirect (T11) · CSRF</li>
+          <li>Démo: demo@resurgences.local</li>
+        </ul>`,
+        actions: [['Connexion','b'],['Inscription','x'],['OAuth Discord','g']]
+      },
+      S03: {
+        title: 'Créer / Éditer tâche',
+        uc: 'UC09–UC11 · RG03–09 · T05–T07',
+        body: `<ul>
+          <li>Titre * · Statut * · Priorité * (RG07–11)</li>
+          <li>Date limite optionnelle (RG12)</li>
+          <li>Owner = session (RG03/05/06)</li>
+        </ul>
+        <input class="form-control form-control-sm mt-2" placeholder="LIB_TITLE…" />`,
+        actions: [['Enregistrer','b'],['Annuler','x']]
+      },
+      S04: {
+        title: 'Détail tâche 1042',
+        uc: 'UC10–UC15 · T07 T10 T12',
+        body: `<ul>
+          <li>HAUTE · A_FAIRE · DAT_DUE overdue (T12)</li>
+          <li>Suppression owner only (RG06)</li>
+          <li>Refus tâche autrui (T10)</li>
+          <li>Terminées restent visibles (RG13)</li>
+        </ul>`,
+        actions: [['Modifier','b'],['Supprimer','x']]
+      },
+      S05: {
+        title: 'Apply · rituel 5+1',
+        uc: 'UC21–UC25 · UC43',
+        body: `<ul>
+          <li>Focus 5 min / pause 1 min · bande RESURGENCES</li>
+          <li>todo → Apply → doing → done | skipped | /OFF</li>
+          <li>minotOR: Un seul bloc. Cinq minutes.</li>
+        </ul>`,
+        actions: [['Apply','g'],['Skip','x'],['OFF','x']]
+      },
+      S06: {
+        title: 'Claim faucet · +1 M4T3R',
+        uc: 'UC26–UC29 · UC33 · UC39 · économie active',
+        body: `<ul>
+          <li>POST /api/faucet/claim · idempotent · 1 / slot_id</li>
+          <li>Earn 1 / done · max 240/j · 87 600/an</li>
+          <li>Skuad 5% auto · son redeem</li>
+          <li>Balance 1 284 M4T3R</li>
+        </ul>`,
+        actions: [['Claim +1 M4T3R','g'],['Annuler','x']]
+      },
+      S07: {
+        title: 'Challenge · Versus',
+        uc: 'UC34–UC37 · UC41',
+        body: `<ul>
+          <li>toi vs Rutkarf (Admin Global)</li>
+          <li>Wager 1–100 M4T3R · ≤ balance · ≤ earned jour</li>
+          <li>Scopes all-time / 24h / streak</li>
+        </ul>`,
+        actions: [['Lancer challenge','g'],['Fermer','x']]
+      },
+      S08: {
+        title: 'Skuad / Guild / League',
+        uc: 'UC38–UC42 · UC45–UC47',
+        body: `<ul>
+          <li>Skuad défi/union · wager collectif</li>
+          <li>Guild HolloR4V3nation · League multi</li>
+          <li>Vues Arène · Leaderboard 3D · Guild Hall</li>
+        </ul>`,
+        actions: [['Rejoindre Skuad','b'],['Guild','x'],['League','x']]
+      },
+      S09: {
+        title: 'Export · Settings · PWA',
+        uc: 'UC48–UC50',
+        body: `<ul>
+          <li>Export CSV · JSON · DOCX · PPTX</li>
+          <li>PWA widget · QA 375 / 768 / 1280</li>
+          <li>Avatar · PLAYER_SEED · ASSET_3D×10</li>
+        </ul>`,
+        actions: [['Export','b'],['Installer PWA','g'],['Settings','x']]
+      },
+      S10: {
+        title: 'SLOT_BLOCK · HUD 3D',
+        uc: 'UC21 · UC28 · UC30–UC32 · UC44',
+        body: `<ul>
+          <li>COD_SLOT 14:42 · BAND RESURGENCES · idx 7</li>
+          <li>past grey · current minotOR · next elevated</li>
+          <li>GLTF assets · FK_TASK optionnel · +1 M4T3R si done</li>
+        </ul>`,
+        actions: [['Focus 3D','b'],['Claim ready','g']]
+      }
+    };
+
+    const tabs = document.getElementById('tabs');
+    const drawer = document.getElementById('drawer');
+    Object.keys(SCREENS).forEach((id, i) => {
+      const b = document.createElement('button');
+      b.textContent = id + (i === 0 ? ' Home' : '');
+      b.dataset.id = id;
+      if (i === 0) b.classList.add('active');
+      b.onclick = () => select(id);
+      tabs.appendChild(b);
+    });
+    const link = document.createElement('a');
+    link.href = '../../uml/index.html';
+    link.textContent = '50 UML →';
+    tabs.appendChild(link);
+
+    function select(id) {
+      [...tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('active', b.dataset.id === id));
+      if (id === 'S01') closeDrawer();
+      else openDrawer(id);
+    }
+
+    function openDrawer(id) {
+      const s = SCREENS[id];
+      document.getElementById('d-title').textContent = s.title;
+      document.getElementById('d-uc').textContent = s.uc;
+      document.getElementById('d-body').innerHTML = s.body;
+      const act = document.getElementById('d-actions');
+      act.innerHTML = '';
+      if (s.actions !== 'none') {
+        s.actions.forEach(([label, kind]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = kind === 'g' ? 'btn-g' : kind === 'b' ? 'btn-b' : 'btn-x';
+          btn.textContent = label;
+          if (label.includes('Fermer') || label.includes('Annuler')) btn.onclick = closeDrawer;
+          else btn.onclick = closeDrawer;
+          act.appendChild(btn);
+        });
+      }
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = 'Drawer modal central · Fermer revient au one-page · aucun scroll Desktop';
+      act.appendChild(hint);
+      drawer.classList.add('open');
+    }
+    function closeDrawer() { drawer.classList.remove('open'); selectTabOnly('S01'); }
+    function selectTabOnly(id) {
+      [...tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('active', b.dataset.id === id));
+    }
+
+    document.getElementById('d-close').onclick = closeDrawer;
+    drawer.addEventListener('click', e => { if (e.target === drawer) closeDrawer(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+    document.querySelectorAll('[data-open]').forEach(el => {
+      el.addEventListener('click', () => select(el.getAttribute('data-open')));
+    });
+
+    // Prevent accidental scroll chaining
+    document.addEventListener('wheel', e => {
+      if (!e.target.closest('.drawer-b')) e.preventDefault();
+    }, { passive: false });
+  </script>
+</body>
+</html>

@@ -47,6 +47,34 @@
   avec les seules étincelles atténuées, aucun rectangle ni colonne.
 - Build production vert après corrections.
 
+## Décision — `/dashboard` fond global de l'Accueil spatial
+
+> Désignation utilisateur (capture `/dashboard` en mode centre, 2026-12-12) :
+> « Je veux que http://localhost:4200/dashboard soit le background de fond
+> sur la zone blanche de Accueil Spatial. »
+
+- À l'initialisation en Accueil spatial (boot par défaut hors choix
+  `dashboard`, ou bouton « ⌂ Accueil spatial »), le mode centre est actif
+  dès le premier paint : `centerSpace=true` + classe hôte
+  `ty-center-space` (`App.setCenterSpace`, source unique du signal+classe).
+- La zone blanche (couloir central beside, ~280px entre les panneaux
+  inclinés) montre donc l'arène stairs (clip ovale du canvas conservé),
+  avec le `/dashboard` routé derrière : panneaux `app-bg-shell` en anneau
+  (north/west/ne/east/sw/se/dock). En mode centre, le backdrop Trident
+  bascule au blanc `--ty-white` (app.css, `.ty-baltic-backdrop.is-on` :
+  masque tombé, void transparent, étoiles à 0.3) — la zone blanche est
+  uniforme, seul le sol hexagonal garde son ovale.
+- Le shell devient fond inerte : `opacity .68`, `saturate(.8)
+  brightness(.82)`, `pointer-events:none`, drawer masqué, et `inert` +
+  `aria-hidden` sur l'hôte `app-shell` tant que beside est actif
+  (`ShellComponent`) — rien n'est focusable derrière les panneaux.
+- `particle-background` (graphe Jarvis) ne s'affiche en beside que centre
+  refermé : jamais de cumul avec le fond dashboard. Refermer le centre
+  (swap-ground sur l'arène) masque à nouveau le shell routé plat.
+- Sorties du fond spatial vers le plat : « ← Accueil · TreeYear Kanban »
+  et « Passer le labo — mes tâches » coupent le centre (`ty.home.mode.v1
+  ='dashboard'` persiste au boot suivant).
+
 ## Pistes restantes levées par cet audit (à traiter ensuite)
 
 - Les halos colorés du jeton/étincelles restent visibles au centre

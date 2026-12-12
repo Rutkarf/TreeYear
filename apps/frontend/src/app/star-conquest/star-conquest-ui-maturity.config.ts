@@ -36,10 +36,14 @@ export function starConquestVisibleHalfExtents(
 
 /**
  * Inclinaison de l’axe circulaire (radians) — bas = proche joueur, haut = fond.
- * ~58° : ellipse lisible, pas un disque plat.
+ * TreeYear (couloir central) : π/2 — plan de l’anneau parfaitement
+ * horizontal (XZ, y = 0). Les 5 galaxies circulent donc horizontalement
+ * autour de l’axe vertical du jeton R4V3 central (origine monde =
+ * centre écran), en passant devant / derrière lui ; les offsets de
+ * clusters gardent le volume autour de la trajectoire.
  */
 export function starConquestRingTilt(): number {
-  return 1.01;
+  return Math.PI / 2;
 }
 
 /**
