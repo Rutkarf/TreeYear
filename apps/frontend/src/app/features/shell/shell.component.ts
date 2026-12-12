@@ -35,7 +35,7 @@ import { DrawerService } from '../../core/services/drawer.service';
           width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
           height 1.15s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      /* Spatial: transparent host — each app-bg-shell pins on Baltic fond */
+      /* Spatial: transparent stage — each app-bg-shell pins on Baltic fond */
       :host-context(app-root.ty-center-space) {
         width: 100%;
         height: 100%;
@@ -43,6 +43,7 @@ import { DrawerService } from '../../core/services/drawer.service';
         background: transparent;
         overflow: visible;
         pointer-events: none;
+        display: block;
       }
     `,
   ],

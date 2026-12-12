@@ -42,10 +42,14 @@ export type BgShellSlot =
     `
       :host {
         display: flex;
+        flex-direction: column;
         flex: 1 1 auto;
+        align-self: stretch;
         min-width: 0;
         min-height: 0;
-        pointer-events: none;
+        height: 100%;
+        max-height: 100%;
+        pointer-events: auto;
       }
       .ty-bg-shell {
         display: flex;
@@ -54,6 +58,7 @@ export type BgShellSlot =
         min-width: 0;
         min-height: 0;
         width: 100%;
+        height: 100%;
         pointer-events: auto;
         border-radius: 0.65rem;
         border: 1px solid color-mix(in srgb, var(--ty-or, #d9b340) 28%, transparent);
@@ -67,12 +72,13 @@ export type BgShellSlot =
           0 10px 28px rgba(0, 0, 0, 0.35),
           inset 0 1px 0 rgba(255, 255, 255, 0.06);
         overflow: hidden;
+        color: var(--fog-1, #e8eef5);
       }
       .ty-bg-shell__chrome {
         display: flex;
         align-items: center;
         gap: 0.45rem;
-        flex-shrink: 0;
+        flex: 0 0 auto;
         padding: 0.4rem 0.65rem;
         border-bottom: 1px solid rgba(217, 179, 64, 0.22);
         background: color-mix(in srgb, var(--ty-baltic, #1a598c) 38%, rgba(7, 11, 16, 0.88));
@@ -123,9 +129,17 @@ export type BgShellSlot =
         flex: 1 1 auto;
         min-height: 0;
         min-width: 0;
+        height: 100%;
         display: flex;
         flex-direction: column;
         overflow: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .ty-bg-shell__body > :not(style) {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        width: 100%;
       }
     `,
   ],

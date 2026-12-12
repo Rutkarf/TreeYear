@@ -691,10 +691,27 @@ app-root.ty-center-space > .ty-arena-halo {
   transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Promote layout so each app-bg-shell can pin to the Baltic ring */
+/*
+  Never use display:contents on Angular component hosts (app-shell / desktop /
+  mobile) — Chrome drops projected children. Only unwrap plain layout divs.
+*/
 app-root.ty-center-space app-shell,
 app-root.ty-center-space app-desktop,
-app-root.ty-center-space app-mobile,
+app-root.ty-center-space app-mobile {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  pointer-events: none !important;
+  z-index: 4;
+}
+
 app-root.ty-center-space .mobile-page,
 app-root.ty-center-space .phone,
 app-root.ty-center-space .desktop-main,
@@ -702,12 +719,20 @@ app-root.ty-center-space .stage,
 app-root.ty-center-space .row-band,
 app-root.ty-center-space .band-top,
 app-root.ty-center-space .band-mid,
-app-root.ty-center-space .stage-band {
-  display: contents;
+app-root.ty-center-space .stage-band,
+app-root.ty-center-space .desktop-main > .row,
+app-root.ty-center-space .stage > .row,
+app-root.ty-center-space .desktop-main [class*='col-'],
+app-root.ty-center-space .stage [class*='col-'],
+app-root.ty-center-space .band-top [class*='col-'],
+app-root.ty-center-space .band-mid [class*='col-'],
+app-root.ty-center-space .stage-band [class*='col-'] {
+  display: contents !important;
 }
 
-app-root.ty-center-space .phone-notch {
-  display: none;
+app-root.ty-center-space .phone-notch,
+app-root.ty-center-space .visually-hidden-focusable {
+  display: none !important;
 }
 
 app-root.ty-center-space app-drawer {
@@ -715,7 +740,7 @@ app-root.ty-center-space app-drawer {
   inset: 0;
   z-index: 40;
   pointer-events: none;
-  display: block;
+  display: block !important;
 }
 
 app-root.ty-center-space .panel--in-shell,
@@ -723,6 +748,19 @@ app-root.ty-center-space .panel--in-shell.panel {
   background: transparent;
   border: 0;
   box-shadow: none;
+  height: auto !important;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+app-root.ty-center-space .panel--in-shell .panel-b,
+app-root.ty-center-space .panel--in-shell .shell,
+app-root.ty-center-space .panel--in-shell .shell-body,
+app-root.ty-center-space .panel--in-shell .stage3d {
+  min-height: 0;
+  overflow: auto;
+  color: inherit;
 }
 
 app-root.ty-center-space .ty-footer,
@@ -734,7 +772,7 @@ app-root.ty-center-space .ty-nav {
   box-shadow: none;
 }
 
-/* Hide nested “fake stage” — real 3D lives in the arena hole */
+/* Hide nested fake stage canvas — real 3D is the arena hole */
 app-root.ty-center-space app-bg-shell[data-bg-slot='se'] .stage3d-canvas {
   display: none;
 }
@@ -742,23 +780,36 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='se'] .stage3d-canvas {
 /*
   Independent bg-shell slots on Baltic RING (outside ellipse 46%×40% @ 50%/48%).
 */
-app-root.ty-center-space app-bg-shell.ty-bg-shell-host {
+app-root.ty-center-space app-bg-shell {
   position: fixed !important;
-  z-index: 4;
+  z-index: 5;
   display: flex !important;
+  flex-direction: column !important;
   flex: 0 0 auto !important;
-  pointer-events: none;
+  pointer-events: auto !important;
   margin: 0 !important;
-  min-height: 0;
   min-width: 0;
+  min-height: 0;
+  overflow: visible !important;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
-app-root.ty-center-space app-bg-shell.ty-bg-shell-host > .ty-bg-shell,
-app-root.ty-center-space app-bg-shell.ty-bg-shell-host .ty-bg-shell {
+app-root.ty-center-space app-bg-shell .ty-bg-shell {
   pointer-events: auto;
   width: 100%;
   height: 100%;
+  min-height: 100%;
   max-height: 100%;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+app-root.ty-center-space app-bg-shell .ty-bg-shell__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
@@ -766,50 +817,49 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
   left: 50%;
   transform: translateX(-50%);
   width: min(68vw, 46rem);
-  height: auto;
-  max-height: 11vh;
+  height: clamp(3.5rem, 10vh, 5.5rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='west'] {
-  top: 13vh;
+  top: 12vh;
   left: max(0.45rem, env(safe-area-inset-left, 0px));
-  width: min(22vw, 17.5rem);
-  height: min(38vh, 22rem);
+  width: min(24vw, 18rem);
+  height: min(42vh, 24rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
-  top: 13vh;
+  top: 12vh;
   right: max(0.45rem, env(safe-area-inset-right, 0px));
-  width: min(22vw, 17.5rem);
-  height: min(38vh, 22rem);
+  width: min(24vw, 18rem);
+  height: min(42vh, 24rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
   top: max(0.45rem, env(safe-area-inset-top, 0px));
   right: max(0.45rem, env(safe-area-inset-right, 0px));
-  width: min(20vw, 15rem);
-  height: min(18vh, 11rem);
+  width: min(22vw, 16rem);
+  height: min(22vh, 13rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='nw'] {
   top: max(0.45rem, env(safe-area-inset-top, 0px));
   left: max(0.45rem, env(safe-area-inset-left, 0px));
-  width: min(20vw, 15rem);
-  height: min(18vh, 11rem);
+  width: min(22vw, 16rem);
+  height: min(22vh, 13rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] {
   bottom: max(7.6rem, calc(env(safe-area-inset-bottom, 0px) + 6.8rem));
   left: max(0.45rem, env(safe-area-inset-left, 0px));
-  width: min(24vw, 18rem);
-  height: min(28vh, 16rem);
+  width: min(26vw, 19rem);
+  height: min(30vh, 17rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
   bottom: max(7.6rem, calc(env(safe-area-inset-bottom, 0px) + 6.8rem));
   right: max(0.45rem, env(safe-area-inset-right, 0px));
-  width: min(24vw, 18rem);
-  height: min(28vh, 16rem);
+  width: min(26vw, 19rem);
+  height: min(30vh, 17rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='south'],
@@ -817,9 +867,8 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
   bottom: max(6.9rem, calc(env(safe-area-inset-bottom, 0px) + 6.2rem));
   left: 50%;
   transform: translateX(-50%);
-  width: min(56vw, 36rem);
-  height: auto;
-  max-height: 8vh;
+  width: min(60vw, 38rem);
+  height: clamp(3.25rem, 9vh, 5rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='flow'] {
@@ -829,18 +878,23 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='flow'] {
 @media (max-width: 767.98px) {
   app-root.ty-center-space app-bg-shell[data-bg-slot='west'],
   app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
-    width: min(42vw, 11.5rem);
-    height: min(28vh, 14rem);
+    width: min(44vw, 12rem);
+    height: min(30vh, 15rem);
     top: 12vh;
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='sw'],
   app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
-    width: min(44vw, 12rem);
-    height: min(22vh, 11rem);
+    width: min(46vw, 12.5rem);
+    height: min(24vh, 12rem);
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
-    width: min(92vw, 28rem);
-    max-height: 10vh;
+    width: min(94vw, 28rem);
+    height: clamp(3.25rem, 9vh, 4.75rem);
+  }
+  app-root.ty-center-space app-bg-shell[data-bg-slot='nw'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
+    width: min(44vw, 11rem);
+    height: min(16vh, 9rem);
   }
 }
 
