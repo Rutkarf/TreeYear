@@ -121,6 +121,7 @@
 .task-board__column {
   min-width: 0;
   min-height: 0;
+  max-height: 100%;
   overflow: hidden;
   padding: 0.28rem;
   border: 1px solid var(--stroke);
@@ -154,6 +155,11 @@
   align-items: center;
   flex-wrap: nowrap;
   gap: 0.25rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
   margin-bottom: 0.22rem;
   padding: 0.18rem 0.3rem;
   border: 1px solid var(--stroke);
@@ -193,7 +199,7 @@
 
 .task-card .title {
   margin: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   font-size: 0.68rem;
   font-weight: 650;
@@ -222,9 +228,13 @@
   border-color: var(--gold);
 }
 
+.pillz-task > .meta {
+  display: none;
+}
+
 .pillz-task h3 {
-  margin: 0 0 0.15rem;
-  font-size: 0.78rem;
+  margin: 0;
+  font-size: 0.62rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--gold-2, #e6c56a);

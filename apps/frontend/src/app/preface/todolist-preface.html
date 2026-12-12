@@ -1,0 +1,206 @@
+@if (show()) {
+  <div
+    class="ty-preface"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="preface-titre"
+    [attr.data-phase]="phase()"
+    [attr.inert]="phase() === 'settled' ? null : ''"
+  >
+    <div class="ty-preface__stage container-fluid">
+      <header class="ty-preface__hero row align-items-end g-2">
+        <div class="col-12 col-lg-7">
+          <p class="ty-preface__kicker meta mb-1">@R4V3army · TreeYear Resurgence</p>
+          <h1 id="preface-titre" class="ty-preface__brand mb-1">ToDoList</h1>
+          <p class="ty-preface__acronym mb-0" aria-label="To Do List Tree Year">
+            <span>To</span> <span>Do</span> <span class="hub">List</span> <span>Tree</span> <span>Year</span>
+          </p>
+        </div>
+        <div class="col-12 col-lg-5 text-lg-end">
+          <button type="button" class="btn btn-sm btn-gold ty-preface__skip" (click)="proceed.emit()">
+            Continuer vers O.V.N.I. &rarr;
+          </button>
+        </div>
+      </header>
+
+      <div class="row g-3 ty-preface__split">
+        <section class="col-12 col-lg-4 d-flex" aria-labelledby="preface-auth-titre">
+          <div class="panel ty-preface__card w-100">
+            <div class="panel-h">
+              <h2 id="preface-auth-titre" class="h6 mb-0">
+                {{ auth.isLoggedIn() ? 'Session ouverte' : mode() === 'login' ? 'Connexion' : 'Inscription' }}
+              </h2>
+              <span class="code-chip">T03 · RG02</span>
+            </div>
+            <div class="panel-b">
+              @if (auth.isLoggedIn()) {
+                <p class="meta mb-3">Connecté · {{ auth.user()?.pseudo }}</p>
+                <button type="button" class="btn btn-sm btn-gold w-100" (click)="proceed.emit()">
+                  Entrer dans mon espace
+                </button>
+              } @else {
+                <ul class="nav nav-pills nav-fill mb-3" aria-label="Mode d’accès">
+                  <li class="nav-item">
+                    <button
+                      type="button"
+                      class="nav-link"
+                      [class.active]="mode() === 'login'"
+                      [attr.aria-current]="mode() === 'login' ? 'true' : null"
+                      (click)="setMode('login')"
+                    >
+                      Déjà un compte
+                    </button>
+                  </li>
+                  <li class="nav-item">
+                    <button
+                      type="button"
+                      class="nav-link"
+                      [class.active]="mode() === 'register'"
+                      [attr.aria-current]="mode() === 'register' ? 'true' : null"
+                      (click)="setMode('register')"
+                    >
+                      Créer un espace
+                    </button>
+                  </li>
+                </ul>
+                <form (submit)="$event.preventDefault(); submit()">
+                  @if (mode() === 'register') {
+                    <label class="form-label meta" for="preface-pseudo">Pseudo</label>
+                    <input
+                      id="preface-pseudo"
+                      name="pseudo"
+                      class="form-control field mb-2"
+                      autocomplete="nickname"
+                      [(ngModel)]="pseudo"
+                      required
+                    />
+                  }
+                  <label class="form-label meta" for="preface-email">E-mail</label>
+                  <input
+                    id="preface-email"
+                    name="email"
+                    class="form-control field mb-2"
+                    type="email"
+                    autocomplete="username"
+                    [(ngModel)]="email"
+                    required
+                  />
+                  <label class="form-label meta" for="preface-password">
+                    Mot de passe{{ mode() === 'register' ? ' (≥ 8)' : '' }}
+                  </label>
+                  <div class="input-group mb-3">
+                    <input
+                      id="preface-password"
+                      name="password"
+                      class="form-control field"
+                      [type]="showPwd() ? 'text' : 'password'"
+                      [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+                      [(ngModel)]="password"
+                      required
+                      minlength="8"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      [attr.aria-pressed]="showPwd()"
+                      (click)="showPwd.update((v) => !v)"
+                    >
+                      {{ showPwd() ? 'Masquer' : 'Afficher' }}
+                    </button>
+                  </div>
+                  @if (auth.error()) {
+                    <p class="meta mb-2 ty-preface__error" role="alert">{{ auth.error() }}</p>
+                  }
+                  <button type="submit" class="btn btn-sm btn-gold w-100 mb-2" [disabled]="auth.loading()">
+                    {{ mode() === 'login' ? 'Connexion' : 'Créer mon espace ' + profile().label }}
+                  </button>
+                </form>
+                <p class="meta mb-0">Démo · demo&#64;resurgences.local / DemoResurgences2027!</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="col-12 col-lg-8 d-flex" aria-labelledby="preface-offres-titre">
+          <div class="panel ty-preface__card w-100">
+            <div class="panel-h">
+              <h2 id="preface-offres-titre" class="h6 mb-0">Offres TO DO List Tree Year</h2>
+              <span class="code-chip">Free</span>
+            </div>
+            <div class="panel-b">
+              <div class="row g-2 align-items-end mb-2">
+                <div class="col-12">
+                  <label class="form-label meta" for="preface-profil">Profil</label>
+                  <select
+                    id="preface-profil"
+                    name="profil"
+                    class="form-select form-select-sm field"
+                    [ngModel]="profileId()"
+                    (ngModelChange)="selectProfile($event)"
+                  >
+                    @for (p of profiles; track p.id) {
+                      <option [value]="p.id">{{ p.label }} · {{ p.short }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+
+              <p class="meta ty-preface__blurb mb-2" aria-live="polite">{{ profile().blurb }}</p>
+
+              <div class="row row-cols-1 row-cols-md-3 g-2 ty-preface__plans" role="group" aria-label="Offres">
+                @for (plan of profile().plans; track plan.code) {
+                  <div class="col">
+                    <article
+                      class="ty-plan h-100"
+                      [class.is-featured]="plan.featured"
+                      [class.is-active]="planCode() === plan.code"
+                    >
+                      <header class="ty-plan__head">
+                        <h3 class="h6 mb-0">{{ plan.name }}</h3>
+                        @if (plan.featured) {
+                          <span class="badge ty-plan__badge">Recommandé</span>
+                        }
+                      </header>
+                      <p class="ty-plan__price mb-1">
+                        <span>{{ plan.price }}</span>
+                        <small>{{ plan.note }}</small>
+                      </p>
+                      <ul class="ty-plan__list list-unstyled mb-2">
+                        @for (line of plan.highlights; track $index) {
+                          <li>{{ line }}</li>
+                        }
+                      </ul>
+                      <button
+                        type="button"
+                        class="btn btn-sm w-100"
+                        [class.btn-gold]="planCode() === plan.code"
+                        [class.btn-outline-secondary]="planCode() !== plan.code"
+                        [attr.aria-pressed]="planCode() === plan.code"
+                        (click)="choosePlan(plan)"
+                      >
+                        {{ plan.cta }}
+                      </button>
+                    </article>
+                  </div>
+                }
+              </div>
+
+              <div class="row row-cols-1 row-cols-sm-2 g-2 mt-1">
+                @for (mod of profile().modules; track mod.title) {
+                  <div class="col">
+                    <article class="ty-tile h-100">
+                      <span class="meta">Module</span>
+                      <h3 class="h6 mb-1">{{ mod.title }}</h3>
+                      <p class="meta mb-0">{{ mod.text }}</p>
+                    </article>
+                  </div>
+                }
+              </div>
+              <p class="meta mt-2 mb-0">Toutes les offres TO DO List Tree Year sont Free.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+}

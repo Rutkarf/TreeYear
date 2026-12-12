@@ -80,10 +80,9 @@
 :host(.ty-world) .stairs-canvas__sticks {
   position: fixed;
   z-index: 26;
-  left: 50%;
-  bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
+  left: 50% !important;
   right: auto;
-  inset: unset;
+  bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -163,6 +162,8 @@
 }
 
 :host(.ty-world):not(.ty-world--center) .stairs-canvas__sticks {
+  left: 50%;
+  right: auto;
   bottom: 0.12rem;
   transform: translateX(-50%) scale(0.6);
   transform-origin: center bottom;
@@ -244,6 +245,8 @@
 }
 
 :host(.ty-world--center) .stairs-canvas__sticks {
+  left: 50%;
+  right: auto;
   bottom: 0.15rem;
   transform: translateX(-50%) scale(0.78);
   transform-origin: center bottom;

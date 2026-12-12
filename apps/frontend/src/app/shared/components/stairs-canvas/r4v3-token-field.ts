@@ -39,6 +39,11 @@ const BOB_AMPLITUDE = 0.012;
 const BOB_FREQUENCY = 1.4;
 const PHASE_SPREAD = Math.PI * 2;
 
+/** Open floor in front of the stairs — the coin PillzBot starts on. */
+const PICKUP_ANCHOR = { x: 0.17, z: 1.92 };
+const PICKUP_GOLD = 0xd5a021;
+const PICKUP_SCALE = 1.7;
+
 function createR4v3TokenGeometry(): THREE.BufferGeometry {
   const geometry = new THREE.CylinderGeometry(
     TOKEN_RADIUS,
@@ -73,14 +78,22 @@ export class R4v3TokenField {
     colorHex: number;
   }> = [];
   private elapsed = 0;
+  private motion = true;
+  private pickupIndex = -1;
 
   constructor() {
     this.root.name = 'r4v3-token-instances';
   }
 
-  /** Build one standing R4V3 token at the center of every floor square inside the disc. */
-  attach(scene: THREE.Scene, groundY = TY_GROUND_Y): void {
+  /**
+   * Build standing R4V3 tokens on floor squares inside the disc.
+   * `stride` skips cells (4 → about 1/16 of the field) for low-config GPUs.
+   * `motion` false keeps matrices static so the frame loop does not rewrite them.
+   */
+  attach(scene: THREE.Scene, groundY = TY_GROUND_Y, opts?: { stride?: number; motion?: boolean }): void {
     this.disposeMesh();
+    this.motion = opts?.motion !== false;
+    const stride = Math.max(1, opts?.stride ?? 1);
 
     const half = TY_GROUND_RADIUS;
     const size = TY_CELL_SIZE;
@@ -90,8 +103,8 @@ export class R4v3TokenField {
     const r2 = (half - edgePad) ** 2;
 
     this.cells.length = 0;
-    for (let gz = minG; gz <= maxG; gz++) {
-      for (let gx = minG; gx <= maxG; gx++) {
+    for (let gz = minG; gz <= maxG; gz += stride) {
+      for (let gx = minG; gx <= maxG; gx += stride) {
         const x = (gx + 0.5) * size;
         const z = (gz + 0.5) * size;
         if (x * x + z * z > r2) continue;
@@ -104,6 +117,7 @@ export class R4v3TokenField {
         });
       }
     }
+    this.ensurePickupCell();
 
     const count = this.cells.length;
     if (count === 0) return;
@@ -122,7 +136,7 @@ export class R4v3TokenField {
 
     const mesh = new THREE.InstancedMesh(geometry, material, count);
     mesh.name = 'r4v3-token-instances-mesh';
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.instanceMatrix.setUsage(this.motion ? THREE.DynamicDrawUsage : THREE.StaticDrawUsage);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
     mesh.count = count;
     mesh.frustumCulled = true;
@@ -136,9 +150,10 @@ export class R4v3TokenField {
 
     for (let i = 0; i < count; i++) {
       const c = this.cells[i];
+      const s = i === this.pickupIndex ? PICKUP_SCALE : 1;
       this.dummy.position.set(c.x, tokenY, c.z);
       this.dummy.rotation.set(0, c.phase, 0);
-      this.dummy.scale.set(1, HEIGHT_MULTIPLIER, 1);
+      this.dummy.scale.set(s, HEIGHT_MULTIPLIER * s, s);
       this.dummy.updateMatrix();
       mesh.setMatrixAt(i, this.dummy.matrix);
       this.color.setHex(c.colorHex);
@@ -156,17 +171,18 @@ export class R4v3TokenField {
   /** Near-LOD spin + bob — same motion model as R4V3chain tickVisuals. */
   tick(deltaSeconds: number): void {
     const mesh = this.mesh;
-    if (!mesh || this.cells.length === 0) return;
+    if (!this.motion || !mesh || this.cells.length === 0) return;
     this.elapsed += deltaSeconds;
     const standingHalfH = TOKEN_RADIUS * HEIGHT_MULTIPLIER;
     const tokenY = TY_GROUND_Y + standingHalfH + VERTICAL_OFFSET;
     const t = this.elapsed;
     for (let i = 0; i < this.cells.length; i++) {
       const c = this.cells[i];
+      const s = i === this.pickupIndex ? PICKUP_SCALE : 1;
       const bobY = Math.sin(t * BOB_FREQUENCY + c.phase) * BOB_AMPLITUDE;
       this.dummy.position.set(c.x, tokenY + bobY, c.z);
       this.dummy.rotation.set(0, t * c.speed + c.phase, 0);
-      this.dummy.scale.set(1, HEIGHT_MULTIPLIER, 1);
+      this.dummy.scale.set(s, HEIGHT_MULTIPLIER * s, s);
       this.dummy.updateMatrix();
       mesh.setMatrixAt(i, this.dummy.matrix);
     }
@@ -175,6 +191,36 @@ export class R4v3TokenField {
 
   tokenCount(): number {
     return this.cells.length;
+  }
+
+  /** World XZ of the gold coin standing on the open floor. */
+  pickupCell(): { x: number; z: number } | null {
+    const cell = this.cells[this.pickupIndex];
+    return cell ? { x: cell.x, z: cell.z } : null;
+  }
+
+  /** Keep one gold coin on the open floor, even when the lite stride skips that cell. */
+  private ensurePickupCell(): void {
+    const size = TY_CELL_SIZE;
+    const gx = Math.floor(PICKUP_ANCHOR.x / size);
+    const gz = Math.floor(PICKUP_ANCHOR.z / size);
+    const x = (gx + 0.5) * size;
+    const z = (gz + 0.5) * size;
+    let idx = this.cells.findIndex((c) => Math.abs(c.x - x) < 1e-4 && Math.abs(c.z - z) < 1e-4);
+    if (idx < 0) {
+      this.cells.push({
+        x,
+        z,
+        phase: deterministicPhase(gx, gz),
+        speed: 0.85,
+        colorHex: PICKUP_GOLD,
+      });
+      idx = this.cells.length - 1;
+    } else {
+      this.cells[idx].colorHex = PICKUP_GOLD;
+      this.cells[idx].speed = 0.85;
+    }
+    this.pickupIndex = idx;
   }
 
   dispose(): void {

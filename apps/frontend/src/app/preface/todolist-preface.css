@@ -1,0 +1,196 @@
+:host {
+  display: contents;
+}
+
+.ty-preface {
+  position: fixed;
+  inset: 0;
+  z-index: 10009;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: clamp(0.75rem, 3vh, 2rem) clamp(0.5rem, 2vw, 1.5rem);
+  color: var(--fog-1, #eef1f4);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, hsl(207 69% 33% / 0.55), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 90% 90%, hsl(43 65% 55% / 0.14), transparent 55%),
+    linear-gradient(165deg, #0a1320 0%, #070b10 60%, #05080c 100%);
+  perspective: 1500px;
+  perspective-origin: 50% 42%;
+  --ty-pref-yaw: -24deg;
+  --ty-pref-pitch: 12deg;
+  --ty-pref-depth: -1250px;
+  --ty-pref-scale: 0.8;
+}
+
+.ty-preface__stage {
+  width: min(70rem, 100%);
+  transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+}
+
+/* Navigation spatiale : même grammaire que les shells (yaw / pitch / profondeur). */
+.ty-preface[data-phase='staged'],
+.ty-preface[data-phase='leaving'] {
+  pointer-events: none;
+  background: transparent;
+}
+
+.ty-preface[data-phase='staged'] .ty-preface__stage,
+.ty-preface[data-phase='leaving'] .ty-preface__stage {
+  opacity: 0;
+  filter: blur(6px) brightness(1.5);
+  transform: translate3d(0, -3%, var(--ty-pref-depth)) rotateX(var(--ty-pref-pitch)) rotateY(var(--ty-pref-yaw))
+    scale(var(--ty-pref-scale));
+}
+
+.ty-preface[data-phase='arriving'] {
+  transition: background 0.7s ease;
+}
+
+.ty-preface[data-phase='arriving'] .ty-preface__stage {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition:
+    transform 0.98s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.55s ease-out,
+    filter 0.8s ease-out;
+}
+
+.ty-preface[data-phase='leaving'] {
+  transition: background 0.5s ease;
+}
+
+.ty-preface[data-phase='leaving'] .ty-preface__stage {
+  --ty-pref-yaw: 18deg;
+  --ty-pref-depth: -900px;
+  transition:
+    transform 0.52s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.4s ease-in,
+    filter 0.5s ease-in;
+}
+
+.ty-preface__brand {
+  font-family: var(--display, Georgia, serif);
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--gold-2, #e3bf55);
+  text-shadow: 0 2px 28px hsl(43 90% 55% / 0.35);
+}
+
+.ty-preface__acronym {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: clamp(0.72rem, 1.6vw, 0.95rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--baltic-3, #3b8bd9);
+}
+
+.ty-preface__acronym .hub {
+  font-weight: 800;
+  color: var(--gold, #d9b340);
+}
+
+.ty-preface__card {
+  min-width: 0;
+}
+
+.ty-preface .nav-pills .nav-link {
+  font-size: 0.78rem;
+  color: var(--fog-2, #b6bfc8);
+  border: 1px solid var(--stroke, rgb(255 255 255 / 10%));
+}
+
+.ty-preface .nav-pills .nav-link.active {
+  color: #0a1320;
+  background: var(--gold, #d9b340);
+  border-color: var(--gold, #d9b340);
+}
+
+.ty-preface__error {
+  color: var(--danger, #f0605a);
+}
+
+.ty-plan,
+.ty-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid var(--stroke, rgb(255 255 255 / 10%));
+  border-radius: var(--r-3, 12px);
+  background: var(--surface, rgb(255 255 255 / 5%));
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ty-plan.is-featured {
+  border-color: var(--stroke-gold, hsl(43 65% 55% / 0.4));
+}
+
+.ty-plan.is-active {
+  border-color: var(--gold, #d9b340);
+  box-shadow: 0 0 0 1px var(--gold, #d9b340), 0 8px 24px hsl(43 90% 55% / 0.18);
+}
+
+.ty-plan__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.3rem;
+}
+
+.ty-plan__badge {
+  font-size: 0.58rem;
+  color: #0a1320;
+  background: var(--gold-2, #e3bf55);
+}
+
+.ty-plan__price span {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.ty-plan__price small {
+  font-size: 0.68rem;
+  color: var(--fog-3, #8896a3);
+}
+
+.ty-plan__list {
+  flex: 1;
+  font-size: 0.74rem;
+  color: var(--fog-2, #b6bfc8);
+}
+
+.ty-plan__list li {
+  padding-left: 0.9rem;
+  position: relative;
+}
+
+.ty-plan__list li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--gold, #d9b340);
+}
+
+@media (max-width: 991.98px) {
+  .ty-preface {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ty-preface,
+  .ty-preface__stage {
+    transition-duration: 0.01ms !important;
+  }
+}

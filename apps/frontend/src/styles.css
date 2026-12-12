@@ -621,7 +621,64 @@
    10% on each edge is the PillzBit gutter: the staircase stays bare for the gesture. */
 router-outlet + * { display:flex; flex-direction:column; flex:1; min-height:0; }
 
-app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
+app-root > app-age-call-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+app-root > app-age-call-gate:not(:has(.age-call)) {
+  pointer-events: none;
+}
+
+app-root > app-organism-select-drawer {
+  --noir: #0a0a0a;
+  --blanc: #f5f5f2;
+  --vert: #007a3d;
+  --vert-clair: #1faa56;
+  --vert-profond: #004d26;
+  --rouge: #ce1126;
+  --rouge-profond: #8f0c1a;
+  --bg: #0a0a0a;
+  --plate: #121212;
+  --panel: #161616;
+  --ink: #f5f5f2;
+  --muted: #9c9c97;
+  --signal: var(--vert-clair);
+  --line: rgba(245, 245, 242, 0.12);
+  --font-ui: 'Inter', sans-serif;
+  --font-display: 'Orbitron', sans-serif;
+  --font-data: 'Roboto', sans-serif;
+  --mono: var(--font-data);
+  --display: var(--font-display);
+  --radius: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  pointer-events: none;
+  overflow: visible;
+  background: transparent;
+  color: var(--blanc);
+  font-family: var(--font-ui);
+}
+
+app-root > app-organism-select-drawer:has(.fond) {
+  pointer-events: auto;
+}
+
+app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer) {
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
@@ -658,7 +715,7 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
   One circle = PillzBot stage. External effects inspired by
   https://tridentstars.maserati.com/en (void + horizon glow + starfield).
 */
-app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
+app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer) {
   z-index: 3;
   width: 100vw;
   max-width: 100vw;
@@ -955,8 +1012,8 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
   right: auto !important;
   bottom: auto !important;
   translate: -50% 0;
-  width: min(40vw, 32rem) !important;
-  height: 4.15rem !important;
+  width: min(56vw, 52rem) !important;
+  height: 6.55rem !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='west'] {
@@ -1033,8 +1090,8 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
   left: 50% !important;
   right: auto !important;
   translate: -50% 0;
-  width: min(34vw, 26rem) !important;
-  height: 3.35rem !important;
+  width: min(48vw, 42rem) !important;
+  height: 3.5rem !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='flow'] {
@@ -1126,8 +1183,8 @@ app-root.ty-center-space .panel-b {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo),
-  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer),
+  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer) {
     transition: none !important;
   }
   app-root.ty-center-space app-bg-shell {
@@ -1203,4 +1260,29 @@ app-root:not(.ty-center-space) app-bg-shell .shell-body {
   body::before {
     animation: none !important;
   }
+}
+
+/* Low-config machines: keep the UI, drop full-screen blur and infinite motion. */
+html.ty-lite *,
+html.ty-lite *::before,
+html.ty-lite *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  scroll-behavior: auto !important;
+}
+
+html.ty-lite .ty-trident-stars--far,
+html.ty-lite .ty-trident-stars--mid,
+html.ty-lite .ty-trident-stars--near,
+html.ty-lite .ty-trident-grain,
+html.ty-lite .ty-trident-spark {
+  display: none !important;
+}
+
+html.ty-lite .ty-trident-horizon,
+html.ty-lite .ty-trident-bloom {
+  filter: none !important;
+  mix-blend-mode: normal !important;
 }

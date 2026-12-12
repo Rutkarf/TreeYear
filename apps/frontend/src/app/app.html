@@ -1,3 +1,16 @@
+<app-age-call-gate />
+<app-todolist-preface
+  [show]="preface.open()"
+  [phase]="preface.phase()"
+  (proceed)="onPrefaceProceed()"
+/>
+<app-organism-select-drawer
+  [show]="ovni.open()"
+  [phase]="ovni.phase()"
+  (choisi)="onChimeraChosen($event)"
+  (ferme)="onChimeraClosed()"
+/>
+
 <app-task-virtual (leaveScene)="closeCenter()" />
 
 <!--

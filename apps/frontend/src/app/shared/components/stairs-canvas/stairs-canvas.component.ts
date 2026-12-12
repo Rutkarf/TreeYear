@@ -35,6 +35,11 @@ import {
   TY_GROUND_Y,
   TY_GRID_DIVISIONS,
 } from './r4v3-token-field';
+import { isLowPerf } from '../../../core/perf-profile';
+import { InstrumentStore } from '../../../core/instrument.store';
+import { findOrganism } from '../../../organism-select/organism-catalog';
+import { findBrain, findMotif } from '../../../organism-select/hybrid-composition';
+import { buildScientificAvatar } from '../../../organism-select/kingdom-avatars';
 
 export interface SpatialNode {
   id: string;
@@ -116,12 +121,23 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private steps: THREE.Mesh[] = [];
   private stepTones: StepTone[] = [];
   private mino?: THREE.Group;
+  /** Dernière chimère montée sur le PillzBot, pour ne pas reconstruire à chaque frame. */
+  private chimeraKey = '';
+  private readonly instrument = inject(InstrumentStore);
   private glow?: THREE.PointLight;
   private ring?: THREE.Mesh;
   private current = 4;
   private home = 4;
   private outline?: THREE.LineSegments;
   private disposed = false;
+  /** Integrated GPU / ≤4 cores / ≤4 GB / data-saver: drop shadows, tokens, and blur. */
+  private readonly lite = isLowPerf;
+  private lastGpu = 0;
+  private resumeFrame: (() => void) | null = null;
+  private readonly onVis = () => {
+    if (document.hidden || this.disposed || this.raf) return;
+    this.resumeFrame?.();
+  };
   private flying = false;
   private gesturing = false;
   private pointerDown: { x: number; y: number; alt: boolean } | null = null;
@@ -158,6 +174,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1.42);
   private readonly groundHit = new THREE.Vector3();
   private minoFree = false;
+  /** Stays on the gold coin until the player walks or picks a stair. */
+  private atPickup = true;
   private stairCarry = 0;
   private jumpVel = 0;
   private grounded = true;
@@ -213,6 +231,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       if (idx !== this.current) this.occupy(idx);
       this.paintClaimGlow(!!slot.m4t3r_claimed || slot.status === 'done');
     });
+    effect(() => {
+      this.instrument.pillzCommitted();
+      this.instrument.selectedOrganismId();
+      this.instrument.selectedMotifId();
+      this.instrument.selectedBrainAtlasId();
+      this.applyChimeraPillz();
+    });
   }
 
   ngAfterViewInit() {
@@ -241,6 +266,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     canvas?.removeEventListener('contextmenu', this.onContextMenu);
     this.renderer?.dispose();
     this.renderer?.forceContextLoss();
+    document.removeEventListener('visibilitychange', this.onVis);
+    this.resumeFrame = null;
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('gamepadconnected', this.onGamepadConnected);
@@ -258,7 +285,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const next = Math.min(Math.max(index, 0), this.steps.length - 1);
     const moved = next !== this.current;
     this.current = next;
-    if (!this.moveInput.active) this.minoFree = false;
+    if (!this.moveInput.active && !this.atPickup) this.minoFree = false;
     this.paintSteps();
     const history = blockHistory(next - this.home, next + 1);
     this.history.set(history);
@@ -266,7 +293,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (entry) {
       const node = { ...entry.node, history };
       entry.node = node;
-      this.selectObject(entry.obj, node, moved);
+      this.selectObject(entry.obj, node, moved && !this.atPickup);
     }
     const live = history.minutes.find((minute) => minute.state === 'en cours');
     this.hint.set(
@@ -432,23 +459,30 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     const renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !this.lite,
       alpha: false,
-      powerPreference: 'high-performance',
+      stencil: false,
+      powerPreference: this.lite ? 'low-power' : 'high-performance',
+      precision: this.lite ? 'mediump' : 'highp',
     });
     this.renderer = renderer;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(this.lite ? 1 : Math.min(devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (this.lite) {
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.shadowMap.enabled = false;
+    } else {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.22;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
 
     scene.add(new THREE.HemisphereLight(0xc8dcff, 0x1a2430, 0.55));
     const key = new THREE.DirectionalLight(0xfff1d0, 1.45);
     key.position.set(6, 12, 7);
-    key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    key.castShadow = !this.lite;
+    key.shadow.mapSize.set(this.lite ? 256 : 1024, this.lite ? 256 : 1024);
     key.shadow.camera.near = 1;
     key.shadow.camera.far = 40;
     key.shadow.camera.left = -10;
@@ -456,9 +490,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     key.shadow.camera.top = 10;
     key.shadow.camera.bottom = -10;
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0x4ba3e3, 0.55);
-    fill.position.set(-6, 3, -3);
-    scene.add(fill);
+    if (!this.lite) {
+      const fill = new THREE.DirectionalLight(0x4ba3e3, 0.55);
+      fill.position.set(-6, 3, -3);
+      scene.add(fill);
+    }
     const rim = new THREE.PointLight(0xd9b340, 0.7, 18);
     rim.position.set(2, 4, -4);
     rim.name = 'light-rim';
@@ -487,7 +523,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = TY_GROUND_Y;
-    ground.receiveShadow = true;
+    ground.receiveShadow = !this.lite;
     ground.name = 'ground';
     ground.userData['pick'] = true;
     this.ground = ground;
@@ -495,7 +531,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     // Thin luminous grid overlay (Egg Hunt tile edges)
     const gridHelper = new THREE.GridHelper(
       TY_GROUND_RADIUS * 2,
-      TY_GRID_DIVISIONS,
+      this.lite ? 32 : TY_GRID_DIVISIONS,
       0x4ba3e3,
       0x1a598c,
     );
@@ -517,7 +553,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     });
 
     // R4V3chain hexagonal standing coins — one InstancedMesh cell per floor square
-    this.r4v3Tokens.attach(scene, TY_GROUND_Y);
+    this.r4v3Tokens.attach(scene, TY_GROUND_Y, {
+      stride: this.lite ? 4 : 1,
+      motion: !this.lite,
+    });
     this.hint.set(
       `R4V3token ×${this.r4v3Tokens.tokenCount()} · C first view · * clavier · Espace saute · B build`,
     );
@@ -536,8 +575,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       mesh.name = `step-${i}`;
       mesh.userData['pick'] = true;
       mesh.userData['tone'] = tone;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = !this.lite;
+      mesh.receiveShadow = !this.lite;
       scene.add(mesh);
       this.steps.push(mesh);
       this.registerPick(mesh, {
@@ -571,7 +610,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         beacon.position.set(mesh.position.x + 0.55, mesh.position.y + 0.45, mesh.position.z);
         beacon.name = `beacon-${i}`;
         beacon.userData['pick'] = true;
-        beacon.castShadow = true;
+        beacon.castShadow = !this.lite;
         scene.add(beacon);
         this.beacons.push(beacon);
         this.registerPick(beacon, {
@@ -585,7 +624,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
 
     const body = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.18, 0.36, 8, 16),
+      new THREE.CapsuleGeometry(0.18, 0.36, this.lite ? 3 : 8, this.lite ? 6 : 16),
       new THREE.MeshStandardMaterial({
         map: texBaltic,
         color: 0xffffff,
@@ -595,10 +634,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         emissiveIntensity: 0.12,
       }),
     );
-    body.castShadow = true;
+    body.name = 'pillz-body';
+    body.castShadow = !this.lite;
     const mkHorn = () =>
       new THREE.Mesh(
-        new THREE.ConeGeometry(0.058, 0.3, 14),
+        new THREE.ConeGeometry(0.058, 0.3, this.lite ? 5 : 14),
         new THREE.MeshStandardMaterial({
           map: texMetal,
           color: 0xffffff,
@@ -610,8 +650,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       );
     const hornL = mkHorn();
     const hornR = mkHorn();
+    hornL.name = 'pillz-horn-l';
     hornL.position.set(-0.14, 0.44, 0);
     hornL.rotation.z = 0.42;
+    hornR.name = 'pillz-horn-r';
     hornR.position.set(0.14, 0.44, 0);
     hornR.rotation.z = -0.42;
     const mino = new THREE.Group();
@@ -619,7 +661,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     mino.name = 'minotor';
     this.mino = mino;
     const cur = this.steps[this.current];
-    mino.position.set(cur.position.x, cur.position.y + FOOT_Y, cur.position.z);
+    const pickup = this.r4v3Tokens.pickupCell();
+    const spawnX = pickup?.x ?? cur.position.x;
+    const spawnZ = pickup?.z ?? cur.position.z;
+    const spawnY = TY_GROUND_Y + FOOT_Y;
+    mino.position.set(spawnX - 0.42, spawnY, spawnZ);
+    mino.rotation.y = Math.PI;
+    this.minoFree = true;
     scene.add(mino);
     this.spawnGhost(scene);
     this.spawnPosMarker(scene);
@@ -636,15 +684,18 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       label: 'PillzBit',
       meta: 'Coach safe_kind · Apply · claim · weekly dim. 20h',
     });
+    this.applyChimeraPillz();
 
-    const glow = new THREE.PointLight(this.NOW, 1.8, 6);
-    glow.position.copy(mino.position);
-    glow.name = 'glow';
-    this.glow = glow;
-    scene.add(glow);
+    if (!this.lite) {
+      const glow = new THREE.PointLight(this.NOW, 1.8, 6);
+      glow.position.copy(mino.position);
+      glow.name = 'glow';
+      this.glow = glow;
+      scene.add(glow);
+    }
 
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.62, 0.045, 16, 64),
+      new THREE.TorusGeometry(0.62, 0.045, this.lite ? 6 : 16, this.lite ? 24 : 64),
       new THREE.MeshStandardMaterial({
         map: texMetal,
         color: 0xffffff,
@@ -657,10 +708,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       }),
     );
     ring.rotation.x = Math.PI / 2;
-    ring.position.set(cur.position.x, cur.position.y + 0.18, cur.position.z);
+    ring.position.set(spawnX, TY_GROUND_Y + 0.05, spawnZ);
     ring.name = 'ring';
     ring.userData['pick'] = true;
-    ring.castShadow = true;
+    ring.castShadow = !this.lite;
     this.ring = ring;
     scene.add(ring);
     this.registerPick(ring, {
@@ -670,9 +721,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       meta: 'NBR_REWARD_M4T3R = 1 · R4V3chain',
     });
 
-    this.spawnDust(scene);
-    void this.loadGltfDecor(scene);
+    if (!this.lite) this.spawnDust(scene);
+    if (!this.lite) void this.loadGltfDecor(scene);
 
+    this.focusTarget.set(spawnX, spawnY + 0.4, spawnZ);
+    this.focusCam.set(spawnX + 0.2, spawnY + 1.45, spawnZ - 2.6);
     camera.position.copy(this.focusCam);
     camera.lookAt(this.focusTarget);
 
@@ -733,6 +786,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     const animate = () => {
       if (this.disposed) return;
+      if (document.hidden) {
+        this.raf = 0;
+        return;
+      }
       this.raf = requestAnimationFrame(animate);
       const dt = Math.min(0.05, this.clock.getDelta());
       const t = this.clock.elapsedTime;
@@ -745,7 +802,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.applyJump(dt, t);
       this.updatePosMarker(t);
       this.updateGhost(t);
-      this.r4v3Tokens.tick(dt);
+      if (!this.lite) this.r4v3Tokens.tick(dt);
       this.applyIncarnateChaseCam(dt);
       this.updateBotStickAnchor();
       const boosting =
@@ -771,16 +828,17 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         }
         this.ring.position.y = (this.mino?.position.y ?? base.position.y) - 0.4;
         this.ring.rotation.z = t * (boosting ? 2.4 : 0.7);
-        const rm = this.ring.material as THREE.MeshStandardMaterial;
-        if (boosting) {
-          // Active boost ring (R4V3chain run gait feedback)
-          this.ring.scale.setScalar(1.18 + Math.sin(t * 10) * 0.1);
-          rm.emissiveIntensity = 0.9 + Math.sin(t * 12) * 0.35;
-          rm.emissive.setHex(0xff6040);
-        } else {
-          this.ring.scale.setScalar(1 + Math.sin(t * 2.1) * 0.05);
-          rm.emissiveIntensity = 0.28 + Math.sin(t * 2.4) * 0.18;
-          rm.emissive.setHex(this.NOW);
+        if (!this.lite) {
+          const rm = this.ring.material as THREE.MeshStandardMaterial;
+          if (boosting) {
+            this.ring.scale.setScalar(1.18 + Math.sin(t * 10) * 0.1);
+            rm.emissiveIntensity = 0.9 + Math.sin(t * 12) * 0.35;
+            rm.emissive.setHex(0xff6040);
+          } else {
+            this.ring.scale.setScalar(1 + Math.sin(t * 2.1) * 0.05);
+            rm.emissiveIntensity = 0.28 + Math.sin(t * 2.4) * 0.18;
+            rm.emissive.setHex(this.NOW);
+          }
         }
       }
       for (let i = 0; i < this.steps.length; i++) {
@@ -791,8 +849,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         } else {
           step.position.y = baseY;
         }
-        const mat = step.material as THREE.MeshStandardMaterial;
-        if (this.stepTones[i] === 'now') {
+        if (!this.lite && this.stepTones[i] === 'now') {
+          const mat = step.material as THREE.MeshStandardMaterial;
           mat.emissiveIntensity = 0.16 + Math.sin(t * 2.5) * 0.08;
         }
       }
@@ -806,12 +864,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       }
       if (this.particles) {
         this.particles.rotation.y = t * 0.05;
-        const pos = this.particles.geometry.getAttribute('position') as THREE.BufferAttribute;
-        for (let i = 0; i < pos.count; i++) {
-          const y = pos.getY(i) + Math.sin(t + i) * 0.0008;
-          pos.setY(i, y > 4.5 ? -1.2 : y);
-        }
-        pos.needsUpdate = true;
       }
       if (this.camera && this.controls) {
         if (
@@ -839,8 +891,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
           this.focusTarget.copy(this.controls.target);
         }
       }
-      renderer.render(scene, camera);
+      const now = performance.now();
+      if (!this.lite || now - this.lastGpu >= 32) {
+        this.lastGpu = now;
+        renderer.render(scene, camera);
+      }
     };
+    this.resumeFrame = animate;
+    document.addEventListener('visibilitychange', this.onVis);
     animate();
   }
 
@@ -1447,8 +1505,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         root.traverse((obj) => {
           const mesh = obj as THREE.Mesh;
           if (mesh.isMesh) {
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
+            mesh.castShadow = !this.lite;
+            mesh.receiveShadow = !this.lite;
             mesh.userData['pick'] = true;
           }
         });
@@ -1468,6 +1526,76 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.hint.set(
       `GLTF TreeYear · R4V3token ×${this.r4v3Tokens.tokenCount()} · orbite · claim sur l’anneau`,
     );
+  }
+
+  /**
+   * La chimère validée (hôte × motif ROI × atlas) remplace le corps du PillzBot.
+   * Le proxy de sélection et les déplacements restent ceux du bot.
+   */
+  private applyChimeraPillz(): void {
+    const mino = this.mino;
+    if (!mino || !this.instrument.pillzCommitted()) return;
+    const org = findOrganism(this.instrument.selectedOrganismId());
+    const motif = findMotif(this.instrument.selectedMotifId());
+    const brain = findBrain(this.instrument.selectedBrainAtlasId());
+    if (!org || !motif || !brain || org.status === 'locked') return;
+    const key = `${org.id}|${motif.id}|${brain.key}`;
+    if (key === this.chimeraKey) return;
+
+    const previous = mino.getObjectByName('pillz-chimera');
+    if (previous) {
+      mino.remove(previous);
+      this.disposeObject3D(previous);
+    }
+    for (const name of ['pillz-body', 'pillz-horn-l', 'pillz-horn-r']) {
+      const part = mino.getObjectByName(name);
+      if (!part) continue;
+      mino.remove(part);
+      this.disposeObject3D(part);
+    }
+
+    const host = buildScientificAvatar(org.mesh, org.accent, org.status, org.id, 'organism');
+    const hostBox = new THREE.Box3().setFromObject(host);
+    const hostH = Math.max(0.05, hostBox.max.y - hostBox.min.y);
+    const fit = 0.85 / hostH;
+    host.scale.setScalar(fit);
+    host.position.y = -0.36 - hostBox.min.y * fit;
+
+    const circuit = buildScientificAvatar(motif.mesh, motif.accent, motif.status, motif.id, 'motif');
+    circuit.scale.setScalar(0.22);
+    circuit.position.set(0, 0.05, -0.02);
+    const mind = new THREE.Mesh(
+      new THREE.SphereGeometry(0.07, this.lite ? 8 : 14, this.lite ? 6 : 10),
+      new THREE.MeshStandardMaterial({
+        color: 0xc8e0f0,
+        emissive: brain.accent,
+        emissiveIntensity: 0.55,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.2,
+        metalness: 0.35,
+      }),
+    );
+    mind.name = 'pillz-atlas';
+    mind.position.set(0, 0.28, 0.06);
+
+    const chimera = new THREE.Group();
+    chimera.name = 'pillz-chimera';
+    chimera.add(host, circuit, mind);
+    chimera.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) mesh.castShadow = !this.lite;
+    });
+    mino.add(chimera);
+    this.chimeraKey = key;
+
+    const entry = this.nodeMap.get('minotor');
+    if (entry) {
+      entry.node.label = `PillzBot · ${org.scientificName}`;
+      entry.node.meta = `${motif.name} × ${brain.name}`;
+      if (this.selected()?.id === 'minotor') this.selected.set(entry.node);
+    }
+    this.hint.set(`PillzBot · ${org.scientificName} × ${motif.name} × ${brain.name}`);
   }
 
   private disposeObject3D(root?: THREE.Object3D) {
@@ -1840,6 +1968,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const gy = this.groundYAt(x, z);
     this.moveTarget = new THREE.Vector3(x, Math.max(y, gy + 0.14), z);
     this.minoFree = true;
+    this.atPickup = false;
     this.posPulse = 0;
     if (this.posMarker) {
       this.posMarker.visible = true;
@@ -2061,6 +2190,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
 
     this.minoFree = true;
+    this.atPickup = false;
     this.camera.getWorldDirection(this.camFwd);
     this.camFwd.y = 0;
     if (this.camFwd.lengthSq() < 1e-6) this.camFwd.set(0, 0, -1);
@@ -2102,8 +2232,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   private groundYAt(x: number, z: number): number {
-    let bestY = -1.42;
-    let best = Infinity;
+    const reach = 0.82;
+    let bestY = TY_GROUND_Y;
+    let best = reach * reach;
     for (const step of this.steps) {
       const dx = step.position.x - x;
       const dz = step.position.z - z;
@@ -2197,8 +2328,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const mesh = new THREE.Mesh(this.geometryForPiece(piece), mat);
     mesh.position.copy(this.ghost.position);
     mesh.rotation.copy(this.ghost.rotation);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = !this.lite;
+    mesh.receiveShadow = !this.lite;
     mesh.name = `block-${key}`;
     mesh.userData['pick'] = true;
     mesh.userData['piece'] = piece;
