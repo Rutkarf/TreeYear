@@ -20,15 +20,6 @@
   pointer-events: none;
 }
 
-.age-call__codec-audio {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
 .age-call {
   --fs-form: 0.72rem;
   /* Plein écran. Le fond va au bord, les boutons restent dans la safe-area. */
