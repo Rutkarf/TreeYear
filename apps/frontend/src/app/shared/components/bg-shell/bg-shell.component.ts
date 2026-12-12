@@ -1,8 +1,26 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostBinding,
+  HostListener,
+  Input,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  inject,
+} from '@angular/core';
+import { DrawerService, type DrawerEdge } from '../../../core/services/drawer.service';
+import type { DrawerId } from '../../../core/models/models';
 
 /**
  * Independent UI shell on the Baltic rear backdrop (never on the 3D floor,
- * never inside the arena ellipse). Slot places the shell in the ring.
+ * never inside the arena ellipse). Slot places the shell in the ring until
+ * the user drag-drops it freely in spatial mode.
+ *
+ * Inspect: right-click (desktop) or long-press (mobile touch) opens the
+ * matching drawer — native buttons stay clickable (stopPropagation).
  */
 export type BgShellSlot =
   | 'nw'
@@ -16,6 +34,28 @@ export type BgShellSlot =
   | 'dock'
   | 'flow';
 
+type FreePos = { left: number; top: number; width: number; height: number };
+
+const STORAGE_PREFIX = 'ty-shell-free:';
+const DRAG_THRESHOLD_PX = 8;
+const LONG_PRESS_MS = 480;
+
+const SLOT_INSPECT: Record<
+  BgShellSlot,
+  { id: Exclude<DrawerId, null>; edge: DrawerEdge }
+> = {
+  west: { id: 'task-list', edge: 'start' },
+  nw: { id: 'task-list', edge: 'start' },
+  ne: { id: 'auth', edge: 'end' },
+  east: { id: 'challenge', edge: 'end' },
+  sw: { id: 'shell', edge: 'bottom' },
+  se: { id: 'slot', edge: 'bottom' },
+  north: { id: 'settings', edge: 'top' },
+  south: { id: 'apply', edge: 'bottom' },
+  dock: { id: 'apply', edge: 'bottom' },
+  flow: { id: 'export', edge: 'center' },
+};
+
 @Component({
   selector: 'app-bg-shell',
   standalone: true,
@@ -23,13 +63,41 @@ export type BgShellSlot =
   template: `
     <section class="ty-bg-shell" [attr.aria-label]="label || title || null" [attr.data-slot]="slot">
       @if (title) {
-        <header class="ty-bg-shell__chrome">
-          <span class="ty-bg-shell__dots" aria-hidden="true">
-            <i class="r"></i><i class="y"></i><i class="g"></i>
+        <header
+          class="ty-bg-shell__chrome"
+          (pointerdown)="onChromePointerDown($event)"
+          (contextmenu)="onContextMenu($event)"
+          (dblclick)="resetToSlot($event)"
+          [attr.title]="chromeTitle"
+        >
+          <span class="ty-bg-shell__grip" aria-hidden="true" title="Déplacer">
+            <i></i><i></i><i></i>
           </span>
           <h2 class="ty-bg-shell__title">{{ title }}</h2>
           @if (chip) {
             <span class="ty-bg-shell__chip">{{ chip }}</span>
+          }
+          <button
+            type="button"
+            class="ty-bg-shell__inspect"
+            (click)="inspect($event)"
+            (pointerdown)="$event.stopPropagation()"
+            aria-label="Inspecter ce composant"
+            title="Inspecter (clic droit / appui long)"
+          >
+            ⌕
+          </button>
+          @if (spatial && free) {
+            <button
+              type="button"
+              class="ty-bg-shell__reset"
+              (click)="resetToSlot($event)"
+              (pointerdown)="$event.stopPropagation()"
+              aria-label="Réancrer au slot spatial"
+              title="Réancrer"
+            >
+              ⌖
+            </button>
           }
         </header>
       }
@@ -125,26 +193,41 @@ export type BgShellSlot =
         padding: 0.4rem 0.65rem;
         border-bottom: 1px solid rgba(217, 179, 64, 0.22);
         background: color-mix(in srgb, var(--ty-baltic, #1a598c) 38%, rgba(7, 11, 16, 0.88));
+        cursor: default;
+        user-select: none;
+        touch-action: none;
       }
-      .ty-bg-shell__dots {
+
+      :host-context(app-root.ty-center-space) .ty-bg-shell__chrome {
+        cursor: grab;
+      }
+
+      :host-context(app-root.ty-center-space) .ty-bg-shell__chrome:active,
+      :host(.is-dragging) .ty-bg-shell__chrome {
+        cursor: grabbing;
+      }
+
+      .ty-bg-shell__grip {
+        flex-shrink: 0;
         display: inline-flex;
-        gap: 0.28rem;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.14rem;
+        width: 0.7rem;
+        padding: 0.1rem 0;
+        opacity: 0.85;
       }
-      .ty-bg-shell__dots i {
-        width: 0.45rem;
-        height: 0.45rem;
-        border-radius: 50%;
+      .ty-bg-shell__grip i {
         display: block;
+        height: 0.12rem;
+        border-radius: 1px;
+        background: rgba(217, 179, 64, 0.75);
       }
-      .ty-bg-shell__dots .r {
-        background: #e35d6a;
+
+      :host-context(app-root.ty-center-space) .ty-bg-shell__grip i {
+        background: rgba(255, 224, 138, 0.95);
       }
-      .ty-bg-shell__dots .y {
-        background: var(--ty-or, #d9b340);
-      }
-      .ty-bg-shell__dots .g {
-        background: #3dcf8e;
-      }
+
       .ty-bg-shell__title {
         margin: 0;
         font-size: 0.68rem;
@@ -157,6 +240,7 @@ export type BgShellSlot =
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        pointer-events: none;
       }
       .ty-bg-shell__chip {
         flex-shrink: 0;
@@ -167,6 +251,41 @@ export type BgShellSlot =
         border: 1px solid rgba(217, 179, 64, 0.4);
         border-radius: 0.25rem;
         padding: 0.1rem 0.35rem;
+        pointer-events: none;
+      }
+
+      .ty-bg-shell__inspect,
+      .ty-bg-shell__reset {
+        flex-shrink: 0;
+        width: 1.55rem;
+        height: 1.55rem;
+        min-width: 1.55rem;
+        min-height: 1.55rem;
+        border-radius: 0.3rem;
+        border: 1px solid rgba(75, 163, 227, 0.45);
+        background: rgba(10, 18, 32, 0.55);
+        color: rgba(75, 163, 227, 0.95);
+        font-size: 0.78rem;
+        line-height: 1;
+        padding: 0;
+        cursor: pointer;
+        /* Native iOS/Android tap — no 300ms delay, no gesture steal */
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+      .ty-bg-shell__inspect:hover,
+      .ty-bg-shell__inspect:focus-visible,
+      .ty-bg-shell__reset:hover,
+      .ty-bg-shell__reset:focus-visible {
+        border-color: rgba(217, 179, 64, 0.7);
+        color: rgba(255, 224, 138, 0.98);
+        outline: 2px solid var(--ty-or, #d9b340);
+        outline-offset: 1px;
+      }
+      .ty-bg-shell__inspect:active,
+      .ty-bg-shell__reset:active {
+        transform: scale(0.94);
       }
 
       .ty-bg-shell__body {
@@ -175,8 +294,7 @@ export type BgShellSlot =
         min-width: 0;
         display: flex;
         flex-direction: column;
-        overflow: auto;
-        -webkit-overflow-scrolling: touch;
+        overflow: hidden;
       }
 
       :host([data-bg-slot='north']) .ty-bg-shell__body,
@@ -207,12 +325,397 @@ export type BgShellSlot =
   ],
   host: {
     '[attr.data-bg-slot]': 'slot',
+    '[attr.data-free]': 'free ? "true" : null',
+    '[class.is-dragging]': 'dragging',
+    '[class.is-free]': 'free',
     class: 'ty-bg-shell-host',
   },
 })
-export class BgShellComponent {
+export class BgShellComponent implements OnInit, OnDestroy {
   @Input() slot: BgShellSlot = 'flow';
   @Input() title = '';
   @Input() chip = '';
   @Input() label = '';
+
+  free = false;
+  dragging = false;
+  spatial = false;
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly zone = inject(NgZone);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly drawer = inject(DrawerService);
+  private pointerId: number | null = null;
+  private startX = 0;
+  private startY = 0;
+  private grabDX = 0;
+  private grabDY = 0;
+  private originLeft = 0;
+  private originTop = 0;
+  private width = 0;
+  private height = 0;
+  private pendingDrag = false;
+  private longPressTimer: ReturnType<typeof setTimeout> | null = null;
+  private spaceObserver?: MutationObserver;
+  private readonly onMove = (e: PointerEvent) => this.onPointerMove(e);
+  private readonly onUp = (e: PointerEvent) => this.onPointerUp(e);
+
+  get chromeTitle(): string {
+    if (this.spatial) {
+      return 'Glisser · clic droit / appui long = inspecter · double-clic = réancrer';
+    }
+    return 'Clic droit / appui long = inspecter · ' + (this.title || 'composant');
+  }
+
+  @HostBinding('style.--ty-free-left')
+  get freeLeftCss(): string | null {
+    return this.free ? `${this.originLeft}px` : null;
+  }
+
+  @HostBinding('style.--ty-free-top')
+  get freeTopCss(): string | null {
+    return this.free ? `${this.originTop}px` : null;
+  }
+
+  @HostBinding('style.--ty-free-width')
+  get freeWidthCss(): string | null {
+    return this.free ? `${this.width}px` : null;
+  }
+
+  @HostBinding('style.--ty-free-height')
+  get freeHeightCss(): string | null {
+    return this.free ? `${this.height}px` : null;
+  }
+
+  @HostBinding('style.--ty-shell-yaw')
+  get yawCss(): string | null {
+    if (!this.free || !this.spatial) return null;
+    const cx = typeof window !== 'undefined' ? window.innerWidth * 0.5 : 0;
+    const dx = (this.originLeft + this.width * 0.5 - cx) / Math.max(1, cx);
+    return `${(-dx * 28).toFixed(2)}deg`;
+  }
+
+  @HostBinding('style.--ty-shell-pitch')
+  get pitchCss(): string | null {
+    if (!this.free || !this.spatial) return null;
+    const cy = typeof window !== 'undefined' ? window.innerHeight * 0.48 : 0;
+    const dy = (this.originTop + this.height * 0.5 - cy) / Math.max(1, cy);
+    return `${(6 + dy * 8).toFixed(2)}deg`;
+  }
+
+  @HostBinding('style.--ty-shell-depth')
+  get depthCss(): string | null {
+    if (!this.free || !this.spatial) return null;
+    return this.dragging ? '12px' : '-8px';
+  }
+
+  ngOnInit(): void {
+    this.refreshSpatial();
+    this.restoreFreePos();
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+      const root = document.querySelector('app-root');
+      if (root) {
+        this.spaceObserver = new MutationObserver(() => {
+          const was = this.spatial;
+          this.refreshSpatial();
+          if (!was && this.spatial) this.restoreFreePos();
+          if (was && !this.spatial) this.clearInlineFree(false);
+        });
+        this.spaceObserver.observe(root, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.spaceObserver?.disconnect();
+    this.clearLongPress();
+    this.unbindWindow();
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    if (!this.free || !this.spatial) return;
+    this.clampToViewport();
+    this.applyFreeCssVars();
+    this.persist();
+  }
+
+  /** Desktop right-click → inspect drawer. */
+  onContextMenu(ev: Event): void {
+    const t = ev.target as HTMLElement | null;
+    if (t?.closest('button, a, input, textarea, select, label')) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.inspect();
+  }
+
+  /** Native-friendly inspect (button / right-click / long-press). */
+  inspect(ev?: Event): void {
+    ev?.preventDefault();
+    ev?.stopPropagation();
+    this.clearLongPress();
+    const target = SLOT_INSPECT[this.slot] ?? SLOT_INSPECT.flow;
+    this.zone.run(() => {
+      this.drawer.show(target.id, null, target.edge);
+      this.cdr.markForCheck();
+    });
+  }
+
+  onChromePointerDown(ev: PointerEvent): void {
+    // Right / middle click: let contextmenu handle inspect; never start drag
+    if (ev.button !== 0) return;
+    const t = ev.target as HTMLElement | null;
+    // Keep native iOS/Android button taps working
+    if (t?.closest('button, a, input, textarea, select, label')) return;
+
+    this.pointerId = ev.pointerId;
+    this.startX = ev.clientX;
+    this.startY = ev.clientY;
+    this.pendingDrag = false;
+
+    // Long-press (touch + stylus) → inspect
+    this.clearLongPress();
+    this.longPressTimer = setTimeout(() => {
+      this.longPressTimer = null;
+      if (this.dragging || this.pendingDrag) return;
+      this.pointerId = null;
+      this.unbindWindow();
+      this.inspect();
+    }, LONG_PRESS_MS);
+
+    // Spatial: prepare drag after movement threshold
+    if (this.isSpatialMode()) {
+      const box = this.measureBox();
+      this.width = box.width;
+      this.height = box.height;
+      this.originLeft = box.left;
+      this.originTop = box.top;
+      this.grabDX = ev.clientX - box.left;
+      this.grabDY = ev.clientY - box.top;
+      this.pendingDrag = true;
+      try {
+        this.host.nativeElement.setPointerCapture?.(ev.pointerId);
+      } catch {
+        /* ignore */
+      }
+    }
+
+    this.zone.runOutsideAngular(() => {
+      window.addEventListener('pointermove', this.onMove, { passive: false });
+      window.addEventListener('pointerup', this.onUp);
+      window.addEventListener('pointercancel', this.onUp);
+    });
+  }
+
+  resetToSlot(ev?: Event): void {
+    ev?.preventDefault();
+    ev?.stopPropagation();
+    this.clearLongPress();
+    this.zone.run(() => {
+      this.free = false;
+      this.dragging = false;
+      this.cdr.markForCheck();
+    });
+    this.clearInlineFree(true);
+    try {
+      localStorage.removeItem(STORAGE_PREFIX + this.slot);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  private onPointerMove(ev: PointerEvent): void {
+    if (ev.pointerId !== this.pointerId) return;
+    const dx = ev.clientX - this.startX;
+    const dy = ev.clientY - this.startY;
+    const dist = Math.hypot(dx, dy);
+
+    if (this.pendingDrag && !this.dragging) {
+      if (dist < DRAG_THRESHOLD_PX) return;
+      // Movement cancels long-press inspect → start spatial drag
+      this.clearLongPress();
+      this.pendingDrag = false;
+      this.zone.run(() => {
+        this.free = true;
+        this.dragging = true;
+        this.cdr.markForCheck();
+      });
+      this.applyFreeCssVars();
+      this.bringToFront();
+      ev.preventDefault();
+      return;
+    }
+
+    if (!this.dragging) {
+      if (dist >= DRAG_THRESHOLD_PX) this.clearLongPress();
+      return;
+    }
+
+    ev.preventDefault();
+    this.originLeft = ev.clientX - this.grabDX;
+    this.originTop = ev.clientY - this.grabDY;
+    this.clampToViewport();
+    this.applyFreeCssVars();
+  }
+
+  private onPointerUp(ev: PointerEvent): void {
+    if (ev.pointerId !== this.pointerId) return;
+    const wasDragging = this.dragging;
+    this.pointerId = null;
+    this.pendingDrag = false;
+    this.clearLongPress();
+    this.unbindWindow();
+    const el = this.host.nativeElement;
+    try {
+      if (el.hasPointerCapture?.(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+    } catch {
+      /* ignore */
+    }
+    if (wasDragging) {
+      this.zone.run(() => {
+        this.dragging = false;
+        this.cdr.markForCheck();
+      });
+      this.applyFreeCssVars();
+      this.persist();
+    }
+  }
+
+  private clearLongPress(): void {
+    if (this.longPressTimer != null) {
+      clearTimeout(this.longPressTimer);
+      this.longPressTimer = null;
+    }
+  }
+
+  private unbindWindow(): void {
+    window.removeEventListener('pointermove', this.onMove);
+    window.removeEventListener('pointerup', this.onUp);
+    window.removeEventListener('pointercancel', this.onUp);
+  }
+
+  private isSpatialMode(): boolean {
+    return !!document.querySelector('app-root.ty-center-space');
+  }
+
+  private refreshSpatial(): void {
+    this.spatial = this.isSpatialMode();
+  }
+
+  private restoreFreePos(): void {
+    if (!this.isSpatialMode()) return;
+    try {
+      const raw = localStorage.getItem(STORAGE_PREFIX + this.slot);
+      if (!raw) return;
+      const pos = JSON.parse(raw) as FreePos;
+      if (
+        typeof pos.left !== 'number' ||
+        typeof pos.top !== 'number' ||
+        typeof pos.width !== 'number' ||
+        typeof pos.height !== 'number'
+      ) {
+        return;
+      }
+      this.originLeft = pos.left;
+      this.originTop = pos.top;
+      this.width = pos.width;
+      this.height = pos.height;
+      this.free = true;
+      this.clampToViewport();
+      this.applyFreeCssVars();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  private persist(): void {
+    if (!this.free) return;
+    const pos: FreePos = {
+      left: this.originLeft,
+      top: this.originTop,
+      width: this.width,
+      height: this.height,
+    };
+    try {
+      localStorage.setItem(STORAGE_PREFIX + this.slot, JSON.stringify(pos));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /**
+   * Layout size via offsetWidth (ignores rotateY AABB inflation from
+   * getBoundingClientRect). Position corrected to visual top-left.
+   */
+  private measureBox(): { left: number; top: number; width: number; height: number } {
+    const el = this.host.nativeElement;
+    const rect = el.getBoundingClientRect();
+    let width = el.offsetWidth || Number.parseFloat(getComputedStyle(el).width) || 0;
+    let height = el.offsetHeight || Number.parseFloat(getComputedStyle(el).height) || 0;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    if (!width || width > vw * 0.55) width = Math.min(vw * 0.22, 16 * 16);
+    if (!height || height > vh * 0.55) height = Math.min(vh * 0.28, 16 * 14);
+    width = Math.max(120, width);
+    height = Math.max(48, height);
+    // Correct AABB inflation from CSS 3D yaw/pitch
+    const left = rect.left + (rect.width - width) / 2;
+    const top = rect.top + (rect.height - height) / 2;
+    return { left, top, width, height };
+  }
+
+  private clampToViewport(): void {
+    const pad = 8;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    // Keep a usable free size even if a bad measure slipped through
+    this.width = Math.min(this.width, vw * 0.5);
+    this.height = Math.min(this.height, vh * 0.5);
+    const maxL = Math.max(pad, vw - this.width - pad);
+    const maxT = Math.max(pad, vh - this.height - pad);
+    this.originLeft = Math.min(maxL, Math.max(pad, this.originLeft));
+    this.originTop = Math.min(maxT, Math.max(pad, this.originTop));
+  }
+
+  private applyFreeCssVars(): void {
+    const el = this.host.nativeElement;
+    el.style.setProperty('--ty-free-left', `${this.originLeft}px`);
+    el.style.setProperty('--ty-free-top', `${this.originTop}px`);
+    el.style.setProperty('--ty-free-width', `${this.width}px`);
+    el.style.setProperty('--ty-free-height', `${this.height}px`);
+    // Spatial 3D tilt from free position (toward arena center)
+    const cx = window.innerWidth * 0.5;
+    const cy = window.innerHeight * 0.48;
+    const dx = (this.originLeft + this.width * 0.5 - cx) / Math.max(1, cx);
+    const dy = (this.originTop + this.height * 0.5 - cy) / Math.max(1, cy);
+    el.style.setProperty('--ty-shell-yaw', `${(-dx * 28).toFixed(2)}deg`);
+    el.style.setProperty('--ty-shell-pitch', `${(6 + dy * 8).toFixed(2)}deg`);
+    el.style.setProperty('--ty-shell-depth', this.dragging ? '12px' : '-8px');
+  }
+
+  private clearInlineFree(clearVars: boolean): void {
+    const el = this.host.nativeElement;
+    if (!clearVars) return;
+    el.style.removeProperty('--ty-free-left');
+    el.style.removeProperty('--ty-free-top');
+    el.style.removeProperty('--ty-free-width');
+    el.style.removeProperty('--ty-free-height');
+    el.style.removeProperty('--ty-shell-yaw');
+    el.style.removeProperty('--ty-shell-pitch');
+    el.style.removeProperty('--ty-shell-depth');
+    el.style.removeProperty('z-index');
+  }
+
+  private bringToFront(): void {
+    const el = this.host.nativeElement;
+    const root = document.querySelector('app-root.ty-center-space');
+    let maxZ = 20;
+    if (root) {
+      root.querySelectorAll('app-bg-shell').forEach((node) => {
+        const z = Number.parseInt(getComputedStyle(node as HTMLElement).zIndex || '0', 10);
+        if (Number.isFinite(z)) maxZ = Math.max(maxZ, z);
+      });
+    }
+    el.style.zIndex = String(maxZ + 1);
+  }
 }

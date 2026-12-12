@@ -29,6 +29,15 @@
   box-shadow: var(--shadow-2), var(--shadow-gold);
 }
 
+/* Native iOS/Android taps — no gesture delay on drawer actions */
+.drawer-panel button,
+.drawer-panel .btn,
+.drawer-panel a,
+.drawer-backdrop button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .drawer-h {
   display: flex;
   align-items: center;

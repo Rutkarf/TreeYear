@@ -222,6 +222,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    this.clearInspectLongPress();
     this.resizeObs?.disconnect();
     this.controls?.removeEventListener('start', this.onControlsStart);
     this.controls?.removeEventListener('end', this.onControlsEnd);
@@ -232,6 +233,12 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.r4v3Tokens.dispose();
     this.disposeObject3D(this.scene);
     this.gltfRoots = [];
+    const canvas = this.canvasRef?.nativeElement;
+    canvas?.removeEventListener('pointerdown', this.onPointerDown);
+    canvas?.removeEventListener('pointerup', this.onPointerUp);
+    canvas?.removeEventListener('pointermove', this.onPointerMove);
+    canvas?.removeEventListener('dblclick', this.onDblClick);
+    canvas?.removeEventListener('contextmenu', this.onContextMenu);
     this.renderer?.dispose();
     this.renderer?.forceContextLoss();
     window.removeEventListener('keydown', this.onKey);
@@ -716,6 +723,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     canvas.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('dblclick', this.onDblClick);
+    canvas.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('wheel', this.onWheel, { passive: false, capture: true });
     window.addEventListener('keydown', this.onKey);
     window.addEventListener('keyup', this.onKeyUp);
@@ -1080,14 +1088,33 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private slideLast = { x: 0, y: 0 };
   private slideCarry = 0;
 
+  private inspectLongPress: ReturnType<typeof setTimeout> | null = null;
+  private inspectPointer: { id: number; x: number; y: number } | null = null;
+
   private onPointerDown = (ev: PointerEvent) => {
     if (ev.button !== 0) return;
     this.pointerDown = { x: ev.clientX, y: ev.clientY, alt: ev.altKey || this.modifyMode() };
     this.slideLast = { x: ev.clientX, y: ev.clientY };
     this.slideCarry = 0;
+    // Touch / stylus long-press → inspect (same as right-click)
+    this.clearInspectLongPress();
+    this.inspectPointer = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+    this.inspectLongPress = setTimeout(() => {
+      this.inspectLongPress = null;
+      const p = this.inspectPointer;
+      this.inspectPointer = null;
+      if (!p) return;
+      this.inspectAt(p.x, p.y);
+      this.pointerDown = null;
+      this.hint.set('Inspect · appui long');
+    }, 480);
   };
 
   private onPointerUp = (ev: PointerEvent) => {
+    if (this.inspectPointer?.id === ev.pointerId) {
+      this.clearInspectLongPress();
+      this.inspectPointer = null;
+    }
     if (ev.button !== 0 || !this.pointerDown) return;
     const dx = Math.abs(ev.clientX - this.pointerDown.x);
     const dy = Math.abs(ev.clientY - this.pointerDown.y);
@@ -1151,6 +1178,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   private onPointerMove = (ev: PointerEvent) => {
+    if (this.inspectPointer && ev.pointerId === this.inspectPointer.id) {
+      const dx = Math.abs(ev.clientX - this.inspectPointer.x);
+      const dy = Math.abs(ev.clientY - this.inspectPointer.y);
+      if (dx > 8 || dy > 8) {
+        this.clearInspectLongPress();
+        this.inspectPointer = null;
+      }
+    }
     if (this.pointerDown) {
       const dx = ev.clientX - this.slideLast.x;
       const dy = this.slideLast.y - ev.clientY;
@@ -1198,6 +1233,41 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (entry.node.kind === 'ground' || entry.node.kind === 'dust') return;
     this.openDetail.emit(entry.node);
   };
+
+  /** Desktop right-click → inspect spatial node (drawer). */
+  private onContextMenu = (ev: MouseEvent) => {
+    ev.preventDefault();
+    this.inspectAt(ev.clientX, ev.clientY);
+  };
+
+  private inspectAt(clientX: number, clientY: number) {
+    const fake = {
+      clientX,
+      clientY,
+      target: this.canvasRef?.nativeElement,
+    } as unknown as PointerEvent;
+    const hit = this.pick(fake);
+    if (!hit) {
+      this.hint.set('Inspect · aucun objet');
+      return;
+    }
+    const name = this.resolveName(hit);
+    const entry = this.nodeMap.get(name);
+    if (!entry) {
+      this.hint.set('Inspect · aucun nœud');
+      return;
+    }
+    this.selectObject(entry.obj, entry.node, false);
+    this.openDetail.emit(entry.node);
+    this.hint.set(`Inspect · ${entry.node.label}`);
+  }
+
+  private clearInspectLongPress() {
+    if (this.inspectLongPress != null) {
+      clearTimeout(this.inspectLongPress);
+      this.inspectLongPress = null;
+    }
+  }
 
   private onKey = (ev: KeyboardEvent) => {
     if (this.isTypingTarget(ev.target)) return;
