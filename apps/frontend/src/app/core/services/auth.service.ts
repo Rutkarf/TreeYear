@@ -73,6 +73,18 @@ export class AuthService {
     );
   }
 
+  /** RGPD : suppression définitive du compte et de ses données (API en cascade). */
+  deleteAccount() {
+    return this.api.delete('/auth/me').pipe(
+      tap(() => this.user.set(null)),
+      catchError(() => {
+        this.user.set(null);
+        return of(null);
+      }),
+      map(() => true),
+    );
+  }
+
   setBalance(n: number) {
     const u = this.user();
     if (u) this.user.set({ ...u, m4t3r_balance: n });

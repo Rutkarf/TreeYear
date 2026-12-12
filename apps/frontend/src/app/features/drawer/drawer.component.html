@@ -427,6 +427,13 @@
               <button type="button" class="btn btn-sm btn-ghost" (click)="openShell()">Shell</button>
               <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('auth', null, 'top')">Auth</button>
             </div>
+            @if (auth.isLoggedIn()) {
+              <div class="mt-3">
+                <p class="meta mb-2">Zone sensible — suppression définitive du compte et de ses données (RGPD).</p>
+                <button type="button" class="btn btn-sm btn-danger" (click)="deleteAccount()" title="Supprimer définitivement mon compte et mes données">Supprimer mon compte</button>
+                <a class="btn btn-sm btn-ghost" routerLink="/confidentialite">Confidentialité</a>
+              </div>
+            }
           }
 
           @case ('slot') {

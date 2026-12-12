@@ -94,6 +94,11 @@ class AuthController extends BaseApiController
             'attempted_at' => date('Y-m-d H:i:s'),
         ]);
 
+        // Rétention RGPD : les tentatives (email + IP) ne vivent que 7 jours.
+        $db->table('login_attempts')
+            ->where('attempted_at <', date('Y-m-d H:i:s', time() - 7 * 86400))
+            ->delete();
+
         // rate-limit: 10 fails / 15 min per email OR IP
         $since = date('Y-m-d H:i:s', time() - 900);
         $failsEmail = $db->table('login_attempts')
@@ -123,6 +128,43 @@ class AuthController extends BaseApiController
         ]);
 
         return $this->ok(['user' => $users->publicProfile($user)]);
+    }
+
+    /** RGPD : suppression définitive du compte et de toutes ses données. */
+    public function deleteMe()
+    {
+        $uid = $this->currentUserId();
+        if (! $uid) {
+            return $this->fail('Authentication required.', 401, 'UNAUTHENTICATED');
+        }
+        $users = new UserModel();
+        $user = $users->find($uid);
+        if (! $user) {
+            return $this->fail('Authentication required.', 401, 'UNAUTHENTICATED');
+        }
+        $email = strtolower((string) ($user['email'] ?? ''));
+        $db = db_connect();
+        $db->transStart();
+        // Toutes les tables portant user_id (FK variées) : les vider avant
+        // le parent, sinon la suppression users échoue et tout rollback.
+        foreach ($db->listTables() as $table) {
+            if ($table === 'users' || ! $db->fieldExists('user_id', $table)) {
+                continue;
+            }
+            $db->table($table)->where('user_id', $uid)->delete();
+        }
+        if ($email !== '') {
+            $db->table('login_attempts')->where('email_tried', $email)->delete();
+        }
+        $db->table('users')->where('id', $uid)->delete();
+        $committed = $db->transComplete();
+        if (! $committed) {
+            log_message('error', 'deleteMe: transaction rollback pour user_id=' . $uid);
+            return $this->fail('Deletion failed, please retry.', 500, 'DELETE_FAILED');
+        }
+        session()->destroy();
+
+        return $this->ok(['message' => 'Account deleted']);
     }
 
     public function logout()

@@ -88,6 +88,12 @@ export const routes: Routes = [
   },
   { path: 'treeyear/arene', pathMatch: 'full', redirectTo: 'treeyear/arena' },
   {
+    path: 'confidentialite',
+    title: 'Confidentialité · TreeYear',
+    loadComponent: () =>
+      import('./features/legal/privacy.component').then((m) => m.PrivacyComponent),
+  },
+  {
     path: '**',
     title: 'Page introuvable · TreeYear',
     loadComponent: () =>

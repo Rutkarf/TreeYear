@@ -25,6 +25,7 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
     // (the splash/dashboard checks the session on every boot).
     $routes->get('auth/me', 'Api\AuthController::me');
     $routes->patch('auth/me', 'Api\AuthController::patchMe', ['filter' => 'auth']);
+    $routes->delete('auth/me', 'Api\AuthController::deleteMe', ['filter' => 'auth']);
 
     // Entonnoir anonymisé (A5) : réception sendBeacon, zéro donnée personnelle.
     $routes->post('analytics/collect', 'Api\AnalyticsController::collect');

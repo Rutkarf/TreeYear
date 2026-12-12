@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { DragTiltDirective } from '../core/directives/drag-tilt.directive';
 import type { StagePhase } from '../core/services/stage-entry';
@@ -13,7 +14,7 @@ const PLAN_KEY = 'ty.preface.plan';
  */
 @Component({
   selector: 'app-todolist-preface',
-  imports: [FormsModule, DragTiltDirective],
+  imports: [FormsModule, DragTiltDirective, RouterLink],
   templateUrl: './todolist-preface.html',
   styleUrl: './todolist-preface.css',
 })

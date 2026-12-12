@@ -40,6 +40,14 @@ class AnalyticsController extends BaseApiController
         $file = WRITEPATH . 'funnel.jsonl';
         @file_put_contents($file, json_encode($entry) . "\n", FILE_APPEND | LOCK_EX);
 
+        // Rétention : au-delà de 256 Ko, on ne garde que les 1000 dernières lignes.
+        if (is_file($file) && filesize($file) > 262144) {
+            $lines = @file($file, FILE_IGNORE_NEW_LINES);
+            if (is_array($lines) && count($lines) > 1000) {
+                @file_put_contents($file, implode("\n", array_slice($lines, -1000)) . "\n", LOCK_EX);
+            }
+        }
+
         return $this->ok(['accepted' => true]);
     }
 }

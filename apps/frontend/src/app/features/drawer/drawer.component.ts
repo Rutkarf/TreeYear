@@ -1,6 +1,7 @@
 import { Component, ElementRef, HostListener, ViewChild, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { DrawerService } from '../../core/services/drawer.service';
 import { AuthService } from '../../core/services/auth.service';
 import { TasksService } from '../../core/services/tasks.service';
@@ -15,7 +16,7 @@ import { StarConquestJarvisService } from '../../star-conquest/star-conquest-jar
 @Component({
   selector: 'app-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule, TaskBoardComponent, DragTiltDirective],
+  imports: [CommonModule, FormsModule, TaskBoardComponent, DragTiltDirective, RouterLink],
   templateUrl: './drawer.component.html',
   styleUrl: './drawer.component.css',
 })
@@ -165,6 +166,11 @@ export class DrawerComponent {
 
   logout() {
     this.auth.logout().subscribe(() => this.drawer.close());
+  }
+
+  deleteAccount() {
+    if (!confirm('Supprimer définitivement ton compte et toutes tes données ? Cette action est irréversible.')) return;
+    this.auth.deleteAccount().subscribe(() => this.drawer.close());
   }
 
   openCreate() {

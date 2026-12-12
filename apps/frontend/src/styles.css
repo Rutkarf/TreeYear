@@ -1613,3 +1613,8 @@ app-root:has(.age-call):not(.ty-center-space) .stairs-canvas__webgl {
     align-items: center;
   }
 }
+
+/* WCAG 2.5.8 (AA) : aucune cible de bouton sous 24px de haut, même en pointeur fin. */
+button {
+  min-height: 24px;
+}
