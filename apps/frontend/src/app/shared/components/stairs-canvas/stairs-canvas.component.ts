@@ -65,7 +65,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   readonly selected = signal<SpatialNode | null>(null);
   readonly hint = signal(
-    'MOVE déplace PillzBot · VIEW oriente · tactile OK · B construction rapide',
+    'Sticks centre · clic pose PillzBot · WASD / pad / souris · B build',
   );
   readonly modifyMode = signal(false);
   readonly autoOrbit = signal(false);
@@ -109,7 +109,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     next: null as THREE.MeshStandardMaterial | null,
   };
 
-  /** R4V3chain dual-stick state */
+  /** R4V3chain dual-stick + keyboard + gamepad (merged each frame) */
+  private stickMove: MoveInput = { x: 0, y: 0, magnitude: 0, active: false };
+  private stickView: ViewInput = { yaw: 0, pitch: 0, magnitude: 0, active: false };
   private moveInput: MoveInput = { x: 0, y: 0, magnitude: 0, active: false };
   private viewInput: ViewInput = { yaw: 0, pitch: 0, magnitude: 0, active: false };
   private readonly viewSmoother = new ViewJoystickSmoother();
@@ -118,8 +120,33 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private readonly moveTmp = new THREE.Vector3();
   private readonly viewOffset = new THREE.Vector3();
   private readonly viewSpherical = new THREE.Spherical();
+  private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1.42);
+  private readonly groundHit = new THREE.Vector3();
   private minoFree = false;
   private stairCarry = 0;
+
+  /** Click / pad / key destination with ripple marker */
+  private moveTarget: THREE.Vector3 | null = null;
+  private posMarker?: THREE.Group;
+  private posRipple?: THREE.Mesh;
+  private posPulse = 0;
+
+  private readonly keys = {
+    w: false,
+    a: false,
+    s: false,
+    d: false,
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    lookUp: false,
+    lookDown: false,
+    lookLeft: false,
+    lookRight: false,
+  };
+  private gamepadIndex: number | null = null;
+  private padEdges = { place: false, break: false, cycle: false };
 
   /** Minecraft / Fortnite quick-build */
   private ghost?: THREE.Mesh;
@@ -170,6 +197,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.renderer?.dispose();
     this.renderer?.forceContextLoss();
     window.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('gamepadconnected', this.onGamepadConnected);
+    window.removeEventListener('gamepaddisconnected', this.onGamepadDisconnected);
     window.removeEventListener('wheel', this.onWheel, true);
   }
 
@@ -226,8 +256,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (this.ghost) this.ghost.visible = on;
     this.hint.set(
       on
-        ? 'Build Fortnite · MOVE avance · AIM vise · place rapide (stick fort / ▦) · cycle pièce'
-        : 'MOVE PillzBot · VIEW caméra · tactile OK · B construction',
+        ? 'Build · sticks centre · AIM vise · place rapide · clic pose le ghost'
+        : 'Sticks centre · clic positionne · WASD / pad / souris · B build',
     );
   }
 
@@ -237,12 +267,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   onMoveStick(vector: JoystickVector) {
-    this.moveInput = mapMoveJoystickVector(vector);
+    this.stickMove = mapMoveJoystickVector(vector);
+    if (this.stickMove.active) this.clearMoveTarget();
   }
 
   onViewStick(vector: JoystickVector) {
     const mapped = mapViewJoystickVector(vector);
-    this.viewInput = this.viewSmoother.push(mapped, performance.now());
+    this.stickView = this.viewSmoother.push(mapped, performance.now());
   }
 
   cycleBuildPiece() {
@@ -504,6 +535,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     mino.position.set(cur.position.x, cur.position.y + 0.58, cur.position.z);
     scene.add(mino);
     this.spawnGhost(scene);
+    this.spawnPosMarker(scene);
     const proxy = new THREE.Mesh(
       new THREE.SphereGeometry(0.5, 16, 16),
       new THREE.MeshBasicMaterial({ visible: false }),
@@ -606,6 +638,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     canvas.addEventListener('dblclick', this.onDblClick);
     window.addEventListener('wheel', this.onWheel, { passive: false, capture: true });
     window.addEventListener('keydown', this.onKey);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('gamepadconnected', this.onGamepadConnected);
+    window.addEventListener('gamepaddisconnected', this.onGamepadDisconnected);
+    this.probeGamepads();
 
     const animate = () => {
       if (this.disposed) return;
@@ -614,8 +650,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       const t = this.clock.elapsedTime;
       this.placeCooldown = Math.max(0, this.placeCooldown - dt);
 
+      this.mergeControlInputs();
       this.applyViewStick(dt);
       this.applyMoveStick(dt, t);
+      this.applyMoveTarget(dt, t);
+      this.updatePosMarker(t);
       this.updateGhost(t);
 
       if (this.mino && this.glow) {
@@ -849,12 +888,18 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       return;
     }
     const hit = this.pick(ev);
-    if (!hit) return;
+    if (!hit) {
+      this.tryClickPosition(ev);
+      return;
+    }
     const name = this.resolveName(hit);
     const entry = this.nodeMap.get(name);
-    if (!entry) return;
-    if (entry.node.kind === 'ground') {
-      this.resetView();
+    if (!entry) {
+      this.tryClickPosition(ev);
+      return;
+    }
+    if (entry.node.kind === 'ground' || entry.node.kind === 'dust') {
+      this.tryClickPosition(ev);
       this.selectObject(entry.obj, entry.node, false);
       return;
     }
@@ -867,7 +912,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       entry.node.index != null &&
       !alt
     ) {
-      this.occupy(entry.node.index);
+      const step = this.steps[entry.node.index];
+      this.setMoveTarget(step.position.x, step.position.y + 0.14, step.position.z, entry.node.index);
+      return;
+    }
+    if (entry.node.kind === 'block') {
+      this.setMoveTarget(hit.position.x, this.groundYAt(hit.position.x, hit.position.z) + 0.14, hit.position.z);
+      this.selectObject(entry.obj, entry.node, false);
       return;
     }
     this.selectObject(entry.obj, entry.node, true);
@@ -938,49 +989,66 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   };
 
   private onKey = (ev: KeyboardEvent) => {
-    const target = ev.target as HTMLElement | null;
-    if (
-      target &&
-      (target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.tagName === 'SELECT' ||
-        target.isContentEditable)
-    ) {
+    if (this.isTypingTarget(ev.target)) return;
+    const k = ev.key;
+    if (this.bindMoveKey(k, true)) {
+      ev.preventDefault();
+      this.clearMoveTarget();
       return;
     }
-    if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') {
+    if (this.bindLookKey(k, true)) {
       ev.preventDefault();
-      this.focusNext(1);
-    } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') {
-      ev.preventDefault();
-      this.focusNext(-1);
-    } else if (ev.key === 'Home' || ev.key === 'r' || ev.key === 'R') {
+      return;
+    }
+    if (k === 'Home' || k === 'r' || k === 'R') {
       this.resetView();
-    } else if (ev.key === '+' || ev.key === '=' || ev.key === 'NumpadAdd') {
+    } else if (k === '+' || k === '=' || k === 'NumpadAdd') {
       ev.preventDefault();
       this.zoomBy(0.85);
-    } else if (ev.key === '-' || ev.key === '_' || ev.key === '6' || ev.key === 'NumpadSubtract') {
+    } else if (k === '-' || k === '_' || k === '6' || k === 'NumpadSubtract') {
       ev.preventDefault();
       this.zoomBy(1.18);
-    } else if (ev.key === 'm' || ev.key === 'M' || ev.key === 'b' || ev.key === 'B') {
+    } else if (k === 'PageUp') {
+      ev.preventDefault();
+      this.focusNext(1);
+    } else if (k === 'PageDown') {
+      ev.preventDefault();
+      this.focusNext(-1);
+    } else if (k === 'm' || k === 'M' || k === 'b' || k === 'B') {
       this.toggleModify();
-    } else if (ev.key === 'o' || ev.key === 'O') {
+    } else if (k === 'o' || k === 'O') {
       this.toggleOrbit();
-    } else if (ev.key === 'q' || ev.key === 'Q') {
+    } else if (k === 'q' || k === 'Q') {
       if (this.modifyMode()) this.cycleBuildPiece();
-    } else if (ev.key === ' ' || ev.key === 'f' || ev.key === 'F') {
+    } else if (k === ' ' || k === 'f' || k === 'F') {
       if (this.modifyMode()) {
         ev.preventDefault();
         this.placeBuildBlock();
       }
-    } else if (ev.key === 'x' || ev.key === 'X' || ev.key === 'Backspace') {
+    } else if (k === 'x' || k === 'X' || k === 'Backspace') {
       if (this.modifyMode()) {
         ev.preventDefault();
         this.breakBuildBlock();
       }
-    } else if (ev.key === 'Enter' && this.selected()) {
+    } else if (k === 'Enter' && this.selected()) {
       this.openDetail.emit(this.selected()!);
     }
+  };
+
+  private onKeyUp = (ev: KeyboardEvent) => {
+    if (this.isTypingTarget(ev.target)) return;
+    this.bindMoveKey(ev.key, false);
+    this.bindLookKey(ev.key, false);
+  };
+
+  private onGamepadConnected = (ev: GamepadEvent) => {
+    this.gamepadIndex = ev.gamepad.index;
+    this.hint.set(`Pad connecté · ${ev.gamepad.id || 'gamepad'} · sticks + A place`);
+  };
+
+  private onGamepadDisconnected = (ev: GamepadEvent) => {
+    if (this.gamepadIndex === ev.gamepad.index) this.gamepadIndex = null;
+    this.probeGamepads();
   };
 
   private resolveName(hit: THREE.Object3D): string {
@@ -1163,6 +1231,356 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.hint.set(`Modifié · ${node.meta}`);
   }
 
+  private isTypingTarget(target: EventTarget | null): boolean {
+    const el = target as HTMLElement | null;
+    return !!(
+      el &&
+      (el.tagName === 'INPUT' ||
+        el.tagName === 'TEXTAREA' ||
+        el.tagName === 'SELECT' ||
+        el.isContentEditable)
+    );
+  }
+
+  private bindMoveKey(key: string, down: boolean): boolean {
+    const k = this.keys;
+    switch (key) {
+      case 'w':
+      case 'W':
+      case 'z':
+      case 'Z':
+        k.w = down;
+        return true;
+      case 's':
+      case 'S':
+        k.s = down;
+        return true;
+      case 'a':
+      case 'A':
+      case 'q':
+      case 'Q':
+        // Q/A strafe — Q also cycles build when modify + no hold; only bind as move if not modify solo tap
+        if (key === 'q' || key === 'Q') {
+          if (this.modifyMode() && !down) return false;
+          if (this.modifyMode() && down && !k.a && !k.d && !k.w && !k.s) return false;
+        }
+        k.a = down;
+        return true;
+      case 'd':
+      case 'D':
+        k.d = down;
+        return true;
+      case 'ArrowUp':
+        k.up = down;
+        return true;
+      case 'ArrowDown':
+        k.down = down;
+        return true;
+      case 'ArrowLeft':
+        k.left = down;
+        return true;
+      case 'ArrowRight':
+        k.right = down;
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private bindLookKey(key: string, down: boolean): boolean {
+    const k = this.keys;
+    switch (key) {
+      case 'i':
+      case 'I':
+        k.lookUp = down;
+        return true;
+      case 'k':
+      case 'K':
+        k.lookDown = down;
+        return true;
+      case 'j':
+      case 'J':
+        k.lookLeft = down;
+        return true;
+      case 'l':
+      case 'L':
+        k.lookRight = down;
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private probeGamepads() {
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
+    const pads = navigator.getGamepads();
+    for (const pad of pads) {
+      if (pad) {
+        this.gamepadIndex = pad.index;
+        return;
+      }
+    }
+    this.gamepadIndex = null;
+  }
+
+  private mergeControlInputs() {
+    let mx = 0;
+    let my = 0;
+    let vx = 0;
+    let vy = 0;
+
+    if (this.stickMove.active) {
+      mx = this.stickMove.x;
+      my = this.stickMove.y;
+    }
+    if (this.stickView.active) {
+      vx = this.stickView.yaw;
+      vy = this.stickView.pitch;
+    }
+
+    const k = this.keys;
+    const keyMx = (k.d || k.right ? 1 : 0) + (k.a || k.left ? -1 : 0);
+    const keyMy = (k.w || k.up ? 1 : 0) + (k.s || k.down ? -1 : 0);
+    if (!this.stickMove.active && (keyMx || keyMy)) {
+      const len = Math.hypot(keyMx, keyMy) || 1;
+      mx = keyMx / len;
+      my = keyMy / len;
+    }
+    const keyVx = (k.lookRight ? 1 : 0) + (k.lookLeft ? -1 : 0);
+    const keyVy = (k.lookUp ? 1 : 0) + (k.lookDown ? -1 : 0);
+    if (!this.stickView.active && (keyVx || keyVy)) {
+      const len = Math.hypot(keyVx, keyVy) || 1;
+      vx = keyVx / len;
+      vy = keyVy / len;
+    }
+
+    const pad = this.readGamepad();
+    if (pad) {
+      if (!this.stickMove.active && !(keyMx || keyMy) && pad.move.active) {
+        mx = pad.move.x;
+        my = pad.move.y;
+      }
+      if (!this.stickView.active && !(keyVx || keyVy) && pad.view.active) {
+        vx = pad.view.yaw;
+        vy = pad.view.pitch;
+      }
+      if (pad.place && this.modifyMode() && this.placeCooldown <= 0) this.placeBuildBlock();
+      if (pad.break && this.modifyMode()) this.breakBuildBlock();
+      if (pad.cycle && this.modifyMode()) this.cycleBuildPiece();
+    }
+
+    const moveMag = Math.hypot(mx, my);
+    this.moveInput =
+      moveMag > 0.001
+        ? { x: mx, y: my, magnitude: Math.min(1, moveMag), active: true }
+        : { x: 0, y: 0, magnitude: 0, active: false };
+    const viewMag = Math.hypot(vx, vy);
+    this.viewInput =
+      viewMag > 0.001
+        ? { yaw: vx, pitch: vy, magnitude: Math.min(1, viewMag), active: true }
+        : { yaw: 0, pitch: 0, magnitude: 0, active: false };
+  }
+
+  private readGamepad(): {
+    move: MoveInput;
+    view: ViewInput;
+    place: boolean;
+    break: boolean;
+    cycle: boolean;
+  } | null {
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) return null;
+    if (this.gamepadIndex == null) this.probeGamepads();
+    if (this.gamepadIndex == null) return null;
+    const pad = navigator.getGamepads()[this.gamepadIndex];
+    if (!pad) return null;
+
+    const dead = 0.18;
+    const ax = (i: number) => {
+      const v = pad.axes[i] ?? 0;
+      return Math.abs(v) < dead ? 0 : v;
+    };
+    // Standard mapping: 0/1 left stick, 2/3 right stick
+    let lx = ax(0);
+    let ly = -ax(1);
+    let rx = ax(2);
+    let ry = -ax(3);
+    const moveMag = Math.hypot(lx, ly);
+    const viewMag = Math.hypot(rx, ry);
+    if (moveMag > 1) {
+      lx /= moveMag;
+      ly /= moveMag;
+    }
+    if (viewMag > 1) {
+      rx /= viewMag;
+      ry /= viewMag;
+    }
+
+    const pressed = (i: number) => !!pad.buttons[i]?.pressed;
+    const edge = (name: 'place' | 'break' | 'cycle', down: boolean) => {
+      const was = this.padEdges[name];
+      this.padEdges[name] = down;
+      return down && !was;
+    };
+    const place = edge('place', pressed(0)); // A / cross
+    const brk = edge('break', pressed(1)); // B / circle
+    const cycle = edge('cycle', pressed(3)); // Y / triangle
+    if (moveMag > dead) this.clearMoveTarget();
+
+    return {
+      move:
+        moveMag > dead
+          ? { x: lx, y: ly, magnitude: Math.min(1, moveMag), active: true }
+          : { x: 0, y: 0, magnitude: 0, active: false },
+      view:
+        viewMag > dead
+          ? { yaw: rx, pitch: ry, magnitude: Math.min(1, viewMag), active: true }
+          : { yaw: 0, pitch: 0, magnitude: 0, active: false },
+      place,
+      break: brk,
+      cycle,
+    };
+  }
+
+  private tryClickPosition(ev: PointerEvent | MouseEvent) {
+    const point = this.raycastGround(ev);
+    if (!point) return;
+    this.setMoveTarget(point.x, point.y, point.z);
+  }
+
+  private raycastGround(ev: PointerEvent | MouseEvent): THREE.Vector3 | null {
+    const canvas = this.canvasRef?.nativeElement;
+    const camera = this.camera;
+    if (!canvas || !camera) return null;
+    const rect = canvas.getBoundingClientRect();
+    this.pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, camera);
+
+    // Prefer mesh hits (steps / ground / blocks)
+    const hits = this.raycaster.intersectObjects(
+      [...this.steps, ...this.userBlocks.values(), ...(this.nodeMap.get('ground') ? [this.nodeMap.get('ground')!.obj] : [])],
+      true,
+    );
+    for (const h of hits) {
+      return h.point.clone();
+    }
+
+    // Fallback infinite plane at ground height
+    const y = this.steps[this.current]?.position.y ?? -1.42;
+    this.groundPlane.constant = -y;
+    if (this.raycaster.ray.intersectPlane(this.groundPlane, this.groundHit)) {
+      return this.groundHit.clone();
+    }
+    return null;
+  }
+
+  private setMoveTarget(x: number, y: number, z: number, stepIndex?: number) {
+    const gy = this.groundYAt(x, z);
+    this.moveTarget = new THREE.Vector3(x, Math.max(y, gy + 0.14), z);
+    this.minoFree = true;
+    this.posPulse = 0;
+    if (this.posMarker) {
+      this.posMarker.visible = true;
+      this.posMarker.position.set(x, gy + 0.02, z);
+    }
+    if (stepIndex != null) {
+      // Soft occupy for HUD without snapping body yet
+      if (stepIndex !== this.current) {
+        this.current = stepIndex;
+        this.paintSteps();
+      }
+    }
+    this.hint.set('Positionnement · PillzBot en route');
+  }
+
+  private clearMoveTarget() {
+    this.moveTarget = null;
+    if (this.posMarker) this.posMarker.visible = false;
+  }
+
+  private spawnPosMarker(scene: THREE.Scene) {
+    const group = new THREE.Group();
+    group.name = 'pos-marker';
+    group.visible = false;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.18, 0.32, 48),
+      new THREE.MeshBasicMaterial({
+        color: this.NOW,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    const ripple = new THREE.Mesh(
+      new THREE.RingGeometry(0.2, 0.26, 48),
+      new THREE.MeshBasicMaterial({
+        color: this.NEXT,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    ripple.rotation.x = -Math.PI / 2;
+    ripple.position.y = 0.01;
+    const core = new THREE.Mesh(
+      new THREE.CircleGeometry(0.08, 24),
+      new THREE.MeshBasicMaterial({
+        color: this.NOW,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+      }),
+    );
+    core.rotation.x = -Math.PI / 2;
+    core.position.y = 0.015;
+    group.add(ring, ripple, core);
+    scene.add(group);
+    this.posMarker = group;
+    this.posRipple = ripple;
+  }
+
+  private updatePosMarker(t: number) {
+    if (!this.posMarker?.visible || !this.posRipple) return;
+    this.posPulse += 0.016;
+    const wave = (this.posPulse % 1.1) / 1.1;
+    const s = 1 + wave * 2.4;
+    this.posRipple.scale.setScalar(s);
+    const mat = this.posRipple.material as THREE.MeshBasicMaterial;
+    mat.opacity = 0.55 * (1 - wave);
+    this.posMarker.rotation.y = t * 1.4;
+  }
+
+  private applyMoveTarget(dt: number, t: number) {
+    if (!this.moveTarget || !this.mino) return;
+    if (this.moveInput.active && this.moveInput.magnitude >= MOVE_DEAD) {
+      this.clearMoveTarget();
+      return;
+    }
+    const target = this.moveTarget;
+    const dx = target.x - this.mino.position.x;
+    const dz = target.z - this.mino.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.08) {
+      this.mino.position.x = target.x;
+      this.mino.position.z = target.z;
+      this.mino.position.y = this.groundYAt(target.x, target.z) + 0.58 + Math.sin(t * 2.2) * 0.04;
+      this.clearMoveTarget();
+      this.snapToNearestStepIfClose();
+      this.hint.set('Position atteinte · sticks / WASD / pad');
+      return;
+    }
+    const speed = dist > 1.5 ? RUN_SPEED : WALK_SPEED * 1.15;
+    const step = Math.min(dist, speed * dt);
+    this.mino.position.x += (dx / dist) * step;
+    this.mino.position.z += (dz / dist) * step;
+    this.mino.position.y = this.groundYAt(this.mino.position.x, this.mino.position.z) + 0.58;
+    this.mino.rotation.y = Math.atan2(dx, dz);
+    this.aimYaw = this.mino.rotation.y;
+  }
+
   private spawnGhost(scene: THREE.Scene) {
     const geo = this.geometryForPiece('floor');
     const mat = new THREE.MeshStandardMaterial({
@@ -1233,13 +1651,18 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const move = this.moveInput;
 
     if (!move.active || move.magnitude < MOVE_DEAD) {
+      if (this.moveTarget) {
+        this.stairCarry = 0;
+        return;
+      }
       if (!this.minoFree) {
         this.mino.position.x = THREE.MathUtils.lerp(this.mino.position.x, base.position.x, 0.1);
         this.mino.position.z = THREE.MathUtils.lerp(this.mino.position.z, base.position.z, 0.1);
         this.mino.position.y = base.position.y + 0.58 + Math.sin(t * 2.2) * 0.06;
         this.mino.rotation.y = Math.sin(t * 0.9) * 0.22;
       } else {
-        this.mino.position.y = this.groundYAt(this.mino.position.x, this.mino.position.z) + 0.58 + Math.sin(t * 2.2) * 0.04;
+        this.mino.position.y =
+          this.groundYAt(this.mino.position.x, this.mino.position.z) + 0.58 + Math.sin(t * 2.2) * 0.04;
         this.snapToNearestStepIfClose();
       }
       this.stairCarry = 0;
