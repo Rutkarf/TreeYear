@@ -38,18 +38,46 @@
 }
 
 .desktop-main {
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 :host-context(app-root.ty-center-space) .desktop-main {
   overflow: visible;
 }
 
-/* Ensure bg-shell children keep a usable height in first-view grid */
-:host ::ng-deep app-bg-shell.ty-bg-shell-host {
+/* First-view: header/footer shells must not eat the main band height */
+:host > app-bg-shell[data-bg-slot='north'],
+:host > app-bg-shell[data-bg-slot='dock'] {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0;
+}
+
+:host .band-top app-bg-shell,
+:host .band-mid app-bg-shell {
+  flex: 1 1 auto;
   min-height: 0;
   height: 100%;
+  max-height: 100%;
+}
+
+/* Panels inside shells keep readable content */
+:host .panel--in-shell {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+:host .panel--in-shell .panel-b,
+:host .panel--in-shell .shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 .panel-heading {

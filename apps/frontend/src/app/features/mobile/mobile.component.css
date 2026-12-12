@@ -70,6 +70,41 @@
   overflow: hidden;
   isolation: isolate;
   color: var(--fog-1, #e8eef5);
+  display: flex;
+  flex-direction: column;
+}
+
+/* First-view: header/dock shells size to content; stage fills the rest */
+.phone > app-bg-shell[data-bg-slot='north'],
+.phone > app-bg-shell[data-bg-slot='dock'] {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
+.phone > .stage {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.phone .stage app-bg-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+}
+
+.phone .panel--in-shell {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.phone .panel--in-shell .panel-b,
+.phone .panel--in-shell .shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 .mobile-page--framed .phone {

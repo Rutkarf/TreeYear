@@ -927,6 +927,22 @@ summary,
 .stairs-canvas__chip,
 .stairs-canvas__sticks,
 .stairs-canvas__build,
+/* First-view safety: projected panel content must stay visible */
+app-root:not(.ty-center-space) app-bg-shell .ty-bg-shell__body {
+  opacity: 1;
+  visibility: visible;
+  color: var(--fog-1, #e8eef5);
+}
+
+app-root:not(.ty-center-space) app-bg-shell .panel--in-shell,
+app-root:not(.ty-center-space) app-bg-shell .panel-b,
+app-root:not(.ty-center-space) app-bg-shell .shell,
+app-root:not(.ty-center-space) app-bg-shell .shell-body {
+  opacity: 1;
+  visibility: visible;
+  color: inherit;
+}
+
 .ty-bg-shell,
 .ty-bg-shell-host,
 .shell,

@@ -19,7 +19,7 @@ export type BgShellSlot =
 @Component({
   selector: 'app-bg-shell',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  changeDetection: ChangeDetectionStrategy.Default,
   template: `
     <section class="ty-bg-shell" [attr.aria-label]="label || title || null" [attr.data-slot]="slot">
       @if (title) {
@@ -40,6 +40,7 @@ export type BgShellSlot =
   `,
   styles: [
     `
+      /* First-view default: fill the Bootstrap col without stealing siblings */
       :host {
         display: flex;
         flex-direction: column;
@@ -47,10 +48,33 @@ export type BgShellSlot =
         align-self: stretch;
         min-width: 0;
         min-height: 0;
-        height: 100%;
-        max-height: 100%;
+        width: 100%;
         pointer-events: auto;
       }
+
+      /* Header / footer shells size to content — never height:100% */
+      :host([data-bg-slot='north']),
+      :host([data-bg-slot='dock']),
+      :host([data-bg-slot='south']) {
+        flex: 0 0 auto;
+        height: auto;
+        max-height: none;
+        min-height: 0;
+      }
+
+      /* Panel shells fill their grid cell */
+      :host([data-bg-slot='west']),
+      :host([data-bg-slot='east']),
+      :host([data-bg-slot='ne']),
+      :host([data-bg-slot='nw']),
+      :host([data-bg-slot='sw']),
+      :host([data-bg-slot='se']),
+      :host([data-bg-slot='flow']) {
+        flex: 1 1 auto;
+        height: 100%;
+        max-height: 100%;
+      }
+
       .ty-bg-shell {
         display: flex;
         flex-direction: column;
@@ -74,6 +98,15 @@ export type BgShellSlot =
         overflow: hidden;
         color: var(--fog-1, #e8eef5);
       }
+
+      :host([data-bg-slot='north']) .ty-bg-shell,
+      :host([data-bg-slot='dock']) .ty-bg-shell,
+      :host([data-bg-slot='south']) .ty-bg-shell {
+        height: auto;
+        flex: 0 0 auto;
+        overflow: visible;
+      }
+
       .ty-bg-shell__chrome {
         display: flex;
         align-items: center;
@@ -125,21 +158,40 @@ export type BgShellSlot =
         border-radius: 0.25rem;
         padding: 0.1rem 0.35rem;
       }
+
       .ty-bg-shell__body {
         flex: 1 1 auto;
         min-height: 0;
         min-width: 0;
-        height: 100%;
         display: flex;
         flex-direction: column;
         overflow: auto;
         -webkit-overflow-scrolling: touch;
       }
+
+      :host([data-bg-slot='north']) .ty-bg-shell__body,
+      :host([data-bg-slot='dock']) .ty-bg-shell__body,
+      :host([data-bg-slot='south']) .ty-bg-shell__body {
+        flex: 0 0 auto;
+        overflow: visible;
+        min-height: 0;
+        height: auto;
+      }
+
+      /* Projected panels fill the body in grid cells */
       .ty-bg-shell__body > :not(style) {
         flex: 1 1 auto;
         min-height: 0;
         min-width: 0;
         width: 100%;
+      }
+
+      :host([data-bg-slot='north']) .ty-bg-shell__body > :not(style),
+      :host([data-bg-slot='dock']) .ty-bg-shell__body > :not(style),
+      :host([data-bg-slot='south']) .ty-bg-shell__body > :not(style) {
+        flex: 0 0 auto;
+        height: auto;
+        min-height: 0;
       }
     `,
   ],
