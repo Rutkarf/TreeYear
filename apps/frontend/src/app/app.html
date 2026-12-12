@@ -1,6 +1,6 @@
 <app-task-virtual (leaveScene)="closeCenter()" />
 
-<!-- Rear plane: Baltic blue fond — deepest visual layer -->
+<!-- Rear plane: white fond (external ring) — hole = PillzBot circle floor -->
 <div
   class="ty-baltic-backdrop"
   [class.is-on]="centerSpace()"
@@ -12,16 +12,8 @@
   class="ty-swap-ground"
   [class.is-on]="centerSpace()"
   (click)="toggleSpace()"
-  [attr.aria-label]="centerSpace() ? 'Revenir à la first view' : 'Mode spatial — arc LED autour du spawn'"
+  [attr.aria-label]="centerSpace() ? 'Revenir à la first view' : 'Mode spatial — composants sur fond blanc'"
 ></button>
-
-<!-- LED arc rings around spawn (standing circle frame, behind shells) -->
-<div class="ty-led-arc" [class.is-on]="centerSpace()" aria-hidden="true">
-  <div class="ty-led-arc__ring ty-led-arc__ring--outer"></div>
-  <div class="ty-led-arc__ring ty-led-arc__ring--mid"></div>
-  <div class="ty-led-arc__ring ty-led-arc__ring--inner"></div>
-  <div class="ty-led-arc__floor"></div>
-</div>
 
 <div
   class="ty-arena-halo"
