@@ -1560,3 +1560,9 @@ html.ty-lite .ty-trident-bloom {
 app-root:not(.ty-center-space) .stairs-canvas__webgl {
   opacity: 0.38;
 }
+
+/* Pendant l'appel : la scène stairs derrière le jeton est fortement
+   atténuée — les halos/étincelles restent confinés au couloir central. */
+app-root:has(.age-call):not(.ty-center-space) .stairs-canvas__webgl {
+  opacity: 0.16;
+}

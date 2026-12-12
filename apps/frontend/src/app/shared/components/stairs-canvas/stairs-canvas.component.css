@@ -794,3 +794,10 @@
 .stairs-canvas--compact .stairs-canvas__build {
   bottom: 5.8rem;
 }
+
+/* AUD-16 : pas de micro-texte vertical en mobile (accès non intuitif). */
+@media (max-width: 767.98px) {
+  :host(.ty-world) .stairs-canvas__orbit {
+    display: none;
+  }
+}

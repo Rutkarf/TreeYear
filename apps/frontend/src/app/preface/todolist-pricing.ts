@@ -37,7 +37,7 @@ export const TODO_PROFILES: TodoProfile[] = [
         note: NOTE,
         featured: true,
         highlights: ['Unlimited ToDoList', 'Year-tree view', 'PillzBot 3D scene', 'JSON export'],
-        cta: 'Create my personal space',
+        cta: 'Créer mon espace',
       },
       {
         code: 'PLUS',
@@ -45,7 +45,7 @@ export const TODO_PROFILES: TodoProfile[] = [
         price: FREE_LABEL,
         note: NOTE,
         highlights: ['Reminders and recurrences', '12-month history', 'Baltic / Gold themes', 'Email support'],
-        cta: 'Move to Plus',
+        cta: 'Passer en Plus',
       },
       {
         code: 'DUO',
@@ -53,7 +53,7 @@ export const TODO_PROFILES: TodoProfile[] = [
         price: FREE_LABEL,
         note: NOTE,
         highlights: ['2 shared seats', 'Shared lists', 'Shared calendar', 'Priority support'],
-        cta: 'Choose Duo',
+        cta: 'Choisir Duo',
       },
     ],
     modules: [
@@ -73,7 +73,7 @@ export const TODO_PROFILES: TodoProfile[] = [
         price: FREE_LABEL,
         note: NOTE,
         highlights: ['Unlimited ToDoList', 'Thesis milestones', 'Year-tree view', 'JSON export'],
-        cta: 'Join Campus',
+        cta: 'Rejoindre Campus',
       },
       {
         code: 'CAMPUS_PRO',
@@ -82,7 +82,7 @@ export const TODO_PROFILES: TodoProfile[] = [
         note: NOTE,
         featured: true,
         highlights: ['Deadline reminders', '24-month history', 'Research tags', 'Email support'],
-        cta: 'Choose Campus Pro',
+        cta: 'Choisir Campus Pro',
       },
       {
         code: 'LABO',
@@ -90,7 +90,7 @@ export const TODO_PROFILES: TodoProfile[] = [
         price: FREE_LABEL,
         note: NOTE,
         highlights: ['5 seats', 'Shared boards', 'Shared milestones', 'Priority support'],
-        cta: 'Choose Lab',
+        cta: 'Choisir le Labo',
       },
     ],
     modules: [

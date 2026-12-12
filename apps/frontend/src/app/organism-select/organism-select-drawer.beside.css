@@ -946,3 +946,18 @@
     radial-gradient(ellipse 80% 60% at 50% 40%, rgba(26, 89, 140, 0.25), transparent 65%),
     linear-gradient(180deg, #0b141f 0%, #05080c 100%);
 }
+
+/* AUD-05 (suite) : en tablette paysage, le stage reste épinglé visible
+   en bas du corps scrollable au lieu de disparaître sous la coupe. */
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
+  .fond.fond--beside .stage-wrap,
+  .fond.fond--smoked .stage-wrap {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+  }
+
+  .fond.fond--beside .lede {
+    display: none;
+  }
+}
