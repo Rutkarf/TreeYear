@@ -17,10 +17,20 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { TreeYearService } from '../../../core/services/treeyear.service';
 import { BlockHistory, blockHistory } from '../../minute-block';
+import {
+  VirtualJoystickComponent,
+  type JoystickVector,
+} from '../joystick/virtual-joystick.component';
+import { mapMoveJoystickVector, type MoveInput } from '../joystick/move-joystick.input';
+import {
+  mapViewJoystickVector,
+  ViewJoystickSmoother,
+  type ViewInput,
+} from '../joystick/view-joystick.input';
 
 export interface SpatialNode {
   id: string;
-  kind: 'step' | 'minotor' | 'ring' | 'light' | 'ground' | 'beacon' | 'dust';
+  kind: 'step' | 'minotor' | 'ring' | 'light' | 'ground' | 'beacon' | 'dust' | 'block';
   label: string;
   meta: string;
   index?: number;
@@ -28,11 +38,19 @@ export interface SpatialNode {
 }
 
 type StepTone = 'past' | 'now' | 'next';
+type BuildPiece = 'floor' | 'wall' | 'stair' | 'pyramid';
+
+const BUILD_PIECES: BuildPiece[] = ['floor', 'wall', 'stair', 'pyramid'];
+const GRID = 0.74;
+const PLACE_COOLDOWN_S = 0.12;
+const MOVE_DEAD = 0.12;
+const RUN_SPEED = 3.4;
+const WALK_SPEED = 1.55;
 
 @Component({
   selector: 'app-stairs-canvas',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, VirtualJoystickComponent],
   templateUrl: './stairs-canvas.component.html',
   styleUrl: './stairs-canvas.component.css',
 })
@@ -46,11 +64,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   readonly ty = inject(TreeYearService);
 
   readonly selected = signal<SpatialNode | null>(null);
-  readonly hint = signal('Glisser ou toucher pour orbiter · pincer ou molette pour zoomer · clic marche');
+  readonly hint = signal(
+    'MOVE déplace PillzBot · VIEW oriente · tactile OK · B construction rapide',
+  );
   readonly modifyMode = signal(false);
   readonly autoOrbit = signal(false);
   readonly history = signal<BlockHistory | null>(null);
   readonly slotHud = signal('Slot · —');
+  readonly buildPiece = signal<BuildPiece>('floor');
 
   private raf = 0;
   private renderer?: THREE.WebGLRenderer;
@@ -88,6 +109,25 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     next: null as THREE.MeshStandardMaterial | null,
   };
 
+  /** R4V3chain dual-stick state */
+  private moveInput: MoveInput = { x: 0, y: 0, magnitude: 0, active: false };
+  private viewInput: ViewInput = { yaw: 0, pitch: 0, magnitude: 0, active: false };
+  private readonly viewSmoother = new ViewJoystickSmoother();
+  private readonly camFwd = new THREE.Vector3();
+  private readonly camRight = new THREE.Vector3();
+  private readonly moveTmp = new THREE.Vector3();
+  private readonly viewOffset = new THREE.Vector3();
+  private readonly viewSpherical = new THREE.Spherical();
+  private minoFree = false;
+  private stairCarry = 0;
+
+  /** Minecraft / Fortnite quick-build */
+  private ghost?: THREE.Mesh;
+  private ghostKey = '';
+  private userBlocks = new Map<string, THREE.Mesh>();
+  private placeCooldown = 0;
+  private aimYaw = 0;
+
   private readonly PAST = 0x5c6670;
   private readonly NOW = 0xd9b340;
   private readonly NEXT = 0x4ba3e3;
@@ -123,6 +163,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.controls?.removeEventListener('end', this.onControlsEnd);
     this.controls?.dispose();
     this.textures.forEach((t) => t.dispose());
+    this.userBlocks.clear();
+    this.ghost = undefined;
     this.disposeObject3D(this.scene);
     this.gltfRoots = [];
     this.renderer?.dispose();
@@ -141,6 +183,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const next = Math.min(Math.max(index, 0), this.steps.length - 1);
     const moved = next !== this.current;
     this.current = next;
+    if (!this.moveInput.active) this.minoFree = false;
     this.paintSteps();
     const history = blockHistory(next - this.home, next + 1);
     this.history.set(history);
@@ -179,16 +222,80 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   toggleModify() {
     this.modifyMode.update((v) => !v);
+    const on = this.modifyMode();
+    if (this.ghost) this.ghost.visible = on;
     this.hint.set(
-      this.modifyMode()
-        ? 'Mode modifier · clic marche = cycle passé/courant/bientôt'
-        : 'Navigation · clic sélection · dbl-clic ouvrir',
+      on
+        ? 'Build Fortnite · MOVE avance · AIM vise · place rapide (stick fort / ▦) · cycle pièce'
+        : 'MOVE PillzBot · VIEW caméra · tactile OK · B construction',
     );
   }
 
   toggleOrbit() {
     this.autoOrbit.update((v) => !v);
     if (this.controls) this.controls.autoRotate = this.autoOrbit();
+  }
+
+  onMoveStick(vector: JoystickVector) {
+    this.moveInput = mapMoveJoystickVector(vector);
+  }
+
+  onViewStick(vector: JoystickVector) {
+    const mapped = mapViewJoystickVector(vector);
+    this.viewInput = this.viewSmoother.push(mapped, performance.now());
+  }
+
+  cycleBuildPiece() {
+    const i = BUILD_PIECES.indexOf(this.buildPiece());
+    const next = BUILD_PIECES[(i + 1) % BUILD_PIECES.length];
+    this.buildPiece.set(next);
+    this.hint.set(`Pièce · ${this.buildPieceLabel()}`);
+    this.refreshGhostGeometry();
+  }
+
+  buildPieceLabel(): string {
+    switch (this.buildPiece()) {
+      case 'wall':
+        return 'mur';
+      case 'stair':
+        return 'escalier';
+      case 'pyramid':
+        return 'pyramide';
+      default:
+        return 'sol';
+    }
+  }
+
+  buildPieceGlyph(): string {
+    switch (this.buildPiece()) {
+      case 'wall':
+        return '▮';
+      case 'stair':
+        return '▤';
+      case 'pyramid':
+        return '▲';
+      default:
+        return '▬';
+    }
+  }
+
+  placeBuildBlock() {
+    this.commitGhost(true);
+  }
+
+  breakBuildBlock() {
+    const key = this.ghostKey;
+    if (!key) return;
+    const mesh = this.userBlocks.get(key);
+    if (mesh) {
+      this.removeUserBlock(key, mesh);
+      this.hint.set('Bloc cassé · Minecraft break');
+      return;
+    }
+    const stepHit = this.nearestStepToGhost();
+    if (stepHit != null) {
+      this.cycleStepTone(stepHit);
+    }
   }
 
   private init() {
@@ -396,6 +503,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const cur = this.steps[this.current];
     mino.position.set(cur.position.x, cur.position.y + 0.58, cur.position.z);
     scene.add(mino);
+    this.spawnGhost(scene);
     const proxy = new THREE.Mesh(
       new THREE.SphereGeometry(0.5, 16, 16),
       new THREE.MeshBasicMaterial({ visible: false }),
@@ -502,22 +610,28 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const animate = () => {
       if (this.disposed) return;
       this.raf = requestAnimationFrame(animate);
-      const t = this.clock.getElapsedTime();
+      const dt = Math.min(0.05, this.clock.getDelta());
+      const t = this.clock.elapsedTime;
+      this.placeCooldown = Math.max(0, this.placeCooldown - dt);
 
-      if (this.mino && this.steps[this.current]) {
-        const base = this.steps[this.current];
-        this.mino.position.x = THREE.MathUtils.lerp(this.mino.position.x, base.position.x, 0.08);
-        this.mino.position.z = THREE.MathUtils.lerp(this.mino.position.z, base.position.z, 0.08);
-        this.mino.position.y = base.position.y + 0.58 + Math.sin(t * 2.2) * 0.06;
-        this.mino.rotation.y = Math.sin(t * 0.9) * 0.22;
-        this.glow?.position.copy(this.mino.position);
-        if (this.glow) this.glow.intensity = 1.4 + Math.sin(t * 3.1) * 0.4;
+      this.applyViewStick(dt);
+      this.applyMoveStick(dt, t);
+      this.updateGhost(t);
+
+      if (this.mino && this.glow) {
+        this.glow.position.copy(this.mino.position);
+        this.glow.intensity = 1.4 + Math.sin(t * 3.1) * 0.4;
       }
       if (this.ring && this.steps[this.current]) {
         const base = this.steps[this.current];
-        this.ring.position.x = THREE.MathUtils.lerp(this.ring.position.x, base.position.x, 0.1);
-        this.ring.position.z = THREE.MathUtils.lerp(this.ring.position.z, base.position.z, 0.1);
-        this.ring.position.y = base.position.y + 0.18;
+        if (!this.minoFree) {
+          this.ring.position.x = THREE.MathUtils.lerp(this.ring.position.x, base.position.x, 0.1);
+          this.ring.position.z = THREE.MathUtils.lerp(this.ring.position.z, base.position.z, 0.1);
+        } else if (this.mino) {
+          this.ring.position.x = THREE.MathUtils.lerp(this.ring.position.x, this.mino.position.x, 0.12);
+          this.ring.position.z = THREE.MathUtils.lerp(this.ring.position.z, this.mino.position.z, 0.12);
+        }
+        this.ring.position.y = (this.mino?.position.y ?? base.position.y) - 0.4;
         this.ring.rotation.z = t * 0.7;
         this.ring.scale.setScalar(1 + Math.sin(t * 2.1) * 0.05);
         const rm = this.ring.material as THREE.MeshStandardMaterial;
@@ -539,7 +653,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       for (let i = 0; i < this.beacons.length; i++) {
         const b = this.beacons[i];
         b.rotation.y = t * 1.2 + i;
-        b.position.y = (this.steps[b.userData['index'] ?? i]?.position.y ?? b.position.y) + 0.45 + Math.sin(t * 2 + i) * 0.04;
+        b.position.y =
+          (this.steps[b.userData['index'] ?? i]?.position.y ?? b.position.y) +
+          0.45 +
+          Math.sin(t * 2 + i) * 0.04;
       }
       if (this.particles) {
         this.particles.rotation.y = t * 0.05;
@@ -551,7 +668,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         pos.needsUpdate = true;
       }
       if (this.camera && this.controls) {
-        if (this.flying && !this.gesturing && !this.controls.autoRotate) {
+        if (this.flying && !this.gesturing && !this.controls.autoRotate && !this.viewInput.active) {
           const damping = this.controls.enableDamping;
           this.controls.enableDamping = false;
           this.camera.position.lerp(this.focusCam, 0.08);
@@ -845,10 +962,22 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     } else if (ev.key === '-' || ev.key === '_' || ev.key === '6' || ev.key === 'NumpadSubtract') {
       ev.preventDefault();
       this.zoomBy(1.18);
-    } else if (ev.key === 'm' || ev.key === 'M') {
+    } else if (ev.key === 'm' || ev.key === 'M' || ev.key === 'b' || ev.key === 'B') {
       this.toggleModify();
     } else if (ev.key === 'o' || ev.key === 'O') {
       this.toggleOrbit();
+    } else if (ev.key === 'q' || ev.key === 'Q') {
+      if (this.modifyMode()) this.cycleBuildPiece();
+    } else if (ev.key === ' ' || ev.key === 'f' || ev.key === 'F') {
+      if (this.modifyMode()) {
+        ev.preventDefault();
+        this.placeBuildBlock();
+      }
+    } else if (ev.key === 'x' || ev.key === 'X' || ev.key === 'Backspace') {
+      if (this.modifyMode()) {
+        ev.preventDefault();
+        this.breakBuildBlock();
+      }
     } else if (ev.key === 'Enter' && this.selected()) {
       this.openDetail.emit(this.selected()!);
     }
@@ -1032,6 +1161,273 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.nodeMap.set(node.id, { obj: mesh, node });
     this.selectObject(mesh, node, true);
     this.hint.set(`Modifié · ${node.meta}`);
+  }
+
+  private spawnGhost(scene: THREE.Scene) {
+    const geo = this.geometryForPiece('floor');
+    const mat = new THREE.MeshStandardMaterial({
+      color: this.NOW,
+      emissive: this.NOW,
+      emissiveIntensity: 0.35,
+      metalness: 0.35,
+      roughness: 0.4,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    const ghost = new THREE.Mesh(geo, mat);
+    ghost.name = 'build-ghost';
+    ghost.visible = false;
+    ghost.renderOrder = 5;
+    scene.add(ghost);
+    this.ghost = ghost;
+  }
+
+  private refreshGhostGeometry() {
+    if (!this.ghost) return;
+    const old = this.ghost.geometry;
+    this.ghost.geometry = this.geometryForPiece(this.buildPiece());
+    old.dispose();
+  }
+
+  private geometryForPiece(piece: BuildPiece): THREE.BufferGeometry {
+    switch (piece) {
+      case 'wall':
+        return new THREE.BoxGeometry(GRID * 0.92, GRID * 1.15, GRID * 0.22);
+      case 'stair':
+        return new THREE.BoxGeometry(GRID * 0.92, GRID * 0.42, GRID * 0.92);
+      case 'pyramid':
+        return new THREE.ConeGeometry(GRID * 0.55, GRID * 0.95, 4);
+      default:
+        return new THREE.BoxGeometry(GRID * 0.92, GRID * 0.28, GRID * 0.92);
+    }
+  }
+
+  private applyViewStick(dt: number) {
+    if (!this.controls || !this.camera || !this.viewInput.active) return;
+    this.flying = false;
+    if (this.autoOrbit()) {
+      this.autoOrbit.set(false);
+      this.controls.autoRotate = false;
+    }
+    const yawSpeed = 2.6;
+    const pitchSpeed = 1.7;
+    this.viewOffset.copy(this.camera.position).sub(this.controls.target);
+    this.viewSpherical.setFromVector3(this.viewOffset);
+    this.viewSpherical.theta -= this.viewInput.yaw * yawSpeed * dt;
+    this.viewSpherical.phi = THREE.MathUtils.clamp(
+      this.viewSpherical.phi - this.viewInput.pitch * pitchSpeed * dt,
+      this.controls.minPolarAngle,
+      this.controls.maxPolarAngle,
+    );
+    this.viewSpherical.makeSafe();
+    this.viewOffset.setFromSpherical(this.viewSpherical);
+    this.camera.position.copy(this.controls.target).add(this.viewOffset);
+    this.camera.lookAt(this.controls.target);
+    this.aimYaw = this.viewSpherical.theta;
+  }
+
+  private applyMoveStick(dt: number, t: number) {
+    if (!this.mino || !this.camera || !this.steps[this.current]) return;
+    const base = this.steps[this.current];
+    const move = this.moveInput;
+
+    if (!move.active || move.magnitude < MOVE_DEAD) {
+      if (!this.minoFree) {
+        this.mino.position.x = THREE.MathUtils.lerp(this.mino.position.x, base.position.x, 0.1);
+        this.mino.position.z = THREE.MathUtils.lerp(this.mino.position.z, base.position.z, 0.1);
+        this.mino.position.y = base.position.y + 0.58 + Math.sin(t * 2.2) * 0.06;
+        this.mino.rotation.y = Math.sin(t * 0.9) * 0.22;
+      } else {
+        this.mino.position.y = this.groundYAt(this.mino.position.x, this.mino.position.z) + 0.58 + Math.sin(t * 2.2) * 0.04;
+        this.snapToNearestStepIfClose();
+      }
+      this.stairCarry = 0;
+      return;
+    }
+
+    this.minoFree = true;
+    this.camera.getWorldDirection(this.camFwd);
+    this.camFwd.y = 0;
+    if (this.camFwd.lengthSq() < 1e-6) this.camFwd.set(0, 0, -1);
+    this.camFwd.normalize();
+    this.camRight.set(this.camFwd.z, 0, -this.camFwd.x);
+
+    const speed = move.magnitude > 0.72 ? RUN_SPEED : WALK_SPEED;
+    this.moveTmp
+      .set(0, 0, 0)
+      .addScaledVector(this.camRight, move.x)
+      .addScaledVector(this.camFwd, move.y)
+      .multiplyScalar(speed * dt);
+    this.mino.position.x += this.moveTmp.x;
+    this.mino.position.z += this.moveTmp.z;
+    this.mino.position.y = this.groundYAt(this.mino.position.x, this.mino.position.z) + 0.58;
+    if (this.moveTmp.lengthSq() > 1e-8) {
+      this.mino.rotation.y = Math.atan2(this.moveTmp.x, this.moveTmp.z);
+      this.aimYaw = this.mino.rotation.y;
+    }
+
+    // Stair axis snap: accumulate along staircase diagonal when stick aligns
+    const stairDir = new THREE.Vector3(0.54, 0, -0.34).normalize();
+    const along = this.moveTmp.clone().normalize().dot(stairDir);
+    this.stairCarry += along * move.magnitude * dt;
+    if (this.stairCarry > 0.55) {
+      this.stairCarry = 0;
+      this.occupy(this.current + 1);
+      this.minoFree = false;
+    } else if (this.stairCarry < -0.55) {
+      this.stairCarry = 0;
+      this.occupy(this.current - 1);
+      this.minoFree = false;
+    }
+
+    // Fortnite-style auto place while sprinting in build mode
+    if (this.modifyMode() && move.magnitude > 0.82 && this.placeCooldown <= 0) {
+      this.commitGhost(false);
+    }
+  }
+
+  private groundYAt(x: number, z: number): number {
+    let bestY = -1.42;
+    let best = Infinity;
+    for (const step of this.steps) {
+      const dx = step.position.x - x;
+      const dz = step.position.z - z;
+      const d = dx * dx + dz * dz;
+      if (d < best) {
+        best = d;
+        bestY = step.position.y;
+      }
+    }
+    for (const mesh of this.userBlocks.values()) {
+      if (mesh.userData['piece'] === 'wall') continue;
+      const dx = mesh.position.x - x;
+      const dz = mesh.position.z - z;
+      const d = dx * dx + dz * dz;
+      if (d < best && d < GRID * GRID) {
+        best = d;
+        bestY = mesh.position.y + (mesh.userData['top'] as number);
+      }
+    }
+    return bestY;
+  }
+
+  private snapToNearestStepIfClose() {
+    if (!this.mino) return;
+    let best = -1;
+    let bestD = 0.55 * 0.55;
+    for (let i = 0; i < this.steps.length; i++) {
+      const s = this.steps[i];
+      const dx = s.position.x - this.mino.position.x;
+      const dz = s.position.z - this.mino.position.z;
+      const d = dx * dx + dz * dz;
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    if (best >= 0 && best !== this.current) {
+      this.occupy(best);
+      this.minoFree = false;
+    }
+  }
+
+  private updateGhost(t: number) {
+    if (!this.ghost || !this.mino) return;
+    if (!this.modifyMode()) {
+      this.ghost.visible = false;
+      return;
+    }
+    this.ghost.visible = true;
+    const yaw = this.viewInput.active ? this.aimYaw : this.mino.rotation.y;
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    const piece = this.buildPiece();
+    const ox = this.mino.position.x + fx * GRID;
+    const oz = this.mino.position.z + fz * GRID;
+    const gx = Math.round(ox / GRID) * GRID;
+    const gz = Math.round(oz / GRID) * GRID;
+    let gy = this.groundYAt(gx, gz);
+    if (piece === 'floor') gy += GRID * 0.14;
+    else if (piece === 'wall') gy += GRID * 0.58;
+    else if (piece === 'stair') gy += GRID * 0.28;
+    else gy += GRID * 0.48;
+
+    this.ghost.position.set(gx, gy, gz);
+    this.ghost.rotation.y = Math.round(yaw / (Math.PI / 2)) * (Math.PI / 2);
+    if (piece === 'pyramid') this.ghost.rotation.y += Math.PI / 4;
+    const mat = this.ghost.material as THREE.MeshStandardMaterial;
+    mat.opacity = 0.35 + Math.sin(t * 6) * 0.08;
+    this.ghostKey = `${Math.round(gx / GRID)}:${Math.round(gy / GRID)}:${Math.round(gz / GRID)}:${piece}`;
+
+    // AIM stick in build: rotate piece + rapid place when pushed hard
+    if (this.viewInput.active && this.viewInput.magnitude > 0.85 && this.placeCooldown <= 0) {
+      this.commitGhost(false);
+    }
+  }
+
+  private commitGhost(force: boolean) {
+    if (!this.modifyMode() || !this.ghost || !this.scene) return;
+    if (!force && this.placeCooldown > 0) return;
+    const key = this.ghostKey;
+    if (!key) return;
+    if (this.userBlocks.has(key)) {
+      if (force) this.hint.set('Déjà placé · vise une case libre');
+      return;
+    }
+    const piece = this.buildPiece();
+    const mat = (this.mats.now as THREE.MeshStandardMaterial).clone();
+    mat.transparent = false;
+    mat.opacity = 1;
+    mat.emissiveIntensity = 0.12;
+    const mesh = new THREE.Mesh(this.geometryForPiece(piece), mat);
+    mesh.position.copy(this.ghost.position);
+    mesh.rotation.copy(this.ghost.rotation);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = `block-${key}`;
+    mesh.userData['pick'] = true;
+    mesh.userData['piece'] = piece;
+    mesh.userData['top'] =
+      piece === 'wall' ? GRID * 0.55 : piece === 'pyramid' ? GRID * 0.45 : GRID * 0.2;
+    this.scene.add(mesh);
+    this.userBlocks.set(key, mesh);
+    this.registerPick(mesh, {
+      id: mesh.name,
+      kind: 'block',
+      label: `Bloc ${this.buildPieceLabel()}`,
+      meta: `Build · ${piece} · Fortnite rapide`,
+    });
+    this.placeCooldown = PLACE_COOLDOWN_S;
+    this.hint.set(`Placé · ${this.buildPieceLabel()} · spam stick = construction rapide`);
+    this.selectObject(mesh, this.nodeMap.get(mesh.name)!.node, false);
+  }
+
+  private removeUserBlock(key: string, mesh: THREE.Mesh) {
+    this.scene?.remove(mesh);
+    mesh.geometry.dispose();
+    (mesh.material as THREE.Material).dispose();
+    this.userBlocks.delete(key);
+    this.nodeMap.delete(mesh.name);
+    const idx = this.pickables.indexOf(mesh);
+    if (idx >= 0) this.pickables.splice(idx, 1);
+  }
+
+  private nearestStepToGhost(): number | null {
+    if (!this.ghost) return null;
+    let best = -1;
+    let bestD = GRID * GRID * 1.6;
+    for (let i = 0; i < this.steps.length; i++) {
+      const s = this.steps[i];
+      const dx = s.position.x - this.ghost.position.x;
+      const dz = s.position.z - this.ghost.position.z;
+      const d = dx * dx + dz * dz;
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return best >= 0 ? best : null;
   }
 
   private selectObject(obj: THREE.Object3D, node: SpatialNode, fly = false) {

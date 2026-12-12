@@ -1,4 +1,4 @@
-<div class="stairs-canvas" [class.stairs-canvas--compact]="compact">
+<div class="stairs-canvas" [class.stairs-canvas--compact]="compact" [class.is-build]="modifyMode()">
   <canvas
     #canvas
     class="stairs-canvas__webgl"
@@ -7,7 +7,7 @@
     [attr.aria-label]="
       'Espace TreeYear immersif. ' +
       (selected()?.label || 'Aucune sélection') +
-      '. Molette ou + pour zoomer, 6 ou − pour dézoomer, pincer au doigt, flèches, M modifier, O orbit auto, R reset.'
+      '. Joystick MOVE déplace PillzBot, VIEW oriente la caméra. Molette ou +/− zoomer, flèches, B construction, O orbit auto, R reset.'
     "
   ></canvas>
 
@@ -38,14 +38,64 @@
     }
   </div>
 
-  <div class="stairs-canvas__pad" role="group" aria-label="Déplacer PillzBot">
-    <button type="button" class="stairs-canvas__pad-btn" (click)="focusNext(-1)" aria-label="Reculer PillzBot d'un palier">
-      ◀
-    </button>
-    <button type="button" class="stairs-canvas__pad-btn" (click)="focusNext(1)" aria-label="Avancer PillzBot d'un palier">
-      ▶
-    </button>
+  <!-- Dual sticks R4V3chain: MOVE (left) + VIEW (right) — touch & mouse -->
+  <div class="stairs-canvas__sticks" aria-label="Commandes PillzBot">
+    <div class="joy-zone joy-zone--move" data-testid="joystick-move">
+      <div class="joy-stick-slot">
+        <app-virtual-joystick
+          [ariaLabel]="'Déplacer PillzBot'"
+          [walkRunRings]="true"
+          (vectorChange)="onMoveStick($event)"
+        />
+      </div>
+      <svg class="joy-arc" viewBox="0 0 78 28" aria-hidden="true">
+        <defs>
+          <path id="ty-joy-arc-move" d="M 10 6 A 30 14 0 0 0 68 6" />
+        </defs>
+        <text>
+          <textPath href="#ty-joy-arc-move" startOffset="50%" text-anchor="middle">MOVE</textPath>
+        </text>
+      </svg>
+    </div>
+
+    <div class="joy-zone joy-zone--view" data-testid="joystick-view">
+      <div class="joy-stick-slot">
+        <app-virtual-joystick
+          [ariaLabel]="modifyMode() ? 'Viser et orienter le ghost de construction' : 'Orienter la caméra'"
+          (vectorChange)="onViewStick($event)"
+        />
+      </div>
+      <svg class="joy-arc" viewBox="0 0 78 28" aria-hidden="true">
+        <defs>
+          <path id="ty-joy-arc-view" d="M 10 6 A 30 14 0 0 0 68 6" />
+        </defs>
+        <text>
+          <textPath href="#ty-joy-arc-view" startOffset="50%" text-anchor="middle">
+            {{ modifyMode() ? 'AIM' : 'VIEW' }}
+          </textPath>
+        </text>
+      </svg>
+    </div>
   </div>
+
+  @if (modifyMode()) {
+    <div class="stairs-canvas__build" role="toolbar" aria-label="Construction rapide Fortnite">
+      <button
+        type="button"
+        class="stairs-canvas__build-btn"
+        (click)="cycleBuildPiece()"
+        [attr.aria-label]="'Pièce ' + buildPieceLabel()"
+      >
+        {{ buildPieceGlyph() }}
+      </button>
+      <button type="button" class="stairs-canvas__build-btn stairs-canvas__build-btn--place" (click)="placeBuildBlock()" aria-label="Placer le bloc">
+        ▦
+      </button>
+      <button type="button" class="stairs-canvas__build-btn" (click)="breakBuildBlock()" aria-label="Casser le bloc visé">
+        ⌫
+      </button>
+    </div>
+  }
 
   <div class="stairs-canvas__nav" role="toolbar" aria-label="Spatial browsing">
     <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(-1)" aria-label="Reculer d'un palier">
@@ -68,10 +118,10 @@
       class="stairs-canvas__nav-btn"
       [class.is-on]="modifyMode()"
       (click)="toggleModify()"
-      aria-label="Mode modifier textures"
+      aria-label="Mode construction rapide"
       [attr.aria-pressed]="modifyMode()"
     >
-      ✎
+      ▦
     </button>
     <button
       type="button"
