@@ -18,6 +18,31 @@
           </p>
           <span class="meta d-none d-xxl-inline text-nowrap">TREEYEAR · 2027 · Europe/Paris</span>
         </div>
+        <!-- Auth · Session fusionnée horizontalement dans la top bar -->
+        <div class="ty-nav-auth" aria-label="Session utilisateur">
+          @if (auth.user(); as u) {
+            <span class="ty-nav-auth__avatar" aria-hidden="true">{{ u.pseudo.slice(0, 2).toUpperCase() }}</span>
+            <span class="ty-nav-auth__id">
+              <span class="ty-nav-auth__name" [title]="u.pseudo">{{ u.pseudo }}</span>
+              <span class="ty-nav-auth__mail" [title]="u.email">{{ u.email }}</span>
+            </span>
+            <span class="code-chip ty-nav-auth__chip">{{ u.role }}</span>
+            @if (u.auth_provider) {
+              <span class="code-chip ty-nav-auth__chip d-none d-xxl-inline">{{ u.auth_provider }}</span>
+            }
+            @if (u.is_demo) {
+              <span class="code-chip ty-nav-auth__chip d-none d-xxl-inline">BOL_DEMO</span>
+            }
+            <button type="button" class="btn btn-sm btn-ghost ty-nav-auth__action" (click)="footer('auth')">Sign out</button>
+          } @else {
+            <span class="ty-nav-auth__id">
+              <span class="ty-nav-auth__name">Visitor</span>
+              <span class="ty-nav-auth__mail">non connecté</span>
+            </span>
+            <button type="button" class="btn btn-sm btn-ghost ty-nav-auth__action" (click)="footer('auth')">Sign in</button>
+            <a class="btn btn-sm btn-ghost ty-nav-auth__action text-decoration-none" routerLink="/register">Register</a>
+          }
+        </div>
       </div>
     </nav>
   </header>
@@ -71,7 +96,6 @@
           @if (!auth.isLoggedIn()) {
             <div class="ty-line">
               <p class="meta mb-0">Sign in to manage your tasks.</p>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="footer('auth')">Open auth</button>
             </div>
           } @else {
             <app-task-board (openTask)="openTask($event)" (editTask)="editTask($event)" (removeTask)="deleteTask($event)" />
@@ -81,95 +105,87 @@
     </app-bg-shell>
     </div>
 
-    <div class="col-3 d-flex min-w-0 min-h-0">
-    <app-bg-shell slot="ne" title="Auth · Session" chip="USER" label="Authentication panel">
-      <section class="panel panel--in-shell w-100 h-100" aria-labelledby="auth-heading">
-        <h2 id="auth-heading" class="visually-hidden">Auth · Session</h2>
-        <div class="panel-b">
-          @if (auth.user(); as u) {
-            <div class="auth-hero">
-              <div class="avatar flex-shrink-0" aria-hidden="true">{{ u.pseudo.slice(0,2).toUpperCase() }}</div>
-              <div class="min-w-0">
-                <p class="fw-semibold mb-0 text-truncate" [title]="u.pseudo">{{ u.pseudo }}</p>
-                <p class="meta mb-0 text-truncate" [title]="u.email">{{ u.email }}</p>
-              </div>
-              <div class="ty-line ty-line--end">
-                <span class="code-chip">{{ u.role }}</span>
-                <span class="code-chip">{{ u.auth_provider }}</span>
-                @if (u.is_demo) { <span class="code-chip">BOL_DEMO</span> }
-              </div>
-            </div>
-          } @else {
-            <p class="meta mb-0 text-truncate">Visitor · register / sign in · pixel_glass</p>
-          }
-          <div class="ty-actions d-grid gap-1">
-            <button type="button" class="btn btn-sm btn-ghost" (click)="footer('auth')">
-              {{ auth.isLoggedIn() ? 'Session / Sign out' : 'Sign in · password_verify' }}
-            </button>
-            <a class="btn btn-sm btn-ghost text-decoration-none" routerLink="/register">Register · password_hash</a>
-            <button type="button" class="btn btn-sm btn-ghost" disabled>OAuth2 / Discord</button>
-          </div>
-        </div>
-      </section>
-    </app-bg-shell>
-    </div>
-
-    <div class="col-4 d-flex min-w-0 min-h-0">
-    <app-bg-shell slot="east" title="Championship" chip="LB" label="Championship panel">
+    <!-- Championship + Arena fusionnés : un seul panneau sur le fond blanc (ellipse) -->
+    <div class="col-7 d-flex min-w-0 min-h-0">
+    <app-bg-shell slot="east" title="Championship · Arena 5+1" chip="LB" label="Championship and Arena merged panel">
       <section class="panel panel--in-shell w-100 h-100" aria-labelledby="champ-heading">
-        <h2 id="champ-heading" class="visually-hidden">Championship</h2>
-        <div class="panel-b">
-          <div class="row row-cols-3 g-1 ty-stats" role="group" aria-label="Leaderboards">
-            <div class="col min-w-0">
-              <div class="stat">
-                <div class="v text-truncate">{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</div>
-                <div class="k">All time</div>
-                <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpAll()"></i></div>
+        <h2 id="champ-heading" class="visually-hidden">Championship · Arena 5+1 — panneau fusionné</h2>
+        <div class="panel-b champ-arena">
+          <div class="champ-arena__champ">
+            <div class="row row-cols-3 g-1 ty-stats" role="group" aria-label="Leaderboards">
+              <div class="col min-w-0">
+                <div class="stat">
+                  <div class="v text-truncate">{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</div>
+                  <div class="k">All time</div>
+                  <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpAll()"></i></div>
+                </div>
+              </div>
+              <div class="col min-w-0">
+                <div class="stat">
+                  <div class="v text-truncate">{{ auth.user()?.m4t3r_earned_today ?? ty.dayScore() }}</div>
+                  <div class="k">Today</div>
+                  <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpDay()" style="animation-delay:.15s"></i></div>
+                </div>
+              </div>
+              <div class="col min-w-0">
+                <div class="stat">
+                  <div class="v text-truncate">{{ ty.streakScore() }}</div>
+                  <div class="k">streak</div>
+                  <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpStreak()" style="animation-delay:.3s"></i></div>
+                </div>
               </div>
             </div>
-            <div class="col min-w-0">
-              <div class="stat">
-                <div class="v text-truncate">{{ auth.user()?.m4t3r_earned_today ?? ty.dayScore() }}</div>
-                <div class="k">Today</div>
-                <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpDay()" style="animation-delay:.15s"></i></div>
+            @if (ty.error()) {
+              <p class="meta text-danger mb-0 text-truncate" role="alert">{{ ty.error() }}</p>
+            }
+            <p class="meta mb-0" aria-live="polite">
+              Slot · {{ ty.currentSlot()?.id || '—' }} · {{ ty.currentSlot()?.status || 'todo' }}
+              · day {{ ty.claimedToday() }}/240 · year {{ ty.yearEarned() | number:'1.0-0':'en-US' }}/{{ ty.yearTarget }}
+              ({{ ty.yearProgressPct() }}%)
+            </p>
+            <div class="d-flex flex-column gap-1 min-w-0">
+              <div class="versus mb-0">
+                <div class="min-w-0">
+                  <p class="fw-semibold mb-0 text-truncate">you</p>
+                  <p class="meta mb-0">Challenger</p>
+                </div>
+                <div class="vs flex-shrink-0" aria-hidden="true">VS</div>
+                <div class="text-end min-w-0">
+                  <p class="fw-semibold mb-0 text-truncate" style="color:var(--gold-2)">Rutkarf</p>
+                  <p class="meta mb-0">Champion</p>
+                </div>
               </div>
+              <button type="button" class="btn btn-sm btn-gold" (click)="footer('challenge')">Start CHALLENGE</button>
             </div>
-            <div class="col min-w-0">
-              <div class="stat">
-                <div class="v text-truncate">{{ ty.streakScore() }}</div>
-                <div class="k">streak</div>
-                <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpStreak()" style="animation-delay:.3s"></i></div>
-              </div>
+            <div class="ty-line">
+              <span class="meta text-truncate">Wager 1–100 · slots done · Open</span>
+              <span class="code-chip">{{ auth.user()?.m4t3r_earned_today ?? 0 }}/240</span>
+              <span class="code-chip">SKUAD</span>
+              <span class="code-chip">LEAGUE</span>
+              <span class="code-chip">GUILD</span>
             </div>
           </div>
-          @if (ty.error()) {
-            <p class="meta text-danger mb-0 text-truncate" role="alert">{{ ty.error() }}</p>
-          }
-          <p class="meta mb-0" aria-live="polite">
-            Slot · {{ ty.currentSlot()?.id || '—' }} · {{ ty.currentSlot()?.status || 'todo' }}
-            · day {{ ty.claimedToday() }}/240 · year {{ ty.yearEarned() | number:'1.0-0':'en-US' }}/{{ ty.yearTarget }}
-            ({{ ty.yearProgressPct() }}%)
-          </p>
-          <div class="d-flex flex-column gap-1 min-w-0">
-            <div class="versus mb-0">
-              <div class="min-w-0">
-                <p class="fw-semibold mb-0 text-truncate">you</p>
-                <p class="meta mb-0">Challenger</p>
+
+          <div class="champ-arena__arena">
+            <div class="stage3d stage3d--live" aria-label="Escalier TreeYear spatial browsing">
+              <div class="stage3d-top">
+                <div class="stage-label text-truncate">Central arena · live scene</div>
+                <div class="m4t3r-hud">NBR_REWARD = 1</div>
               </div>
-              <div class="vs flex-shrink-0" aria-hidden="true">VS</div>
-              <div class="text-end min-w-0">
-                <p class="fw-semibold mb-0 text-truncate" style="color:var(--gold-2)">Rutkarf</p>
-                <p class="meta mb-0">Champion</p>
+              <div class="stage3d-canvas" aria-hidden="true"></div>
+              <div class="stage3d-bottom">
+                <div class="ty-line">
+                  <strong class="text-truncate">current atom · PillzBit · spatial browse</strong>
+                  <span class="code-chip">{{ ty.currentSlot()?.status || 'todo' }}</span>
+                  <span class="code-chip">CLAIMED {{ ty.currentSlot()?.m4t3r_claimed ?? 0 }}</span>
+                  <span class="code-chip">R4V3chain</span>
+                  <span class="code-chip">AUDIO_REDEEM</span>
+                  <span class="legend-inline"><i class="sw" style="background:var(--past);color:var(--past)"></i>past</span>
+                  <span class="legend-inline"><i class="sw" style="background:var(--gold);color:var(--gold)"></i>now</span>
+                  <span class="legend-inline"><i class="sw" style="background:var(--next);color:var(--next)"></i>soon</span>
+                </div>
               </div>
             </div>
-            <button type="button" class="btn btn-sm btn-gold" (click)="footer('challenge')">Start CHALLENGE</button>
-          </div>
-          <div class="ty-line">
-            <span class="meta text-truncate">Wager 1–100 · slots done · Open</span>
-            <span class="code-chip">{{ auth.user()?.m4t3r_earned_today ?? 0 }}/240</span>
-            <span class="code-chip">SKUAD</span>
-            <span class="code-chip">LEAGUE</span>
-            <span class="code-chip">GUILD</span>
           </div>
         </div>
       </section>
@@ -178,7 +194,7 @@
   </div>
 
   <div class="row g-1 flex-nowrap band-mid">
-    <div class="col-6 d-flex min-w-0 min-h-0">
+    <div class="col-12 d-flex min-w-0 min-h-0">
     <app-bg-shell slot="sw" title="Chat · shell Ubuntu" chip="PillzBit" label="Merise shell">
       <section class="panel panel--in-shell p-0 w-100 h-100" aria-labelledby="shell-heading">
         <h2 id="shell-heading" class="visually-hidden">Chat · shell Ubuntu cypherpunk</h2>
@@ -193,32 +209,6 @@
             <label class="visually-hidden" for="shell-in">Merise command</label>
             <span class="cmd" aria-hidden="true">$</span>
             <input id="shell-in" name="shell" type="text" class="min-w-0" placeholder="merise query… ou « Jarvis, bilan »" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" />
-          </div>
-        </div>
-      </section>
-    </app-bg-shell>
-    </div>
-    <div class="col-6 d-flex min-w-0 min-h-0">
-    <app-bg-shell slot="se" title="Arena status · 5+1" chip="SLOT" label="Spatial arena status">
-      <section class="panel panel--in-shell p-0 w-100 h-100" aria-labelledby="stage-heading">
-        <h2 id="stage-heading" class="visually-hidden">Three.js · 5+1 stairs · spatial</h2>
-        <div class="stage3d stage3d--live" aria-label="Escalier TreeYear spatial browsing">
-          <div class="stage3d-top">
-            <div class="stage-label text-truncate">Central arena · live scene</div>
-            <div class="m4t3r-hud">NBR_REWARD = 1</div>
-          </div>
-          <div class="stage3d-canvas" aria-hidden="true"></div>
-          <div class="stage3d-bottom">
-            <div class="ty-line">
-              <strong class="text-truncate">current atom · PillzBit · spatial browse</strong>
-              <span class="code-chip">{{ ty.currentSlot()?.status || 'todo' }}</span>
-              <span class="code-chip">CLAIMED {{ ty.currentSlot()?.m4t3r_claimed ?? 0 }}</span>
-              <span class="code-chip">R4V3chain</span>
-              <span class="code-chip">AUDIO_REDEEM</span>
-              <span class="legend-inline"><i class="sw" style="background:var(--past);color:var(--past)"></i>past</span>
-              <span class="legend-inline"><i class="sw" style="background:var(--gold);color:var(--gold)"></i>now</span>
-              <span class="legend-inline"><i class="sw" style="background:var(--next);color:var(--next)"></i>soon</span>
-            </div>
           </div>
         </div>
       </section>

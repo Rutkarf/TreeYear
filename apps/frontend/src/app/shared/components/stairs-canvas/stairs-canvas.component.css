@@ -40,24 +40,23 @@
 }
 
 /*
-  Spatial: clip WebGL to the single spawn circle so the WHITE external
-  ring (ty-baltic-backdrop) shows around it — PillzBot floor only in hole.
+  Sol TOUJOURS visible, jamais rogné : AUCUN masque elliptique sur le
+  WebGL en mode centre. L'ancien clip (ellipse 46% × 40 %) ne laissait
+  passer que le trou central — PillzBot, les R4V3tokens posés sur le
+  quadrillage et les paliers (steps) hors ellipse étaient invisibles
+  derrière/beaucoup trop loin des panneaux en anneau. Le canvas plein
+  cadre (renderer alpha, ciel transparent sur le fond blanc de
+  l'Accueil spatial) rend le sol entier ; les panneaux beside/anneau
+  passent PAR-DESSUS, le couloir et les marges montrent le sol, le
+  PillzBot, ses tokens et ses paliers à passer.
 */
 :host(.ty-world--center) .stairs-canvas {
   background: transparent !important;
 }
 
 :host(.ty-world--center) .stairs-canvas__webgl {
-  -webkit-mask-image: radial-gradient(
-    ellipse 46% 40% at 50% 48%,
-    #000 0 99.5%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(
-    ellipse 46% 40% at 50% 48%,
-    #000 0 99.5%,
-    transparent 100%
-  );
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 :host(.ty-world) .stairs-canvas__orbit {

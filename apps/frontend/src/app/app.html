@@ -21,10 +21,11 @@
 />
 
 @if (showHomeActions()) {
+  <!-- Vue unique = Accueil spatial (Kanban fusionné dans son anneau) :
+       plus de bouton « TreeYear Kanban » secondaire, plus de bascule. -->
   <nav class="ty-home-actions" aria-label="Accès rapide — accueil">
     <button type="button" class="ty-home-action" (click)="openOvniFromHome()">Choose Your O.V.N.I.</button>
-    <button type="button" class="ty-home-action ty-home-action--primary" (click)="goHomeDashboard()">← Accueil · TreeYear Kanban</button>
-    <button type="button" class="ty-home-action" (click)="openHomeBeside()">⌂ Accueil spatial</button>
+    <button type="button" class="ty-home-action ty-home-action--primary" (click)="openHomeBeside()">⌂ Accueil spatial</button>
   </nav>
 }
 
@@ -50,13 +51,8 @@
   <div class="ty-trident-vignette"></div>
 </div>
 
-<button
-  type="button"
-  class="ty-swap-ground"
-  [class.is-on]="centerSpace()"
-  (click)="toggleSpace()"
-  [attr.aria-label]="centerSpace() ? 'Back to first view' : 'Spatial mode — Trident constellation backdrop'"
-></button>
+<!-- Pas de swap-ground : plus aucun clic ne peut éteindre le centre
+     spatial ni masquer le sol — l'Accueil spatial est la seule vue. -->
 
 <div
   class="ty-arena-halo"
@@ -65,12 +61,14 @@
 ></div>
 
 @defer (on idle; on timer(2000ms)) {
+  <!-- Sol PillzBot (stairs-canvas) TOUJOURS visible : classe centre
+       permanente (ellipse), aucun frameToggle ne peut l'éteindre —
+       le Kanban fusionné vit dans l'anneau autour, pas à sa place. -->
   <app-stairs-canvas
     class="ty-world"
     [class.ty-world--center]="centerSpace()"
     (nodeSelect)="onSpatialSelect($event)"
     (openDetail)="onSpatialOpen($event)"
-    (frameToggle)="toggleSpace()"
   />
 } @placeholder (minimum 200ms) {
   <div class="ty-world" aria-hidden="true"></div>

@@ -15,8 +15,15 @@ import { PrefaceEntryService } from './preface/preface-entry.service';
 import { ParticleBackgroundComponent } from './star-conquest/particle-background';
 import { R4v3HomeTokenComponent } from './star-conquest/r4v3-home-token';
 
-/** Mode d'accueil persistant : 'dashboard' = tâches pleines, sinon home beside diagonale. */
-const HOME_MODE_KEY = 'ty.home.mode.v1';
+/**
+ * Accueil Spatial = vue UNIQUE conservée.
+ * L'ancienne vue secondaire « TreeYear Kanban » (dashboard plat, centre
+ * éteint, sol masqué) est fusionnée dedans : le /dashboard — dont le
+ * panneau tâches/Kanban — vit en permanence en anneau autour du sol
+ * PillzBot (stairs-canvas), toujours visible dans son ellipse.
+ * L'ancienne clé de mode persistant est nettoyée au boot, jamais relue.
+ */
+const LEGACY_HOME_MODE_KEY = 'ty.home.mode.v1';
 
 @Component({
   imports: [RouterOutlet, StairsCanvasComponent, TaskVirtualComponent, OrganismSelectDrawer, TodolistPreface, ParticleBackgroundComponent, R4v3HomeTokenComponent],
@@ -32,11 +39,14 @@ export class App {
   private readonly auth = inject(AuthService);
   readonly ovni = inject(OvniEntryService);
   readonly preface = inject(PrefaceEntryService);
-  readonly centerSpace = signal(false);
+  /** Toujours ON : le centre spatial ne s'éteint plus — c'est la vue
+      unique, le sol PillzBot reste visible en permanence. */
+  readonly centerSpace = signal(true);
   /** Fond de l'Accueil spatial : /dashboard en mode centre (panneaux en
-      anneau sur la scène stairs) occupe la zone blanche derrière les
-      panneaux beside. Le graphe Jarvis ne reprend le couloir que si le
-      centre est refermé (swap-ground) — jamais de cumul des deux fonds. */
+      anneau sur la scène stairs, Kanban fusionné inclus) occupe la zone
+      blanche derrière les panneaux beside. Le centre ne se referme plus
+      (swap-ground supprimé) : le graphe Jarvis ne reprend jamais le
+      couloir en cumul — jamais de cumul des deux fonds. */
   readonly particleBackgroundVisible = computed(() => this.preface.beside() && !this.centerSpace());
   /** Jeton STL R4V3 au centre exact du graphe Jarvis sur l'accueil beside :
       visible immédiatement dès le beside, sans séquence préalable. */
@@ -45,11 +55,13 @@ export class App {
   private readonly ovniReleased = signal(false);
 
   /**
-   * Accueil intuitif : hors mode beside (dashboard ou labo quitté), une
-   * barre d'accès direct O.V.N.I. / Kanban reste toujours visible —
-   * le spatial browsing ne doit jamais devenir sans retour.
+   * Accueil intuitif : les boutons restants restent TOUJOURS visibles,
+   * centrés en bas de l'écran (zone blanche accessible) — jamais cachés
+   * derrière les panneaux Choose Your O.V.N.I. / ToDoList. Il n'y a plus
+   * de bascule Kanban ↔ spatial : une seule vue, l'Accueil spatial, avec
+   * le Kanban fusionné dans son panneau tâches en anneau.
    */
-  readonly showHomeActions = computed(() => !this.preface.beside());
+  readonly showHomeActions = computed(() => true);
   private ovniPushed = false;
 
   openOvniFromHome(): void {
@@ -58,30 +70,17 @@ export class App {
     history.pushState({ ty: 'ovni' }, '', location.href);
   }
 
-  goHomeDashboard(): void {
-    this.setCenterSpace(false);
+  /** Retour à l'unique Accueil spatial : composition beside diagonale
+      (OVNI gauche / ToDoList droite) sur le sol toujours visible, le
+      /dashboard en anneau servant de fond global dans la zone blanche.
+      Le Kanban n'est plus une vue séparée : il est fusionné dans cette
+      même scène (panneau tâches de l'anneau, déplié dès que le beside
+      est parqué en cover via onPrefaceSkipLab). */
+  openHomeBeside(): void {
     this.ovni.close();
     this.ovniPushed = false;
-    try {
-      localStorage.setItem(HOME_MODE_KEY, 'dashboard');
-    } catch {
-      /* ignore */
-    }
-    void this.router.navigateByUrl('/dashboard');
-  }
-
-  /** Retour à la home beside diagonale (OVNI gauche / ToDoList droite) :
-      /dashboard en mode centre sert de fond global dans la zone blanche,
-      mode persistant effacé (le beside est le défaut au boot). */
-  openHomeBeside(): void {
-    try {
-      localStorage.removeItem(HOME_MODE_KEY);
-    } catch {
-      /* ignore */
-    }
-    this.ovni.close();
     this.preface.showBeside();
-    this.setCenterSpace(true);
+    this.setCenterSpace();
   }
 
   /**
@@ -107,17 +106,18 @@ export class App {
     }
   }
 
-  /** A1 : accès direct aux tâches sans passer par le laboratoire. */
+  /** A1 : accès direct aux tâches sans passer par le laboratoire.
+      « Passer le labo » affiche TOUJOURS la bonne scène — l'Accueil
+      spatial complet, la même en permanence partout : beside parqué en
+      cover (panneaux en anneau interactifs, Kanban fusionné inclus),
+      centre spatial forcé ON, sol PillzBot plein cadre toujours visible
+      (PillzBot, R4V3tokens posés sur le quadrillage, paliers à passer),
+      jamais la vue plate secondaire ni le sol rogné/gelé. */
   onPrefaceSkipLab(): void {
     this.analytics.track('lab_skipped_to_tasks');
-    try {
-      localStorage.setItem(HOME_MODE_KEY, 'dashboard');
-    } catch {
-      /* ignore */
-    }
     this.ovniReleased.set(true);
     this.preface.parkAsCover();
-    this.setCenterSpace(false);
+    this.setCenterSpace();
     this.ovni.close();
     void this.router.navigateByUrl('/dashboard');
   }
@@ -127,21 +127,18 @@ export class App {
     window.addEventListener('error', (ev) => {
       this.analytics.track('client_error', { msg: String(ev.message ?? 'error').slice(0, 80) });
     });
-    // Home par défaut = composition beside diagonale décidée (OVNI gauche /
-    // ToDoList droite, jeton STL centré entre les deux), même au retour —
-    // sauf si l'utilisateur a explicitement choisi le dashboard tâches.
-    let homeMode: string | null = null;
+    // Vue unique = Accueil spatial, toujours : composition beside
+    // diagonale au boot (OVNI gauche / ToDoList droite, jeton STL centré
+    // entre les deux) sur le sol PillzBot, centre spatial actif dès le
+    // premier paint. L'ancien mode « dashboard plat » (Kanban secondaire)
+    // est abandonné : clé legacy nettoyée, jamais relue.
     try {
-      homeMode = localStorage.getItem(HOME_MODE_KEY);
+      localStorage.removeItem(LEGACY_HOME_MODE_KEY);
     } catch {
       /* ignore */
     }
-    if (homeMode !== 'dashboard') {
-      this.preface.showBeside();
-      // Initialisation en Accueil spatial : la scène centre (/dashboard en
-      // anneau sur l'arène stairs) est le fond global dès le premier paint.
-      this.setCenterSpace(true);
-    }
+    this.preface.showBeside();
+    this.setCenterSpace();
     effect(() => {
       if (!this.preface.beside()) return;
       if (this.auth.isLoggedIn() || this.ovniReleased()) this.ovni.unlock();
@@ -157,19 +154,19 @@ export class App {
     this.spatial.open(node);
   }
 
-  /** Scène spatiale centre : signal + classe hôte toujours synchronisés,
-      pour que le fond /dashboard de l'Accueil spatial suive le toggle. */
-  private setCenterSpace(on: boolean): void {
-    this.centerSpace.set(on);
-    this.host.nativeElement.classList.toggle('ty-center-space', on);
+  /** Scène spatiale centre PERMANENTE : signal + classe hôte toujours
+      synchronisés, jamais désactivés. Il n'y a plus de repli vers la vue
+      plate secondaire — le sol (stairs-canvas, ellipse) reste visible
+      dans l'Accueil spatial unique, Kanban fusionné dans son anneau. */
+  private setCenterSpace(): void {
+    this.centerSpace.set(true);
+    this.host.nativeElement.classList.add('ty-center-space');
   }
 
-  toggleSpace() {
-    this.setCenterSpace(!this.centerSpace());
-  }
-
+  /** Quitter la scène virtuelle (task-virtual) ne ferme plus le centre :
+      on reste dans l'Accueil spatial, sol toujours visible. */
   closeCenter() {
-    this.setCenterSpace(false);
+    this.setCenterSpace();
   }
 
   /** Session ouverte ou Continue : le carrousel O.V.N.I. devient sélectionnable. */
@@ -181,6 +178,7 @@ export class App {
       return;
     }
     this.preface.parkAsCover();
+    this.setCenterSpace();
     this.ovni.unlock();
     this.ovni.reveal();
     this.ovni.arrive();

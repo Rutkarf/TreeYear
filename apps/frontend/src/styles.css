@@ -118,18 +118,21 @@
       --ty-beside-perspective: 1400px;
       --ty-beside-yaw: 12deg;
       --ty-beside-pitch: 3deg;
-      /* Fond unique : dégradé de la colonne du jeton central,
+      /* Fond unique OPAQUE : dégradé de la colonne du jeton central,
          partagé par les panneaux inclinés gauche (O.V.N.I. .tiroir beside)
          et droite (préface --beside __stage) pour un fond continu de
          part et d'autre du couloir central — seules les inclinaisons
-         rotateY/rotateX des panneaux restent en biais. */
+         rotateY/rotateX des panneaux restent en biais.
+         100 % opaque : rien ne passe derrière « Choose Your O.V.N.I. »
+         ni derrière la ToDoList (titres et onglets nets, aucun fantôme
+         du dashboard en transparence). */
       --ty-beside-bg: linear-gradient(
         180deg,
-        rgba(8, 16, 28, 0.92) 0%,
-        rgba(8, 16, 28, 0.5) 14%,
-        rgba(8, 16, 28, 0.28) 48%,
-        rgba(8, 16, 28, 0.55) 86%,
-        rgba(8, 16, 28, 0.92) 100%
+        rgb(8, 16, 28) 0%,
+        rgb(11, 21, 36) 14%,
+        rgb(13, 24, 40) 48%,
+        rgb(11, 21, 36) 86%,
+        rgb(8, 16, 28) 100%
       );
     }
 
@@ -731,12 +734,14 @@ router-outlet + * { display:flex; flex-direction:column; flex:1; min-height:0; }
 /* Home beside (OVNI gauche / ToDoList droite en biais) : le shell routé
    plat est masqué derrière la composition aérée — plus de colonnes pleine
    taille ni de scène paysage qui transparaissent entre les panneaux.
-   Exception mode centre (ty-center-space, actif dès l'initialisation en
-   Accueil spatial) : /dashboard sert de fond global dans la zone blanche —
-   panneaux en anneau sur l'arène stairs, inertes et atténués derrière
-   les panneaux beside (z 10010/30000). Refermer le centre (swap-ground)
-   masque de nouveau le shell et rend le couloir au graphe Jarvis.
-   « Passer le labo — mes tâches » (panneau O.V.N.I., beside off) réaffiche le plat. */
+   Mode centre (ty-center-space, PERMANENT — vue unique Accueil spatial,
+   Kanban secondaire fusionné dedans) : /dashboard sert de fond global
+   dans la zone blanche — panneaux en anneau sur l'arène stairs, inertes
+   et atténués derrière les panneaux beside (z 10010/30000). Le centre ne
+   se referme plus (swap-ground et bascule Kanban supprimés) : le sol
+   PillzBot reste toujours visible dans son ellipse.
+   « Passer le labo — mes tâches » (panneau O.V.N.I., beside parqué en
+   cover) déplie l'anneau interactif — Kanban inclus — autour du sol. */
 app-root:has(.ty-preface--beside):not(.ty-center-space) app-shell,
 app-root:has(.ty-preface--beside):not(.ty-center-space) app-mobile {
   display: none !important;
@@ -945,9 +950,12 @@ app-root.ty-center-space app-mobile {
   z-index: 4;
 }
 
-/* Modals own the pointer. The WebGL plane yields while they are open. */
-app-root:has(.ty-preface:not(.ty-preface--cover):not([data-phase='staged']):not([data-phase='leaving'])) .stairs-canvas__webgl,
-app-root:has(.fond) .stairs-canvas__webgl {
+/* Modales PLEIN ÉCRAN own the pointer. The WebGL plane yields while they
+   are open — but beside/smoked panels are side panels with a free centre
+   corridor: the floor (PillzBot, tokens, steps to pass) stays clickable
+   in the corridor/margins they don't cover. */
+app-root:has(.ty-preface:not(.ty-preface--cover):not(.ty-preface--beside):not([data-phase='staged']):not([data-phase='leaving'])) .stairs-canvas__webgl,
+app-root:has(.fond:not(.fond--beside):not(.fond--smoked)) .stairs-canvas__webgl {
   pointer-events: none !important;
 }
 
@@ -1059,8 +1067,10 @@ app-root.ty-center-space .ty-nav {
   box-shadow: none;
 }
 
-/* Hide nested fake stage canvas — real 3D is the arena hole */
-app-root.ty-center-space app-bg-shell[data-bg-slot='se'] .stage3d-canvas {
+/* Hide nested fake stage canvas — real 3D is the arena hole.
+   Arena fusionnée dans le slot east (l'ancien slot se a disparu). */
+app-root.ty-center-space app-bg-shell[data-bg-slot='se'] .stage3d-canvas,
+app-root.ty-center-space app-bg-shell[data-bg-slot='east'] .stage3d-canvas {
   display: none;
 }
 
@@ -1232,14 +1242,16 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
+  /* Championship + Arena fusionnés : colonne droite pleine hauteur,
+     posée sur le fond blanc de l'ellipse, derrière le token R4V3. */
   --ty-shell-pitch: 4deg;
-  top: 13.6rem !important;
+  top: 4.7rem !important;
+  bottom: max(0.4rem, env(safe-area-inset-bottom, 0px)) !important;
   right: max(0.4rem, env(safe-area-inset-right, 0px)) !important;
   left: auto !important;
-  bottom: auto !important;
   translate: 0 0;
-  width: min(23vw, 17.5rem) !important;
-  height: calc(50dvh - 13.9rem) !important;
+  width: min(24vw, 19rem) !important;
+  height: auto !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='nw'] {
@@ -1323,7 +1335,8 @@ app-root.ty-center-space app-bg-shell.is-dragging .ty-bg-shell {
     0 28px 48px rgba(0, 0, 0, 0.55) !important;
 }
 
-app-root.ty-center-space app-bg-shell[data-bg-slot='se'] .stage3d {
+app-root.ty-center-space app-bg-shell[data-bg-slot='se'] .stage3d,
+app-root.ty-center-space app-bg-shell[data-bg-slot='east'] .stage3d {
   background: transparent;
   height: auto !important;
   min-height: 0 !important;

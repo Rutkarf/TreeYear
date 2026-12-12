@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>TreeYear — Vue 1 · Mockup 3D animé premium (OVNI + préface ToDoList)</title>
+<style>
+  :root{
+    --baltic:#1A598C; --grey:#737A85; --gold:#D9B340; --gold-dark:#B8922A;
+    --ink:#0E1622; --line:#E3E9F0; --green:#25C05A; --cyan:#38BDF8; --red:#E5484D;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1920px;height:1080px;overflow:hidden}
+  body{
+    font-family:-apple-system,"SF Pro Display","Helvetica Neue",Inter,Arial,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(1000px 600px at 50% 55%, rgba(29,185,84,.14), rgba(29,185,84,0) 62%),
+      radial-gradient(900px 520px at 50% -10%, rgba(26,89,140,.13), rgba(26,89,140,0) 62%),
+      linear-gradient(180deg,#F7F9FB 0%,#EDF1F5 55%,#E4EAF0 100%);
+  }
+  #field{position:absolute;inset:0;overflow:hidden;z-index:1}
+  .hex{position:absolute;width:60px;height:70px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    background:linear-gradient(160deg,#C7D5E4,#93A9C2 55%,#728ca8)}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  @keyframes pulseGlow{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.85;transform:scale(1.14)}}
+  @keyframes spinY{0%,100%{transform:rotateY(-28deg)}50%{transform:rotateY(28deg)}}
+  @keyframes swayL{0%,100%{transform:rotateY(13deg) rotateX(2deg)}50%{transform:rotateY(17deg) rotateX(3deg)}}
+  @keyframes swayR{0%,100%{transform:rotateY(-17deg) rotateX(3deg)}50%{transform:rotateY(-13deg) rotateX(2deg)}}
+
+  /* ===== Barre PERSISTANTE : Accueil spatial + vue principale toujours accessibles ===== */
+  .persist{position:absolute;left:28px;right:28px;top:16px;height:56px;z-index:50;
+    background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:20px;
+    box-shadow:0 16px 36px rgba(14,22,34,.12);display:flex;align-items:center;gap:9px;padding:0 14px}
+  .brand{font-size:13px;font-weight:800;letter-spacing:.10em;white-space:nowrap}
+  .brand .script{font-family:Georgia,serif;font-style:italic;font-weight:700;color:var(--gold-dark);font-size:17px;margin-right:8px}
+  .pill{border:1px solid var(--line);background:#fff;color:#43536B;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .pill.active{background:var(--gold);border-color:var(--gold);color:#241B02;font-weight:800}
+  .balance{border:1.5px solid var(--gold);color:#6d5510;background:#FFF9E8;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;white-space:nowrap}
+  .balance b{color:#241B02}
+  .tz{font-size:11.5px;color:var(--grey);white-space:nowrap}
+  .backseg{margin-left:auto;display:flex;gap:7px}
+  .backseg button{border:none;border-radius:999px;padding:9px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;
+    box-shadow:0 8px 18px rgba(14,22,34,.16)}
+  .backseg .dark{background:#16233A;color:#F3D27A}
+  .backseg .goldy{background:var(--gold);color:#241B02;font-weight:900}
+
+  /* ===== Bandeau titres : blanc net, rien ne passe derrière ===== */
+  .titleshelf{position:absolute;left:0;right:0;top:0;height:138px;z-index:9;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.92) 72%,rgba(255,255,255,0) 100%)}
+
+  /* ===== Dock bas : tous les onglets + les 2 accès sur le blanc accessible ===== */
+  .docknav{position:absolute;left:28px;right:28px;bottom:10px;height:74px;z-index:80;
+    background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:24px;
+    box-shadow:0 18px 40px rgba(14,22,34,.16);display:flex;align-items:center;gap:7px;padding:0 12px}
+  .docknav .brand2{font-size:12px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+  .docknav .brand2 .script{font-family:Georgia,serif;font-style:italic;font-weight:700;color:var(--gold-dark);font-size:16px;margin-right:7px}
+  .docknav .sep{width:1px;height:36px;background:var(--line);margin:0 3px;flex:0 0 auto}
+  .docklabel{font-size:9.5px;font-weight:900;letter-spacing:.14em;color:#7A8CA3;white-space:nowrap}
+  .tabbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;
+    font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap;color:#43536B}
+  .tabbtn.g{border-color:rgba(37,192,90,.6);color:#177A3B;background:rgba(37,192,90,.08)}
+  .tabbtn.o{border-color:rgba(217,179,64,.75);color:#8A6D1F;background:rgba(217,179,64,.10)}
+  .tabbtn.c{border-color:rgba(56,189,248,.6);color:#166A90;background:rgba(56,189,248,.08)}
+  .tabbtn.addtab{background:#0A111E;border-color:#31435F;color:#EAF0F7}
+  .docknav .pill{padding:7px 11px;font-size:11.5px}
+  .docknav .balance{padding:7px 11px;font-size:11.5px}
+  .docknav .sp{flex:1}
+  .docknav .go{border:none;border-radius:999px;padding:10px 14px;font-size:12.5px;font-weight:800;
+    font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 8px 18px rgba(14,22,34,.16)}
+  .docknav .go.kanban{background:#16233A;color:#F3D27A}
+  .docknav .go.spatial{background:var(--gold);color:#241B02;font-weight:900;box-shadow:0 10px 22px rgba(217,179,64,.40)}
+
+  /* Auth · Session fusionnée dans la top bar, alignée horizontalement */
+  .conn{margin-left:auto;display:flex;align-items:center;gap:8px;background:#F4F7FA;border:1px solid #D7E0EA;border-radius:999px;padding:5px 6px}
+  .conn .av{width:30px;height:30px;border-radius:9px;background:var(--baltic);color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
+  .conn .id{display:flex;flex-direction:column;line-height:1.15;padding-right:4px}
+  .conn .nm{font-size:12px;font-weight:800;color:var(--ink)}
+  .conn .em{font-size:9.5px;color:#7A8CA3}
+  .conn .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(37,192,90,.18);margin-right:2px}
+  .conn .out{border:none;background:#16233A;color:#F3D27A;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap}
+
+  /* ===== Éventail 3D ===== */
+  .scene{position:absolute;inset:0;z-index:10;perspective:1650px}
+  .fan{position:absolute;inset:0;transform-style:preserve-3d}
+  .ext-title{position:absolute;top:84px;z-index:20}
+  .ext-title .t1{font-size:28px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+  .ext-title .t2{font-size:11.5px;color:#5B6B80;margin-top:1px}
+  .ext-right{text-align:right}
+  .ext-right .script{font-family:Georgia,serif;font-style:italic;font-weight:700;color:var(--gold-dark);font-size:34px;line-height:1}
+  .ext-right .tdl2{font-size:10.5px;font-weight:800;letter-spacing:.18em;color:#2E7FC2;margin-top:2px}
+  .panel3d{
+    position:absolute;top:136px;width:568px;height:838px;border-radius:28px;overflow:hidden;
+    /* Panneau 100 % opaque : rien ne passe derrière le titre ni le contenu */
+    background:linear-gradient(180deg,#16263F,#0C1424);
+    background-color:#101B2E;color:#EAF0F7;border:1px solid #2C4062;
+    box-shadow:0 44px 80px rgba(14,22,34,.35), inset 0 1px 0 rgba(255,255,255,.10);
+    padding:22px 24px;display:flex;flex-direction:column;
+  }
+  .left3d{left:28px;animation:swayL 8s ease-in-out infinite}
+  .right3d{right:28px;animation:swayR 8s ease-in-out infinite}
+  .phead{display:flex;align-items:flex-start;gap:10px}
+  .phead h2{font-size:27px;font-weight:800;color:#fff;letter-spacing:-.01em}
+  .psub{font-size:12px;color:#8CA3BF;margin-top:3px}
+  .smbtn{width:34px;height:34px;flex:0 0 auto;border-radius:10px;border:1px solid #31435F;background:#18263E;color:#9FB6D4;
+    display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+  .openpill{background:#2E7FC2;color:#fff;border:none;border-radius:9px;padding:6px 14px;font-size:12.5px;font-weight:800}
+  .tiny{font-size:11px;color:#7E93AF}
+
+  .tabs{display:flex;gap:8px;align-items:flex-end;margin-top:16px;border-bottom:1px solid #263650;padding-bottom:10px}
+  .tab{font-size:12px;font-weight:900;letter-spacing:.08em;padding:7px 12px;border-radius:9px;border:1px solid transparent}
+  .tab.g{color:#5AD98A;border-color:rgba(37,192,90,.65);background:rgba(37,192,90,.10)}
+  .tab.o{color:var(--gold);border-bottom:3px solid var(--gold);border-radius:9px 9px 0 0}
+  .tab.c{color:var(--cyan)}
+  .tabnote{font-size:10.5px;color:#7E93AF;align-self:center}
+  .ovnipill{margin-left:auto;background:#0A111E;border:1px solid #31435F;color:#EAF0F7;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800}
+
+  .chains{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:10px;margin-top:14px}
+  .chain{border-radius:14px;border:1px solid #263650;background:#0D1828;padding:10px}
+  .chain.g{border-color:rgba(37,192,90,.55)} .chain.o{border-color:rgba(217,179,64,.55)} .chain.c{border-color:rgba(56,189,248,.55)}
+  .chain h4{font-size:11px;font-weight:900;letter-spacing:.10em}
+  .chain.g h4{color:#5AD98A}.chain.o h4{color:var(--gold)}.chain.c h4{color:var(--cyan)}
+  .chain .host{font-size:10.5px;color:#8CA3BF;margin:3px 0 8px}
+  .spec{display:flex;align-items:center;gap:5px;background:#101E33;border:1px solid #263650;border-radius:8px;padding:5px 7px;margin-top:6px}
+  .spec .nm{font-size:10.5px;font-weight:800;color:#DCE6F2;letter-spacing:.04em;flex:1;white-space:nowrap;overflow:hidden}
+  .mini{font-size:9px;font-weight:900;border-radius:5px;padding:2px 5px;color:#8CA3BF;border:1px solid #31435F;background:#0A111E}
+  .mini.ok{color:#0B2B16;background:var(--green);border-color:var(--green)}
+  .specgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .specgrid .spec{margin-top:0}
+
+  .preview{position:relative;margin-top:10px;height:206px;border-radius:16px;overflow:hidden;flex:0 0 auto;
+    background:radial-gradient(420px 240px at 50% 45%, rgba(37,192,90,.20), rgba(37,192,90,0) 70%),
+               linear-gradient(180deg,#0A1F1A,#060B14 70%);border:1px solid #1E332B}
+  .chev{position:absolute;top:50%;transform:translateY(-50%);font-size:64px;font-weight:200;color:#fff;text-shadow:0 6px 22px rgba(0,0,0,.7)}
+  .prevtoken{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:86px;height:118px;opacity:.85;
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    background:linear-gradient(150deg,#E7C86A,#B8922A 60%,#7d641c);animation:spinY 7s ease-in-out infinite}
+  .prevnote{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:11px;color:#7FA98F}
+
+  .strip{display:flex;align-items:center;gap:10px;margin-top:14px;background:#0A111E;border:1px solid #263650;border-radius:14px;padding:11px 14px}
+  .strip .animalia{font-size:16px;font-weight:900;color:#fff}
+  .taxonpill{font-size:10px;font-weight:900;letter-spacing:.08em;color:#0B2B16;background:var(--green);border-radius:6px;padding:3px 7px}
+  .strip .meta{font-size:11.5px;color:#8CA3BF}
+  .cta{position:relative;overflow:hidden;border:none;width:100%;background:linear-gradient(180deg,#EBC95C,#D9B340);
+    color:#241B02;border-radius:999px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 10px 22px rgba(217,179,64,.35)}
+  .strip{display:flex;align-items:center;gap:10px;background:#0A111E;border:1px solid #263650;border-radius:14px}
+  .cta::after{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 3.4s ease-in-out infinite}
+  @keyframes shine{0%{left:-80%}55%,100%{left:130%}}
+  .labo{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:12px}
+  .labo .skip{font-size:12.5px;font-style:italic;color:#6E82A0}
+  .labo .enter{font-size:12px;font-weight:800;letter-spacing:.22em;color:#AEC0D8}
+
+  /* droite : préface */
+  .scriptlogo{font-family:Georgia,serif;font-style:italic;font-weight:700;color:var(--gold);font-size:30px;text-align:center;flex:1}
+  .tdl{font-size:10.5px;font-weight:800;letter-spacing:.18em;color:#5EA9E8;text-align:right;margin-top:2px}
+  .sess{font-size:13px;font-weight:900;letter-spacing:.14em;color:#fff;margin-top:14px}
+  .signed{font-size:12px;color:#8CA3BF;margin-top:3px}
+  .enterbtn{width:100%;margin-top:12px;border:none;background:linear-gradient(180deg,#EBC95C,#D9B340);color:#241B02;
+    border-radius:999px;padding:14px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
+  .rowbetween{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+  .secttl{font-size:12px;font-weight:900;letter-spacing:.16em;color:#DCE6F2}
+  .freechip{font-size:10.5px;font-weight:900;letter-spacing:.08em;color:var(--gold);border:1.5px solid rgba(217,179,64,.75);border-radius:999px;padding:4px 10px;background:rgba(217,179,64,.10)}
+  .proflabel{font-size:11px;color:#7E93AF;margin-top:12px}
+  .profbox{display:flex;justify-content:space-between;align-items:center;background:#0A111E;border:1px solid #31435F;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#EAF0F7;margin-top:5px}
+  .help{font-size:11.5px;color:#6E82A0;margin-top:5px}
+  .plans{gap:8px;margin-top:10px}
+  .plan{padding:10px}
+  .plan li{font-size:10.5px;line-height:1.62}
+  .help{font-size:11px;margin-top:4px}
+  .rowbetween{margin-top:14px}
+  .proflabel{margin-top:8px}
+  .profbox{padding:10px 12px}
+  .board{margin-top:10px;gap:8px}
+  .bcol{padding:10px}
+  .plan li::before{content:"✓ ";color:var(--gold);font-weight:900}
+  .filters{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .f{border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800;border:1px solid #31435F;background:#111D31;color:#AEC0D8}
+  .f.on{background:var(--gold);border-color:var(--gold);color:#241B02}
+  .f.new{margin-left:auto;background:var(--gold);border-color:var(--gold);color:#241B02}
+  .board{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px;flex:1;min-height:0}
+  .bcol{background:#0E1930;border:1px solid #263650;border-radius:16px;padding:12px;overflow:hidden}
+  .bcol h4{font-size:12px;font-weight:800;color:#fff}
+  .bcol h4 span{color:#8CA3BF;font-weight:600}
+  .bcol .cod{font-size:9.5px;color:#6E82A0;margin:4px 0 10px;line-height:1.4;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .bcol .empty{font-size:11.5px;color:#5C6E88;line-height:1.5}
+  .taskcard{background:#131F33;border:1px solid #E5484D;border-radius:12px;padding:9px;margin-top:8px}
+  .taskcard.ok{border-color:#31435F}
+  .tc-top{display:flex;gap:6px;align-items:center}
+  .pri{font-size:10px;font-weight:900;border-radius:6px;padding:3px 7px;color:#fff;background:var(--red)}
+  .pri.low{background:var(--baltic)}
+  .tcode{font-size:10px;font-weight:800;color:var(--gold);border:1.5px solid rgba(217,179,64,.7);border-radius:6px;padding:2px 6px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .taskcard h5{font-size:13px;color:#fff;margin:7px 0 3px}
+  .taskcard p{font-size:10px;color:#8CA3BF;line-height:1.4;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .tactions{display:flex;gap:12px;margin-top:7px;font-size:11px;color:#AEC0D8;font-weight:700}
+
+  /* centre : token */
+  .centre{position:absolute;left:50%;top:152px;width:760px;height:804px;transform:translateX(-50%);z-index:15;pointer-events:none}
+  .homepill{position:absolute;left:50%;top:calc(44% + 176px);transform:translateX(-50%);white-space:nowrap;
+    background:var(--gold);color:#241B02;border:none;border-radius:999px;padding:14px 26px;font-size:15px;font-weight:900;
+    box-shadow:0 18px 36px rgba(217,179,64,.45);pointer-events:auto;cursor:pointer;font-family:inherit;animation:floaty 3.6s .8s ease-in-out infinite}
+  .cglow{position:absolute;left:50%;top:44%;width:380px;height:380px;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle,rgba(29,185,84,.38),rgba(29,185,84,0) 65%);animation:pulseGlow 4.5s ease-in-out infinite}
+  .ctoken{position:absolute;left:50%;top:44%;width:118px;height:168px;transform:translate(-50%,-50%);
+    animation:floaty 3.6s ease-in-out infinite}
+  .ctoken .spin{width:100%;height:100%;animation:spinY 6.5s ease-in-out infinite;transform-style:preserve-3d}
+  .ctoken .face{position:absolute;inset:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    background:linear-gradient(150deg,#E7C86A,#D9B340 45%,#8a6d1f);display:flex;align-items:center;justify-content:center;
+    font-weight:900;font-size:21px;color:#3A2E08;letter-spacing:1px}
+  .ctoken .inner{position:absolute;inset:16px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    border:2px solid rgba(58,46,8,.45);background:transparent}
+  .cpill{position:absolute;left:50%;top:calc(44% + 118px);transform:translateX(-50%);white-space:nowrap;
+    background:#16233A;color:#F3D27A;border:1px solid #31435F;border-radius:999px;padding:10px 20px;font-size:13.5px;font-weight:800;
+    box-shadow:0 16px 32px rgba(14,22,34,.25);animation:floaty 3.6s .4s ease-in-out infinite}
+  .cfoot{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:640px;
+    background:rgba(22,35,58,.92);color:#EAF0F7;border:1px solid #31435F;border-radius:18px;
+    display:flex;align-items:center;gap:12px;padding:14px 20px;pointer-events:auto}
+  .cfoot .t{font-size:12.5px;font-weight:800;letter-spacing:.14em}
+  .footchip{margin-left:auto;font-size:10.5px;font-weight:900;color:var(--gold);border:1.5px solid rgba(217,179,64,.75);border-radius:7px;padding:4px 8px}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+  /* --- passe compacte finale (anti-troncature, tout reste visible) --- */
+  .chain .host{margin:2px 0 5px;font-size:10px}
+  .spec{padding:4px 6px;margin-top:4px}
+  .specgrid{gap:4px}
+  .spec .nm{font-size:10px}
+  .tabs{margin-top:12px;padding-bottom:8px}
+  .chains{margin-top:10px;gap:8px}
+  .taskcard{padding:8px;margin-top:6px}
+  .taskcard h5{font-size:12px;margin:5px 0 2px}
+  .taskcard p{font-size:9.5px;line-height:1.3}
+  .tactions{gap:10px;margin-top:5px;font-size:10.5px}
+  .bcol .cod{font-size:9px;margin:3px 0 6px}
+  .board{margin-top:8px;gap:8px}
+  .bcol{padding:9px}
+  .filters{margin-top:10px;gap:5px}
+  .f{padding:5px 9px;font-size:10.5px}
+  .sess{margin-top:10px}
+  .enterbtn{margin-top:10px;padding:12px}
+  .preview{height:196px;margin-top:8px}
+  .strip{margin-top:8px;padding:8px 11px}
+  .cta{margin-top:8px;padding:12px;font-size:14.5px}
+  .labo{padding-top:6px}
+  .labo .skip{font-size:11.5px}
+  .labo .enter{font-size:10.5px}
+  /* plans restaurés compacts */
+  .plans{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+  .plan{background:#0D1828;border:1px solid #263650;border-radius:14px;padding:9px;position:relative;min-width:0}
+  .plan.rec{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+  .plan .recpill{position:absolute;top:-8px;right:8px;font-size:8px;font-weight:900;color:#241B02;background:var(--gold);border-radius:999px;padding:2px 6px;letter-spacing:.02em}
+  .plan h4{font-size:11px;color:#DCE6F2;font-weight:800}
+  .plan .free{font-size:16px;font-weight:900;color:#fff;margin:1px 0;line-height:1.1}
+  .plan .nocard{font-size:8.5px;color:#6E82A0;font-style:italic}
+  .plan ul{list-style:none;margin-top:5px}
+  .plan li{font-size:9px;color:#AEC0D8;line-height:1.5}
+  .plan li::before{content:"✓ ";color:var(--gold);font-weight:900}
+  .board{min-height:0}
+  .bcol{overflow:hidden}
+</style>
+<script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+</head>
+<body>
+<div id="field" aria-hidden="true"></div>
+
+<!-- Barre persistante Vue 1 : Accueil spatial + vue principale TOUJOURS accessibles -->
+<header class="persist">
+  <span class="brand"><span class="script">TreeYear Resurgence</span>≡ TREEYEAR · RESURGENCE</span>
+  <span class="pill active">Desktop</span><span class="pill">Year</span><span class="pill">Skuad</span><span class="pill">Arena</span>
+  <span class="balance">NBR_M4T3R_BALANCE&nbsp; <b>1,285 M4T3R</b></span>
+  <span class="tz">TREEYEAR · 2027 · Europe/Paris</span>
+  <!-- Auth · Session intégrée horizontalement dans la top bar -->
+  <div class="conn" aria-label="Session connectée">
+    <span class="av">DE</span>
+    <span class="id"><span class="nm">demo_player</span><span class="em">demo@resurgences.local</span></span>
+    <span class="dot" aria-hidden="true"></span>
+    <button class="out">Sign out</button>
+  </div>
+</header>
+
+<!-- Bandeau blanc net : rien ne passe derrière les titres des deux panneaux -->
+<div class="titleshelf" aria-hidden="true"></div>
+
+<div class="scene"><div class="fan">
+
+  <!-- Titres sur les zones blanches EXTERNES (pas derrière les panneaux) -->
+  <div class="ext-title" style="left:28px">
+    <p class="t1">Choose Your O.V.N.I.</p>
+    <p class="t2">Organisme Vivant Numérique Intelligent · TASKS · P… TASK</p>
+  </div>
+  <div class="ext-title ext-right" style="right:28px">
+    <p class="script">ToDoList</p>
+    <p class="tdl2">TO DO LIST TREE YEAR</p>
+  </div>
+
+  <!-- GAUCHE : Choose Your O.V.N.I. (rien retiré) — docké zone blanche externe gauche -->
+  <section class="panel3d left3d" aria-label="Choose Your O.V.N.I.">
+    <div class="phead" style="justify-content:flex-end">
+      <span class="tiny" style="margin-top:4px">Roller ?</span>
+      <button class="openpill">Open</button>
+    </div>
+    <div class="phead" style="margin-top:10px;justify-content:flex-end">
+      <span class="smbtn">←</span><span class="smbtn">⟳</span><span class="smbtn">⤢</span><span class="smbtn">✥</span>
+    </div>
+
+    <!-- Onglets TAXONOMY / MOTIF ROI LIF / BRAIN ATLAS déplacés en bas,
+         dans le dock blanc accessible (plus rien de caché derrière le panneau) -->
+
+    <div class="chains">
+      <div class="chain g">
+        <h4>TAXONOMY</h4><p class="host">Host organism · STATUS · DUE DATE ›</p>
+        <div class="spec"><span class="nm">KINGDOM</span><span class="mini">×</span><span class="mini ok">OK</span></div>
+        <div class="spec"><span class="nm">PHYLUM</span><span class="mini">×</span><span class="mini ok">OK</span></div>
+        <div class="spec"><span class="nm">CLASS</span><span class="mini">×</span><span class="mini ok">OK</span></div>
+        <div class="spec" style="border-color:rgba(217,179,64,.6)"><span class="nm">CIRCUIT</span><span class="mini">×</span><span class="mini ok">OK</span></div>
+        <div class="spec" style="border-color:rgba(56,189,248,.6)"><span class="nm">ATLAS</span><span class="mini">×</span><span class="mini ok">OK</span></div>
+      </div>
+      <div class="chain o">
+        <h4>MOTIF ROI LIF</h4><p class="host">ORDER · FAMILY · GENUS · SPECIES</p>
+        <div class="specgrid">
+          <div class="spec"><span class="nm">FAMILLE</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">IDENTIFI…</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">RÉSUMÉ</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">ORIGINE</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">NEURON…</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">SYNAPSE</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">MAILLE</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">STATUT</span><span class="mini ok">OK</span></div>
+        </div>
+      </div>
+      <div class="chain c">
+        <h4>BRAIN ATLAS</h4><p class="host">Effectif · VNC · statut</p>
+        <div class="specgrid">
+          <div class="spec"><span class="nm">FAMILLE</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">IDENTIFI…</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">RÉSUMÉ</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">ORIGINE</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">EFFECTIF</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">MAILLE</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">VNC</span><span class="mini ok">OK</span></div>
+          <div class="spec"><span class="nm">STATUT ☠</span><span class="mini ok">OK</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview" aria-label="Aperçu de l'organisme">
+      <span class="chev" style="left:18px">‹</span>
+      <div class="prevtoken"></div>
+      <span class="chev" style="right:18px">›</span>
+      <p class="prevnote">Preview — the green row is rolled with the die</p>
+    </div>
+
+    <div class="strip">
+      <span class="animalia">Animalia</span><span class="taxonpill">TAXON</span>
+      <span class="meta">Kingdom · atlas O.V.N.I. · 1 / 7 · 11 modèles — Enter to go deeper</span>
+    </div>
+    <button class="cta">Continue to O.V.N.I. →</button>
+    <div class="labo">
+      <span class="skip">Passer le labo — mes tâches</span>
+      <span class="enter">ENTRER AU LABORATOIRE</span>
+    </div>
+  </section>
+
+  <!-- DROITE : préface ToDoList (rien retiré) — dockée zone blanche externe droite -->
+  <section class="panel3d right3d" aria-label="ToDoList préface">
+    <div class="phead">
+      <span class="smbtn">⟳</span><span class="smbtn">＋</span><span class="smbtn">◇</span>
+      <span style="flex:1"></span>
+      <span class="smbtn" style="width:auto;padding:0 12px;font-size:11px">≡ AUTH · SE…</span>
+      <span class="freechip">T03 · RG02</span>
+    </div>
+
+    <p class="sess">SESSION OPEN</p>
+    <p class="signed">Signed in : demo_player</p>
+    <button class="enterbtn">Enter my space</button>
+
+    <div class="rowbetween"><span class="secttl" style="color:#6E82A0">CHAMPIONS</span><span class="freechip">FREE</span></div>
+    <p class="secttl" style="margin-top:14px">PROFILS GRATUITS TREEYEAR</p>
+    <p class="proflabel">Profile</p>
+    <div class="profbox"><span>Personal · Your tasks, your tree</span><span>⌄</span></div>
+    <p class="help">Plan your days in TreeYear tasks, reminders, and the tree of the year.</p>
+
+    <div class="plans">
+      <div class="plan rec"><span class="recpill">Recommended</span>
+        <h4>Essential</h4><div class="free">Free</div><p class="nocard">/ always · no card</p>
+        <ul><li>Unlimited ToDoList</li><li>Year-tree view</li><li>PillzBot 3D scene</li><li>JSON export</li></ul></div>
+      <div class="plan"><h4>Plus</h4><div class="free">Free</div><p class="nocard">/ always · no card</p>
+        <ul><li>Reminders and recurrences</li><li>12-month history</li><li>Baltic / Gold themes</li><li>Email support</li></ul></div>
+      <div class="plan"><h4>Duo</h4><div class="free">Free</div><p class="nocard">/ always · no card</p>
+        <ul><li>2 shared seats</li><li>Shared lists</li><li>Shared calendar</li><li>Priority support</li></ul></div>
+    </div>
+
+    <div class="rowbetween">
+      <span class="secttl">GITHUB PROJECT · TABLEAU TASK</span>
+      <span class="freechip" style="font-size:9.5px">MCD TASK · ‘TASKS’ · FK_USER · RG03–RG13</span>
+    </div>
+    <p class="help">Glisser-déposer = changer COD_STATUS · clic carte = modifier</p>
+    <div class="filters">
+      <span class="f on">Tous</span><span class="f">A_FAIRE</span><span class="f">EN_COURS</span><span class="f">TERMINE</span>
+      <span class="f on">Priorité</span><span class="f">BASSE</span><span class="f">MOYENNE</span><span class="f">HAUTE</span>
+      <span class="f new">＋ Nouvelle tâche</span>
+    </div>
+
+    <div class="board">
+      <div class="bcol"><h4>A_FAIRE <span>· To do</span> <span style="float:right">6 ＋</span></h4>
+        <div class="cod">COD_STATUS = ‘A_FAIRE’<br>idx_tasks.user_status</div>
+        <p class="empty">Aucune carte — glisser une tâche ici…</p></div>
+      <div class="bcol"><h4>EN_COURS <span>· In progress</span> <span style="float:right">3 ＋</span></h4>
+        <div class="cod">COD_STATUS = ‘EN_COURS’</div>
+        <div class="taskcard"><div class="tc-top"><span class="pri">HAUTE</span><span class="tcode">COD_TASK #1</span></div>
+          <h5>Spec Bootstrap Desktop</h5>
+          <p>DAT_DUE 2026-12-06 · overdue · T12<br>TXT_DESCRIPTION · FK_USER · Tags · Au thème…</p>
+          <div class="tactions"><span>←</span><span>Modifier</span><span>Supprimer</span></div></div></div>
+      <div class="bcol"><h4>TERMINE <span>· Done</span> <span style="float:right">3 ＋</span></h4>
+        <div class="cod">COD_STATUS = ‘TERMINE’</div>
+        <div class="taskcard ok"><div class="tc-top"><span class="pri low">BASSE</span><span class="tcode">COD_TASK #6</span></div>
+          <h5>Audit-tâche-B</h5>
+          <p>DAT_DUE · —</p>
+          <div class="tactions"><span>⟳</span><span>Modifier</span><span>Supprimer</span></div></div></div>
+    </div>
+  </section>
+
+  <!-- CENTRE : token (zone blanche centrale libre) -->
+  <div class="centre" aria-hidden="true">
+    <div class="cglow"></div>
+    <div class="ctoken"><div class="spin"><div class="face">R4V3</div><div class="inner"></div></div></div>
+    <div class="cpill">+1 M4T3R · claim le bloc terminé</div>
+    <button class="homepill">⌂ Accueil spatial · vue principale</button>
+    <div class="cfoot"><span class="t">≡ TREEYEAR ACTIONS</span><span class="footchip">FOOTER</span><span class="smbtn">⟳</span><span class="smbtn">›</span></div>
+  </div>
+
+</div></div>
+
+<!-- DOCK BAS : onglets OVNI + ToDoList sur le blanc accessible,
+     boutons Accueil Kanban / Accueil spatial centrés horizontalement -->
+<footer class="docknav" aria-label="Onglets et accès toujours visibles">
+  <span class="brand2"><span class="script">TreeYear</span>O.V.N.I.</span>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="docklabel">CHOOSE YOUR O.V.N.I.</span>
+  <button class="tabbtn g">↥ TAXONOMY</button>
+  <button class="tabbtn o">MOTIF ROI LIF</button>
+  <button class="tabbtn c">BRAIN ATLAS</button>
+  <button class="tabbtn addtab">＋ OVNI</button>
+  <span class="sp"></span>
+  <button class="go kanban">← Accueil · TreeYear Kanban</button>
+  <button class="go spatial">⌂ Accueil spatial</button>
+  <span class="sp"></span>
+  <span class="docklabel">TODOLIST</span>
+  <button class="tabbtn">Session</button>
+  <button class="tabbtn">Profils</button>
+  <button class="tabbtn">Plans</button>
+  <button class="tabbtn">Tableau</button>
+</footer>
+
+<script>
+  (function(){
+    var field=document.getElementById('field'),seed=7;
+    function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+    for(var i=0;i<46;i++){
+      var h=document.createElement('div');h.className='hex';
+      var zone=rnd(),x,y;
+      if(zone<0.5){x=rnd()*1920;y=950+rnd()*120;}
+      else if(zone<0.75){x=rnd()*60;y=rnd()*1080;}
+      else{x=1860+rnd()*55;y=rnd()*1080;}
+      var s=0.5+rnd()*0.85;
+      h.style.left=x+'px';h.style.top=y+'px';
+      h.style.transform='scale('+s.toFixed(2)+') rotate('+(rnd()*24-12).toFixed(1)+'deg)';
+      h.style.opacity=(0.22+rnd()*0.35).toFixed(2);
+      h.style.animation='floaty '+(5+rnd()*5).toFixed(1)+'s ease-in-out '+(rnd()*3).toFixed(1)+'s infinite';
+      field.appendChild(h);
+    }
+  })();
+</script>
+</body>
+</html>

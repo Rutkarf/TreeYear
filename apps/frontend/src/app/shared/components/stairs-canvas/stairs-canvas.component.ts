@@ -145,9 +145,18 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private lastGpu = 0;
   private holdTimer = 0;
   private resumeFrame: (() => void) | null = null;
-  /** Modales opaques : ne pas animer ni peindre la scène cachée. */
+  /**
+   * Modales PLEIN ÉCRAN uniquement : ne pas animer ni peindre la scène
+   * cachée. Les panneaux beside/smoked sont EXCLUS : ce sont des panneaux
+   * latéraux inclinés avec un couloir central libre — le sol (PillzBot,
+   * R4V3tokens, paliers) doit rester peint et animé derrière/dans le
+   * couloir de l'Accueil spatial unique. Les geler (ancien sélecteur
+   * `.fond, .ty-preface:not(--cover)`) laissait le canvas blanc au boot.
+   */
   private sceneOccluded(): boolean {
-    return !!document.querySelector('.fond, .ty-preface:not(.ty-preface--cover)');
+    return !!document.querySelector(
+      '.fond:not(.fond--beside):not(.fond--smoked), .ty-preface:not(.ty-preface--cover):not(.ty-preface--beside)',
+    );
   }
   private readonly onVis = () => {
     if (document.hidden || this.disposed || this.raf) return;

@@ -7,9 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1A598C">
   <meta name="description" content="TreeYear — immersive Resurgences ToDoList, 5+1 blocks and the M4T3R economy.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Roboto:wght@400;500;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+  <!-- Polices auto-hébergées : zéro requête cross-origin, zéro CORS/CSP en dev comme en prod. -->
+  <link rel="stylesheet" href="/fonts/fonts.css" data-beasties-skip>
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -17,9 +16,17 @@
   <app-root></app-root>
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('/sw.js').catch(function () {});
-      });
+      var isDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
+      if (isDev) {
+        // Dev (Vite/HMR) : on retire tout SW résiduel pour ne pas intercepter les modules.
+        navigator.serviceWorker.getRegistrations().then(function (rs) {
+          rs.forEach(function (r) { r.unregister(); });
+        }).catch(function () {});
+      } else {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
     }
   </script>
 </body>

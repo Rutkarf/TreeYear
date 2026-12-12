@@ -207,40 +207,20 @@
   opacity: 0.85;
 }
 
-.ty-swap-ground {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  pointer-events: none;
-  background: transparent;
-}
+/* .ty-swap-ground supprimé avec le bouton éponyme (app.html) : plus
+   aucun overlay plein écran ne peut refermer le centre spatial — le sol
+   PillzBot (ellipse) reste toujours visible dans l'Accueil spatial
+   unique, Kanban fusionné dans l'anneau. */
 
-.ty-swap-ground.is-on {
-  pointer-events: auto;
-  cursor: pointer;
-  background: transparent;
-  -webkit-mask-image: radial-gradient(
-    ellipse 46% 40% at 50% 48%,
-    transparent 0 99%,
-    #000 100%
-  );
-  mask-image: radial-gradient(
-    ellipse 46% 40% at 50% 48%,
-    transparent 0 99%,
-    #000 100%
-  );
-}
-
-/* Soft constellation rim on the single spawn circle */
+/* Soft constellation rim on the single spawn circle — désactivé :
+   le sol n'est plus rogné à l'ellipse (voir stairs-canvas.component.css),
+   l'anneau du halo traverserait le sol, le PillzBot et les paliers. */
 .ty-arena-halo {
   display: none;
 }
 
 .ty-arena-halo.is-on {
-  display: block;
+  display: none;
 }
 
 @keyframes ty-trident-horizon-drift {
@@ -328,20 +308,28 @@
   }
 }
 
-/* Accueil intuitif : accès directs toujours visibles hors beside,
-   pour ne jamais rester bloqué au fond du spatial browsing. */
+/* Accès directs TOUJOURS visibles : les boutons d'accueil sont
+   centrés horizontalement en bas de l'écran, sur la zone blanche
+   accessible — jamais derrière Choose Your O.V.N.I. / ToDoList.
+   Une seule scène subsiste (Accueil spatial, Kanban fusionné) :
+   plus de bascule Kanban ↔ spatial browsing. */
 .ty-home-actions {
   position: fixed;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 60;
+  bottom: 0.75rem;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 80;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.5rem;
-  justify-content: flex-end;
-  width: auto;
+  justify-content: center;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 1rem);
   height: auto;
   margin: 0;
+  pointer-events: auto;
 }
 
 .ty-home-action {
@@ -369,14 +357,7 @@
 
 @media (max-width: 767.98px) {
   .ty-home-actions {
-    top: auto;
-    bottom: 5.25rem;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    justify-content: center;
-    width: max-content;
-    max-width: calc(100vw - 1rem);
+    flex-wrap: wrap;
   }
 }
 

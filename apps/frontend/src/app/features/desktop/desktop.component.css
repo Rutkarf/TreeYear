@@ -547,3 +547,107 @@ input[type='date'].field {
     justify-content: flex-end;
   }
 }
+
+/* ===== Auth · Session fusionnée horizontalement dans la top bar (nord) ===== */
+.ty-nav-auth {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  flex: 0 1 auto;
+  background: color-mix(in srgb, #101820 72%, var(--baltic, #1a598c));
+  border: 1px solid var(--stroke-gold, hsl(43 65% 55% / 0.45));
+  border-radius: 999px;
+  padding: 0.22rem 0.3rem 0.22rem 0.28rem;
+}
+
+.ty-nav-auth__avatar {
+  width: 1.85rem;
+  height: 1.85rem;
+  flex: 0 0 auto;
+  border-radius: 0.55rem;
+  background: linear-gradient(145deg, var(--baltic-2, #1a598c), var(--ink-0, #0a1320));
+  border: 1px solid var(--stroke-gold, hsl(43 65% 55% / 0.45));
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--gold, #d9b340);
+}
+
+.ty-nav-auth__id {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+  padding-right: 0.15rem;
+}
+
+.ty-nav-auth__name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 9rem;
+}
+
+.ty-nav-auth__mail {
+  font-size: 0.62rem;
+  color: var(--fog-3, #8ea0b5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 11rem;
+}
+
+.ty-nav-auth__chip {
+  flex: 0 0 auto;
+}
+
+.ty-nav-auth__action {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 2.2rem;
+  border-radius: 999px;
+}
+
+/* ===== Championship + Arena fusionnés : un seul panneau (slot east, sur l'ellipse blanche) ===== */
+.champ-arena {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.champ-arena__champ {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.champ-arena__arena {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  min-width: 0;
+}
+
+.champ-arena__arena .stage3d {
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid var(--stroke, hsl(215 30% 100% / 0.12));
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+:host app-bg-shell[data-bg-slot='east'] .panel.panel--in-shell {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
