@@ -6,6 +6,12 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('/', 'Home::index');
 
 $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $routes) {
+    // Sonde d'exploitation (uptime, sans auth ni données).
+    $routes->get('health', static fn () => service('response')->setJSON([
+        'ok' => true,
+        'service' => 'treeyear',
+        'time' => date(DATE_ATOM),
+    ]));
     $routes->options('(:any)', static function () {
         return service('response')->setStatusCode(204);
     });
