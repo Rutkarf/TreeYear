@@ -104,6 +104,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   readonly botStickVisible = signal(false);
   /** R4V3chain boost: stick past walkRing. */
   readonly boostActive = signal(false);
+  /** Vue déplaçable de l'O.V.N.I. (chase quasi-FPS / 3e personne derrière PillzBot) :
+   *  seule vue où le menu nav et les joysticks MOVE/VIEW sont affichés/accessibles.
+   *  Hors de cette vue — page d'accueil/dashboard — ils restent cachés. */
+  readonly ovniMoveView = signal(false);
 
   private readonly joysticks = viewChildren(VirtualJoystickComponent);
   private readonly botStickNdc = new THREE.Vector3();
@@ -167,6 +171,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private readonly chaseLookAt = new THREE.Vector3();
   /** Egg Hunt–style chase cam when PillzBot is incarnated (free move). */
   private incarnateChase = false;
+  /** Session incarnée ouverte (clic PillzBot / C), fermée par resetView (R/Home/⌖). */
+  private incarnateEntered = false;
   private mats = {
     past: null as THREE.MeshStandardMaterial | null,
     now: null as THREE.MeshStandardMaterial | null,
@@ -319,6 +325,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.focusCam.set(this.compact ? -2.2 : -3.1, this.compact ? 2.2 : 2.4, this.compact ? 4.4 : 4.8);
     this.focusTarget.set(-0.15, 0.15, -0.85);
     this.flying = true;
+    this.incarnateEntered = false;
+    this.setOvniMoveView(false);
     this.hint.set('Overview · immersive spatial browsing');
   }
 
@@ -364,6 +372,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   onMoveStick(vector: JoystickVector) {
+    if (!this.ovniMoveView()) {
+      this.stickMove = { x: 0, y: 0, magnitude: 0, active: false };
+      return;
+    }
     this.stickMove = mapMoveJoystickVector(vector);
     const boosting =
       this.stickMove.active && this.stickMove.magnitude >= WALK_RING;
@@ -372,6 +384,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   onViewStick(vector: JoystickVector) {
+    if (!this.ovniMoveView()) {
+      this.stickView = { yaw: 0, pitch: 0, magnitude: 0, active: false };
+      return;
+    }
     const mapped = mapViewJoystickVector(vector);
     this.stickView = this.viewSmoother.push(mapped, performance.now());
   }
@@ -1060,6 +1076,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private applyIncarnateChaseCam(dt: number) {
     if (!this.mino || !this.camera || !this.controls) {
       this.incarnateChase = false;
+      this.setOvniMoveView(false);
       return;
     }
     const chasing =
@@ -1077,11 +1094,16 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         this.camera.updateProjectionMatrix();
         if (this.scene) this.scene.fog = new THREE.FogExp2(0x6a9ec4, 0.028);
       }
+      // Pas de fermeture auto ici : reposé sur un socle, PillzBot peut repartir
+      // (WASD/pad/clic) — la session déplaçable ne se ferme que via resetView (R/Home/⌖).
       return;
     }
 
     if (!this.incarnateChase) {
       this.incarnateChase = true;
+      // Ré-engagement après re-libération (WASD/pad/clic) : rouvre menu + joysticks,
+      // sauf au spawn (session jamais incarnée explicitement).
+      if (this.incarnateEntered) this.setOvniMoveView(true);
       this.controls.enableDamping = false;
       this.controls.autoRotate = false;
       // Egg Hunt–like wider gameplay FOV (chase / near first-view)
@@ -1752,7 +1774,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   /** Project PillzBot head → screen so the mini MOVE stick rides on the avatar. */
   private updateBotStickAnchor() {
-    if (!this.mino || !this.camera || !this.canvasRef) {
+    if (!this.ovniMoveView() || !this.mino || !this.camera || !this.canvasRef) {
       this.botStickVisible.set(false);
       return;
     }
@@ -2448,6 +2470,18 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Bascule la vue déplaçable OVNI : menu nav + joysticks visibles seulement quand elle est active. */
+  private setOvniMoveView(on: boolean) {
+    if (this.ovniMoveView() === on) return;
+    this.ovniMoveView.set(on);
+    if (!on) {
+      this.botStickVisible.set(false);
+      this.boostActive.set(false);
+      this.stickMove = { x: 0, y: 0, magnitude: 0, active: false };
+      this.stickView = { yaw: 0, pitch: 0, magnitude: 0, active: false };
+    }
+  }
+
   /** Embody PillzBot: free roam on Egg Hunt quadrillé + chase / first-view cam. */
   private enterIncarnateChase() {
     if (!this.mino || !this.camera || !this.controls) return;
@@ -2476,6 +2510,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.focusCam.copy(this.camera.position);
     this.focusTarget.copy(this.controls.target);
     this.incarnateChase = true;
+    this.incarnateEntered = true;
+    this.setOvniMoveView(true);
     this.hint.set('First view · PillzBot · gridded floor · R4V3token');
   }
 }

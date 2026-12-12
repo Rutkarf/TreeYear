@@ -100,30 +100,76 @@
         couloir central, préface ToDoList à droite. Les deux composants
         consomment ces variables, aucun calc(50% ±148px) dupliqué ailleurs.
         Couloir = colonne du jeton (.age-call__shade, 280px centrée).
-        Inclinaison repos volontairement douce (lecture d’un tableau dense) :
-        12°/3° en xl, moins en dessous — jamais les 22°/7° transitoires des
-        vols d’entrée (staged/leaving, ceux-là restent dramatiques).
+        Inclinaison repos : 12°/3° en xl, 14°/4° en tablette md+lg
+        (768–1199, renforcée — paliers ci-dessous), 6°/2° en phone —
+        jamais les 22°/7° transitoires des vols d’entrée
+        (staged/leaving, ceux-là restent dramatiques).
       */
       --ty-beside-corridor: 280px;
       --ty-beside-inset: 0.75rem;
       --ty-beside-perspective: 1400px;
       --ty-beside-yaw: 12deg;
       --ty-beside-pitch: 3deg;
+      /* Fond unique : dégradé de la colonne du jeton (.age-call__shade),
+         partagé par les panneaux inclinés gauche (O.V.N.I. .tiroir beside)
+         et droite (préface --beside __stage) pour un fond continu de
+         part et d'autre du couloir central — seules les inclinaisons
+         rotateY/rotateX des panneaux restent en biais. */
+      --ty-beside-bg: linear-gradient(
+        180deg,
+        rgba(8, 16, 28, 0.92) 0%,
+        rgba(8, 16, 28, 0.5) 14%,
+        rgba(8, 16, 28, 0.28) 48%,
+        rgba(8, 16, 28, 0.55) 86%,
+        rgba(8, 16, 28, 0.92) 100%
+      );
     }
 
-    /* lg (992–1199.98) : panneaux plus étroits, inclinaison réduite. */
-    @media (max-width: 1199.98px) {
+    /*
+      Tablette / fenêtre à moitié de la largeur desktop (< 1400) :
+      le couloir du jeton ne reste pas figé à 280px — à 1024px de large il
+      ne laisserait que ~360px par panneau latéral, pas assez pour les
+      chaînes O.V.N.I. Il se rétracte (plancher 200px, garde les boutons
+      d’appel 250px dans l’axe), et sous 1200px les panneaux beside
+      passent en cartes empilées scrollables (voir .fond--beside /
+      .ty-preface--beside) plutôt qu’en colonnes latérales tronquées.
+    */
+    @media (max-width: 1399.98px) {
       :root {
-        --ty-beside-yaw: 8deg;
+        --ty-beside-corridor: clamp(200px, 22vw, 280px);
+      }
+    }
+
+    /*
+      Paliers Bootstrap : xl ≥1200 (desktop, ci-dessus 12°/3°) ·
+      tablette md+lg 768–1199.98px · phone <768px (sm).
+      En tablette, les deux panneaux beside sont inclinés ENCORE PLUS
+      (14°/4°) dans la partie médiane de l'écran : origines externes
+      (OVNI bord gauche, préface bord droit) → le bord interne recule
+      en perspective, jamais hors écran ni sur le jeton. Le phone
+      (<768) retombe à 6°/2° pour rester lisible en pleine largeur.
+    */
+    @media (min-width: 768px) and (max-width: 1199.98px) {
+      :root {
+        --ty-beside-yaw: 14deg;
+        --ty-beside-pitch: 4deg;
+      }
+    }
+
+    @media (max-width: 767.98px) {
+      :root {
+        --ty-beside-corridor: min(200px, 56vw);
+        --ty-beside-yaw: 6deg;
         --ty-beside-pitch: 2deg;
       }
     }
 
-    /* < lg : cartes empilées (O.V.N.I. haut-gauche, préface bas-droite), quasi planes. */
-    @media (max-width: 991.98px) {
+    /* Colonnes tablette paysage/carré : couloir calé sur les actions
+       resserrées (200px, age-call-gate.css) — panneaux latéraux pleins
+       hauteur, jamais tronqués en hauteur. */
+    @media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
       :root {
-        --ty-beside-yaw: 6deg;
-        --ty-beside-pitch: 2deg;
+        --ty-beside-corridor: clamp(200px, 24vw, 280px);
       }
     }
 
@@ -775,29 +821,71 @@ app-root:has(.age-call) app-organism-select-drawer .tiroir {
   pointer-events: auto !important;
   animation: none !important;
   box-shadow: 22px 28px 48px rgba(0, 0, 0, 0.34) !important;
+  /* Fond unifié avec la colonne du jeton pendant l'appel ; l'inclinaison
+     rotateY ci-dessous est conservée telle quelle. */
+  background: var(--ty-beside-bg) !important;
   transform-origin: left center !important;
   transform: rotateY(var(--ty-beside-yaw)) rotateX(var(--ty-beside-pitch)) !important;
 }
 
-@media (max-width: 991.98px) {
+@media (max-width: 1199.98px) {
   app-root:has(.age-call) app-organism-select-drawer .fond {
     justify-content: center;
     padding-left: 0.5rem;
     padding-right: 0.5rem;
   }
 
-  /* < lg : carte haut-gauche — la préface occupe le bas-droite, aucun recouvrement. */
+  /* < xl (tablette, fenêtre demi-largeur) : carte haut-gauche scrollable —
+     la préface occupe le bas-droite, aucun recouvrement. La hauteur suit
+     la moitié du viewport (plus le plafond 40dvh qui tronquait le tiroir
+     en pleine rangée Taxonomy) ; le contenu défile dans .corps. */
   app-root:has(.age-call) app-organism-select-drawer .tiroir {
     top: 0.5rem;
     bottom: auto;
     left: 0.5rem;
     right: auto;
-    width: min(22rem, calc(100vw - 1rem));
+    width: min(23rem, calc(100vw - 1rem));
     max-width: calc(100vw - 1rem);
     height: auto;
-    max-height: min(40dvh, 24rem);
+    max-height: min(46dvh, 27rem);
     opacity: 1;
     transform: rotateY(var(--ty-beside-yaw)) rotateX(var(--ty-beside-pitch)) !important;
+  }
+}
+
+/* Miroirs tablette du composant O.V.N.I. — mêmes paliers que
+   organism-select-drawer.css, garder les deux fichiers alignés :
+   · paysage/carré (≥700px, ratio ≥ 1/1) : colonnes pleines hauteur
+     alignées sur l'inset, bord interne arrêté au couloir + gap ;
+   · portrait (< 1200px) : rangée pleine largeur au-dessus du jeton,
+     inclinaison quasi-plane (le 14° tablette ne sert qu'aux colonnes). */
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
+  app-root:has(.age-call) app-organism-select-drawer .tiroir {
+    top: var(--ty-beside-inset);
+    bottom: var(--ty-beside-inset);
+    left: var(--ty-beside-inset);
+    right: calc(50% + var(--ty-beside-corridor) / 2 + var(--ty-beside-inset));
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    transform-origin: left center !important;
+  }
+}
+
+@media (max-width: 1199.98px) and (max-aspect-ratio: 999/1000) {
+  app-root:has(.age-call) app-organism-select-drawer .tiroir {
+    --ty-beside-yaw: 5deg;
+    --ty-beside-pitch: 1deg;
+    top: 0.5rem;
+    bottom: auto;
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    max-width: none;
+    height: calc(50dvh - 6rem);
+    max-height: calc(50dvh - 6rem);
+    transform-origin: left top !important;
   }
 }
 

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/services/auth.service';
 import type { StagePhase } from '../core/services/stage-entry';
 import { TODO_PROFILES, TodoPlan, ProfileId } from './todolist-pricing';
+import { StarConquestStage } from '../star-conquest/star-conquest-stage';
 
 const PLAN_KEY = 'ty.preface.plan';
 
@@ -12,7 +13,7 @@ const PLAN_KEY = 'ty.preface.plan';
  */
 @Component({
   selector: 'app-todolist-preface',
-  imports: [FormsModule],
+  imports: [FormsModule, StarConquestStage],
   templateUrl: './todolist-preface.html',
   styleUrl: './todolist-preface.css',
 })

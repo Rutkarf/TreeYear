@@ -257,7 +257,7 @@
  * Sous la séquence d’appel (z 40000) pour que Decline / Answer restent le premier plan.
  * Emplacement = variables partagées --ty-beside-* (styles.css) : bord interne
  * arrêté au couloir central (280px), inset écran commun, inclinaison de repos
- * douce commune (12° xl / 8° lg / 6° <lg) — plus de calc() ±148px ni
+ * commune (12° xl / 14° tablette md+lg / 6° phone) — plus de calc() ±148px ni
  * d'allongement clamp() dupliqués dans chaque composant.
  */
 .ty-preface.ty-preface--beside {
@@ -289,7 +289,19 @@
   padding: 0.8rem 0.85rem 1rem;
   border-radius: 16px;
   border: 1px solid rgba(217, 179, 64, 0.42);
-  background: linear-gradient(160deg, rgba(26, 58, 90, 0.94), rgba(8, 14, 22, 0.93));
+  /* Fond unifié avec la colonne du jeton (--ty-beside-bg) : le panneau
+     reste incliné (rotateY ci-dessus), seul son fond rejoint celui du centre. */
+  background: var(
+    --ty-beside-bg,
+    linear-gradient(
+      180deg,
+      rgba(8, 16, 28, 0.92) 0%,
+      rgba(8, 16, 28, 0.5) 14%,
+      rgba(8, 16, 28, 0.28) 48%,
+      rgba(8, 16, 28, 0.55) 86%,
+      rgba(8, 16, 28, 0.92) 100%
+    )
+  );
   box-shadow: -22px 28px 48px rgba(0, 0, 0, 0.34);
 }
 
@@ -308,24 +320,372 @@
 }
 
 /*
- * < lg (Bootstrap) : le couloir central + deux panneaux côte à côte ne
- * tiennent plus — carte bas-droite au-dessus des boutons d'appel, en vis-à-vis
- * diagonal de la carte O.V.N.I. haut-gauche (aucun recouvrement entre les deux).
- * L'inclinaison suit --ty-beside-yaw (6° à ce palier, 0° en reduced-motion).
+ * < xl (tablette, fenêtre demi-largeur) : le couloir central + deux panneaux
+ * côte à côte ne tiennent plus — carte bas-droite au-dessus des boutons
+ * d'appel, en vis-à-vis diagonal de la carte O.V.N.I. haut-gauche (aucun
+ * recouvrement entre les deux). Hauteur = moitié du viewport, contenu
+ * défilant dans la stage (overflow:auto) au lieu d'être tronqué à 40dvh.
+ * L'inclinaison suit --ty-beside-yaw (14° tablette md+lg, 6° phone, 0° en reduced-motion).
  */
-@media (max-width: 991.98px) {
+@media (max-width: 1199.98px) {
   .ty-preface.ty-preface--beside {
     left: auto;
     top: auto;
     right: 0.5rem;
     bottom: 8.75rem;
-    width: min(22rem, calc(100% - 1rem));
-    max-height: min(40dvh, 24rem);
+    width: min(23rem, calc(100% - 1rem));
+    max-height: min(46dvh, 27rem);
   }
 
   .ty-preface--beside .ty-preface__stage {
     transform-origin: right bottom;
-    transform: rotateY(calc(-1 * var(--ty-beside-yaw, 6deg))) rotateX(var(--ty-beside-pitch, 2deg));
+    transform: rotateY(calc(-1 * var(--ty-beside-yaw, 14deg))) rotateX(var(--ty-beside-pitch, 4deg));
+    /* Contenu plus haut que la carte : défilement visible (barre fine + fondu bas). */
+    scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
+  }
+
+  .ty-preface--beside .ty-preface__brand {
+    font-size: 1.3rem;
+  }
+
+  /* Compaction tablette : la colonne préface déplie tout son contenu
+     sur la hauteur (768–1080px) sans scroll interne subi. */
+  .ty-preface--beside .ty-preface__stage {
+    padding: 0.65rem 0.7rem 0.8rem;
+  }
+
+  .ty-preface--beside .ty-preface__hero {
+    margin-bottom: 0.4rem;
+  }
+
+  .ty-preface--beside .ty-preface__acronym {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+  }
+
+  .ty-preface--beside .ty-preface__skip {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.78rem;
+  }
+
+  .ty-preface--beside .ty-preface__split {
+    --bs-gutter-y: 0.6rem;
+  }
+
+  .ty-preface--beside .panel-h {
+    padding: 0.45rem 0.65rem;
+  }
+
+  .ty-preface--beside .panel-b {
+    padding: 0.4rem 0.55rem;
+  }
+
+  .ty-preface--beside .panel-b .mb-3 {
+    margin-bottom: 0.6rem !important;
+  }
+
+  .ty-preface--beside .ty-plan {
+    padding: 0.45rem 0.5rem;
+  }
+
+  .ty-preface--beside .ty-plan__price span {
+    font-size: 1rem;
+  }
+
+  .ty-preface--beside .ty-plan__list {
+    font-size: 0.66rem;
+  }
+
+  .ty-preface--beside .ty-plan__list li {
+    padding-left: 0.75rem;
+  }
+
+  .ty-preface--beside .ty-plan .btn {
+    font-size: 0.68rem;
+    padding: 0.25rem 0.4rem;
+  }
+
+  /* « TO DO LIST TREE YEAR PLANS » ne doit plus finir en « PL… ». */
+  .ty-preface--beside .panel-h {
+    flex-wrap: wrap;
+  }
+
+  .ty-preface--beside .panel-h h2 {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+/*
+  Tablette paysage/carré (< xl, ratio ≥ 1/1) : colonne pleine hauteur
+  alignée sur l'inset, bord interne arrêté au couloir + gap — miroir
+  exact de la colonne O.V.N.I., aucun recouvrement avec le couloir.
+*/
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
+  .ty-preface.ty-preface--beside {
+    top: var(--ty-beside-inset, 0.75rem);
+    right: var(--ty-beside-inset, 0.75rem);
+    bottom: var(--ty-beside-inset, 0.75rem);
+    left: calc(50% + var(--ty-beside-corridor, 240px) / 2 + var(--ty-beside-inset, 0.75rem));
+    width: auto;
+    max-height: none;
+  }
+
+  .ty-preface--beside .ty-preface__stage {
+    transform-origin: right center;
+  }
+}
+
+/*
+  Tablette portrait (< xl, ratio < 1/1) : rangée pleine largeur en bas,
+  au-dessus des boutons d'appel — disjointe de la rangée O.V.N.I. et du
+  jeton centré entre les deux. Inclinaison quasi-plane (voir O.V.N.I.).
+*/
+@media (max-width: 1199.98px) and (max-aspect-ratio: 999/1000) {
+  .ty-preface.ty-preface--beside {
+    --ty-beside-yaw: 5deg;
+    --ty-beside-pitch: 1deg;
+    left: 0.5rem;
+    right: 0.5rem;
+    top: auto;
+    bottom: 9.5rem;
+    width: auto;
+    height: calc(50dvh - 11.5rem);
+    max-height: calc(50dvh - 11.5rem);
+  }
+
+  .ty-preface--beside .ty-preface__stage {
+    transform-origin: right bottom;
+  }
+}
+
+/* Plans sur une ligne en tablette ≥768 (colonnes comme rangées) :
+   trois cartes côte à côte tiennent dans la hauteur dépliée. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .ty-preface--beside .ty-preface__plans > .col {
+    flex: 0 0 33.3333%;
+    width: 33.3333%;
+    max-width: 33.3333%;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ty-preface--beside .ty-preface__brand {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ty-preface,
+  .ty-preface__stage {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Init @R4V3army + après le bouton vert : plaque tarifaire à droite du couloir
+ * du jeton, en miroir du tiroir O.V.N.I. à gauche.
+ * Sous la séquence d’appel (z 40000) pour que Decline / Answer restent le premier plan.
+ * Emplacement = variables partagées --ty-beside-* (styles.css) : bord interne
+ * arrêté au couloir central (280px), inset écran commun, inclinaison de repos
+ * commune (12° xl / 14° tablette md+lg / 6° phone) — plus de calc() ±148px ni
+ * d'allongement clamp() dupliqués dans chaque composant.
+ */
+.ty-preface.ty-preface--beside {
+  top: var(--ty-beside-inset, 0.75rem);
+  right: var(--ty-beside-inset, 0.75rem);
+  bottom: var(--ty-beside-inset, 0.75rem);
+  left: calc(50% + var(--ty-beside-corridor, 280px) / 2);
+  z-index: 30000;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  background: transparent !important;
+  pointer-events: none !important;
+  perspective: var(--ty-beside-perspective, 1400px);
+  perspective-origin: 100% 42%;
+}
+
+.ty-preface--beside .ty-preface__stage {
+  width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  pointer-events: auto !important;
+  transform-style: preserve-3d;
+  transform-origin: right center;
+  transform: rotateY(calc(-1 * var(--ty-beside-yaw, 12deg))) rotateX(var(--ty-beside-pitch, 3deg));
+  padding: 0.8rem 0.85rem 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(217, 179, 64, 0.42);
+  /* Fond unifié avec la colonne du jeton (--ty-beside-bg) : le panneau
+     reste incliné (rotateY ci-dessus), seul son fond rejoint celui du centre. */
+  background: var(
+    --ty-beside-bg,
+    linear-gradient(
+      180deg,
+      rgba(8, 16, 28, 0.92) 0%,
+      rgba(8, 16, 28, 0.5) 14%,
+      rgba(8, 16, 28, 0.28) 48%,
+      rgba(8, 16, 28, 0.55) 86%,
+      rgba(8, 16, 28, 0.92) 100%
+    )
+  );
+  box-shadow: -22px 28px 48px rgba(0, 0, 0, 0.34);
+}
+
+.ty-preface--beside .ty-preface__brand {
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+}
+
+.ty-preface--beside .col-lg-7,
+.ty-preface--beside .col-lg-5,
+.ty-preface--beside .col-lg-4,
+.ty-preface--beside .col-lg-8,
+.ty-preface--beside .ty-preface__plans > .col {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+}
+
+/*
+ * < xl (tablette, fenêtre demi-largeur) : le couloir central + deux panneaux
+ * côte à côte ne tiennent plus — carte bas-droite au-dessus des boutons
+ * d'appel, en vis-à-vis diagonal de la carte O.V.N.I. haut-gauche (aucun
+ * recouvrement entre les deux). Hauteur = moitié du viewport, contenu
+ * défilant dans la stage (overflow:auto) au lieu d'être tronqué à 40dvh.
+ * L'inclinaison suit --ty-beside-yaw (14° tablette md+lg, 6° phone, 0° en reduced-motion).
+ */
+@media (max-width: 1199.98px) {
+  .ty-preface.ty-preface--beside {
+    left: auto;
+    top: auto;
+    right: 0.5rem;
+    bottom: 8.75rem;
+    width: min(23rem, calc(100% - 1rem));
+    max-height: min(46dvh, 27rem);
+  }
+
+  .ty-preface--beside .ty-preface__stage {
+    transform-origin: right bottom;
+    transform: rotateY(calc(-1 * var(--ty-beside-yaw, 14deg))) rotateX(var(--ty-beside-pitch, 4deg));
+    /* Contenu plus haut que la carte : défilement visible (barre fine + fondu bas). */
+    scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
+  }
+
+  .ty-preface--beside .ty-preface__brand {
+    font-size: 1.3rem;
+  }
+
+  /* Compaction tablette : la colonne préface déplie tout son contenu
+     sur la hauteur (768–1080px) sans scroll interne subi. */
+  .ty-preface--beside .ty-preface__stage {
+    padding: 0.65rem 0.7rem 0.8rem;
+  }
+
+  .ty-preface--beside .ty-preface__hero {
+    margin-bottom: 0.4rem;
+  }
+
+  .ty-preface--beside .ty-preface__acronym {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+  }
+
+  .ty-preface--beside .ty-preface__skip {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.78rem;
+  }
+
+  .ty-preface--beside .ty-preface__split {
+    --bs-gutter-y: 0.6rem;
+  }
+
+  .ty-preface--beside .panel-h {
+    padding: 0.45rem 0.65rem;
+  }
+
+  .ty-preface--beside .panel-b {
+    padding: 0.4rem 0.55rem;
+  }
+
+  .ty-preface--beside .panel-b .mb-3 {
+    margin-bottom: 0.6rem !important;
+  }
+
+  .ty-preface--beside .ty-plan {
+    padding: 0.45rem 0.5rem;
+  }
+
+  .ty-preface--beside .ty-plan__price span {
+    font-size: 1rem;
+  }
+
+  .ty-preface--beside .ty-plan__list {
+    font-size: 0.66rem;
+  }
+
+  .ty-preface--beside .ty-plan__list li {
+    padding-left: 0.75rem;
+  }
+
+  .ty-preface--beside .ty-plan .btn {
+    font-size: 0.68rem;
+    padding: 0.25rem 0.4rem;
+  }
+
+  /* « TO DO LIST TREE YEAR PLANS » ne doit plus finir en « PL… ». */
+  .ty-preface--beside .panel-h {
+    flex-wrap: wrap;
+  }
+
+  .ty-preface--beside .panel-h h2 {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+/* Paysage tablette : hauteur quasi pleine (ancrée bas, au-dessus des
+   boutons d’appel), la zone x reste hors du couloir central. */
+@media (min-width: 900px) and (max-width: 1199.98px) and (orientation: landscape) {
+  .ty-preface.ty-preface--beside {
+    max-height: min(86dvh, 36rem, calc(100dvh - 9.5rem));
+  }
+}
+
+/* Paysage tablette étroit (md 768–899) : hauteur intermédiaire. */
+@media (min-width: 768px) and (max-width: 899.98px) and (orientation: landscape) {
+  .ty-preface.ty-preface--beside {
+    max-height: min(72dvh, 32rem, calc(100dvh - 9.5rem));
+  }
+}
+
+/* Portrait tablette (md, moitié d'écran comprise) : carte resserrée
+   (19rem) pour libérer le jeton central, hauteur relevée à 58dvh —
+   disjointe en x de la carte O.V.N.I. haut-gauche. */
+@media (max-width: 991.98px) and (min-width: 768px) and (orientation: portrait) {
+  .ty-preface.ty-preface--beside {
+    width: min(19rem, 58vw);
+    max-height: min(58dvh, 34rem);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ty-preface.ty-preface--beside {
+    bottom: 9rem;
+    max-height: min(30dvh, 22rem);
+  }
+
+  .ty-preface--beside .ty-preface__brand {
+    font-size: 1.25rem;
   }
 }
 

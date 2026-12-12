@@ -26,6 +26,19 @@
         </div>
       </header>
 
+      <div class="row g-3 mb-3 ty-preface__sc-row">
+        <div class="col-12 d-flex justify-content-center">
+          @defer (on viewport; prefetch on idle) {
+            <app-star-conquest-stage />
+          } @placeholder {
+            <div
+              style="width: min(250px, 100%); aspect-ratio: 250 / 550"
+              aria-hidden="true"
+            ></div>
+          }
+        </div>
+      </div>
+
       <div class="row g-3 ty-preface__split">
         <section class="col-12 col-lg-4 d-flex" aria-labelledby="preface-auth-titre">
           <div class="panel ty-preface__card w-100">

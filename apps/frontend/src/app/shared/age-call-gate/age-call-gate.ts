@@ -30,10 +30,9 @@ import {
 } from '../logo-stl-viewer/logo-stl-holo';
 import { LOGO_TIP6_EULER, LOGO_TIP6_PITCH } from '../logo-stl-viewer/logo-stl-orient';
 import {
-  STAR_CONSTELLATIONS,
-  createStarConquestHoop,
-  type StarConquestHoop,
-} from './star-conquest-hoop';
+  createTokenGalaxyRing,
+  type TokenGalaxyRing,
+} from './token-galaxy-ring';
 import { firstValueFrom, timeout } from 'rxjs';
 import type {
   BufferAttribute,
@@ -127,7 +126,6 @@ type TokenAssets = {
 export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('token') private tokenRef?: ElementRef<HTMLDivElement>;
   @ViewChild('codecRing') private codecRingRef?: ElementRef<HTMLAudioElement>;
-  @ViewChild('scScene') private scSceneRef?: ElementRef<HTMLCanvasElement>;
 
   private readonly age = inject(AgeGateService);
   private readonly handoffSvc = inject(AgeIntroHandoffService);
@@ -228,18 +226,8 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   private tokenMaterial?: MeshPhysicalMaterial;
   /** Étincelles idle — même FX que Feed The R4V3. */
   private tokenIdleSparks?: Points;
-  /** Cinq silhouettes Star Conquest, même scène et même rAF que le jeton. */
-  private starHoop?: StarConquestHoop;
-  /** Fond Star Conquest 2D autour du jeton (colonne d’appel). */
-  private scRaf = 0;
-  private scObserver?: ResizeObserver;
-  private scDust: Array<{
-    u: number;
-    v: number;
-    r: number;
-    phase: number;
-    rgb: readonly [number, number, number];
-  }> = [];
+  /** ENG galaxy ring around the token, same scene and rAF as the token. */
+  private galaxyRing?: TokenGalaxyRing;
   private idleSparkVel: Float32Array = new Float32Array(0);
   private nozzleEmbers: Mesh[] = [];
   private emberVel: Float32Array = new Float32Array(0);
@@ -309,7 +297,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     if (!this.visible()) return;
     // Slot 96×96 figé avant le chargement Three — plus de stretch header.
     this.reserveTokenSlot();
-    this.startScScene();
     void this.mountToken();
   }
 
@@ -359,142 +346,8 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     canvas.style.filter = 'none';
   }
 
-  /**
-   * Star Conquest — même ADN que R4V3chain : 5 silhouettes zodiacales,
-   * liens, bloom famille, poussière neuronale et aurore autour du jeton.
-   */
-  private startScScene(): void {
-    const canvas = this.scSceneRef?.nativeElement;
-    if (!canvas) return;
-    if (!this.scDust.length) {
-      for (let i = 0; i < 96; i += 1) {
-        const c = STAR_CONSTELLATIONS[i % STAR_CONSTELLATIONS.length];
-        this.scDust.push({
-          u: Math.random(),
-          v: Math.random(),
-          r: 0.5 + Math.random() * 1.3,
-          phase: Math.random() * Math.PI * 2,
-          rgb: c.rgb,
-        });
-      }
-    }
-    this.scObserver = new ResizeObserver(() => this.drawScScene(0));
-    this.scObserver.observe(canvas);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      this.drawScScene(0);
-      return;
-    }
-    const start = performance.now();
-    const loop = (now: number) => {
-      this.drawScScene((now - start) / 1000);
-      this.scRaf = requestAnimationFrame(loop);
-    };
-    this.scRaf = requestAnimationFrame(loop);
-  }
-
-  private stopScScene(): void {
-    if (this.scRaf) cancelAnimationFrame(this.scRaf);
-    this.scObserver?.disconnect();
-  }
-
-  private drawScScene(time: number): void {
-    const canvas = this.scSceneRef?.nativeElement;
-    if (!canvas) return;
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (!width || !height) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const pxW = Math.round(width * dpr);
-    const pxH = Math.round(height * dpr);
-    if (canvas.width !== pxW || canvas.height !== pxH) {
-      canvas.width = pxW;
-      canvas.height = pxH;
-    }
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-
-    const cx = width * 0.5;
-    const cy = height * 0.5;
-
-    const nebula = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(width, height) * 0.52);
-    nebula.addColorStop(0, 'rgba(143, 123, 255, 0.18)');
-    nebula.addColorStop(0.35, 'rgba(98, 86, 210, 0.10)');
-    nebula.addColorStop(0.7, 'rgba(50, 60, 150, 0.035)');
-    nebula.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = nebula;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (const d of this.scDust) {
-      const [r, g, b] = d.rgb;
-      const alpha = 0.18 + Math.sin(time * 0.8 + d.phase) * 0.12;
-      ctx.fillStyle = `rgba(${(r * 255) | 0}, ${(g * 255) | 0}, ${(b * 255) | 0}, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(d.u * width, d.v * height, d.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    const rx = Math.min(width * 0.4, 118);
-    const ry = Math.min(height * 0.3, 250);
-    for (let ci = 0; ci < STAR_CONSTELLATIONS.length; ci += 1) {
-      const c = STAR_CONSTELLATIONS[ci];
-      const angle = time * 0.045 + (ci / STAR_CONSTELLATIONS.length) * Math.PI * 2 - Math.PI / 2;
-      const hubX = cx + Math.cos(angle) * rx;
-      const hubY = cy + Math.sin(angle) * ry;
-      const figure = 56 + (ci % 2) * 8;
-      const aspect = c.halfH / Math.max(c.halfW, 0.05);
-      const pts = c.points.map((p) => ({
-        x: hubX + (p.u - 0.5) * figure,
-        y: hubY + (p.v - 0.5) * figure * aspect,
-      }));
-      const [cr, cg, cb] = c.rgb;
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = `rgba(${(cr * 255) | 0}, ${(cg * 255) | 0}, ${(cb * 255) | 0}, 0.34)`;
-      ctx.lineWidth = 0.7;
-      for (const [ea, eb] of c.edges) {
-        const pa = pts[ea];
-        const pb = pts[eb];
-        if (!pa || !pb) continue;
-        ctx.beginPath();
-        ctx.moveTo(pa.x, pa.y);
-        ctx.lineTo(pb.x, pb.y);
-        ctx.stroke();
-      }
-      pts.forEach((pt, pi) => {
-        const twinkle = 0.72 + Math.sin(time * 1.1 + ci + pi) * 0.28;
-        const glow = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 9);
-        glow.addColorStop(0, `rgba(${(cr * 255) | 0}, ${(cg * 255) | 0}, ${(cb * 255) | 0}, ${0.42 * twinkle})`);
-        glow.addColorStop(0.5, `rgba(${(cr * 255) | 0}, ${(cg * 255) | 0}, ${(cb * 255) | 0}, ${0.12 * twinkle})`);
-        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = `rgba(237, 231, 217, ${0.9 * twinkle})`;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 1.25, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(237, 231, 217, ${0.22 * twinkle})`;
-        ctx.lineWidth = 0.45;
-        ctx.beginPath();
-        ctx.moveTo(pt.x - 4.5, pt.y);
-        ctx.lineTo(pt.x + 4.5, pt.y);
-        ctx.moveTo(pt.x, pt.y - 4.5);
-        ctx.lineTo(pt.x, pt.y + 4.5);
-        ctx.stroke();
-      });
-      ctx.restore();
-    }
-  }
-
   ngOnDestroy(): void {
     this.disposed = true;
-    this.stopScScene();
     this.stopBeeps(true);
     this.teardownToken();
     window.clearTimeout(this.ringTimer);
@@ -907,7 +760,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
       launch.add(pivot);
       this.attachTokenSparks(THREE, launch);
       scene.add(launch);
-      this.attachStarConquest(THREE, scene);
+      this.attachGalaxyRing(THREE, scene);
 
       this.tokenThree = THREE;
       this.tokenScene = scene;
@@ -1132,7 +985,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
 
     this.clock?.update(now);
     const dt = Math.min(0.05, this.clock?.getDelta() ?? 0.016);
-    this.starHoop?.tick(dt);
+    this.galaxyRing?.tick(dt);
 
     if (this.diveActive) {
       const u = Math.min(1, (performance.now() - this.diveStart) / DIVE_MS);
@@ -1228,32 +1081,37 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
 
 
   /**
-   * Silhouettes zodiacales Star Conquest autour du jeton.
-   * Même scène, même frame, pixel ratio déjà à 1, sans ombre ni antialias.
+   * ENG galaxy ring around the token (5 family galaxies on the tilted
+   * Star Conquest circle, counter-rotating around the token axis).
+   * Same scene, same frame, pixel ratio already 1, no shadow/antialias.
+   * The OrbitControls below orbit the camera around the token, so the
+   * 3D arc parallaxes under drag (horizontal polar band).
    */
-  private attachStarConquest(THREE: typeof import('three'), scene: Scene): void {
-    const hoop = createStarConquestHoop(THREE, {
-      canvasPx: AVATAR_PX,
+  private attachGalaxyRing(THREE: typeof import('three'), scene: Scene): void {
+    const ring = createTokenGalaxyRing(THREE, {
       fovDeg: 34,
       cameraZ: TOKEN_CAM_Z,
+      tokenRadius: TOKEN_MESH_SCALE / 2,
     });
-    scene.add(hoop.group);
-    this.starHoop = hoop;
-    this.slotCanvas?.setAttribute('data-star-conquest', 'zodiac-hoop');
-    this.slotCanvas?.setAttribute('data-star-count', String(hoop.starCount));
+    scene.add(ring.group);
+    this.galaxyRing = ring;
+    this.slotCanvas?.setAttribute('data-galaxy-ring', 'eng-star-conquest');
+    this.slotCanvas?.setAttribute('data-galaxy-count', String(ring.galaxyCount));
+    this.slotCanvas?.setAttribute('data-star-count', String(ring.starCount));
   }
 
-  private disposeStarConquest(): void {
-    this.starHoop?.dispose();
-    this.starHoop = undefined;
-    this.slotCanvas?.removeAttribute('data-star-conquest');
+  private disposeGalaxyRing(): void {
+    this.galaxyRing?.dispose();
+    this.galaxyRing = undefined;
+    this.slotCanvas?.removeAttribute('data-galaxy-ring');
+    this.slotCanvas?.removeAttribute('data-galaxy-count');
     this.slotCanvas?.removeAttribute('data-star-count');
   }
 
   private teardownToken(): void {
     cancelAnimationFrame(this.tokenRaf);
     this.tokenRaf = 0;
-    this.disposeStarConquest();
+    this.disposeGalaxyRing();
     this.tokenReady.set(false);
     this.controls?.dispose();
     this.controls = undefined;

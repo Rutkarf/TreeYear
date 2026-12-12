@@ -64,9 +64,10 @@
     <span class="bot-stick-label" aria-hidden="true">{{ boostActive() ? 'BOOST' : 'MOVE' }}</span>
   </div>
 
-  <!-- VIEW stick centré (* = contrôle clavier) -->
+  <!-- VIEW stick centré (* = contrôle clavier) — vue OVNI déplaçable uniquement -->
   <div
     class="stairs-canvas__sticks"
+    [class.is-hidden]="!ovniMoveView()"
     [class.is-star]="starJoystick()"
     role="group"
     [attr.aria-label]="starJoystick() ? 'Keyboard-driven joysticks (* on)' : 'Camera VIEW stick'"
@@ -110,7 +111,13 @@
     </div>
   }
 
-  <div class="stairs-canvas__nav" role="toolbar" aria-label="Spatial browsing">
+  <!-- Menu haut-gauche : uniquement dans la vue OVNI déplaçable (quasi-FPS) -->
+  <div
+    class="stairs-canvas__nav"
+    [class.is-hidden]="!ovniMoveView()"
+    role="toolbar"
+    aria-label="Spatial browsing"
+  >
     <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(-1)" aria-label="Previous step">
       ‹
     </button>

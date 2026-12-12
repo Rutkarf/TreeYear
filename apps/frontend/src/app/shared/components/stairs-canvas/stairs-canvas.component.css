@@ -543,6 +543,12 @@
   visibility: hidden;
 }
 
+/* Menu nav (haut-gauche) + VIEW stick : uniquement dans la vue OVNI déplaçable */
+.stairs-canvas__nav.is-hidden,
+.stairs-canvas__sticks.is-hidden {
+  display: none !important;
+}
+
 .stairs-canvas__bot-stick .joy-stick-slot--bot {
   pointer-events: auto;
   width: 48px;
