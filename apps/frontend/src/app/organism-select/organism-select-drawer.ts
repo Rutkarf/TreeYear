@@ -81,7 +81,7 @@ const MOTIF_LINE = [
   { id: 'circuit', label: 'Circuit' },
   { id: 'famille', label: 'Famille' },
   { id: 'identifiant', label: 'Identifiant' },
-  { id: 'resume', label: 'Summary' },
+  { id: 'resume', label: 'Résumé' },
   { id: 'origine', label: 'Origine' },
   { id: 'neurones', label: 'Neurones' },
   { id: 'synapses', label: 'Synapses' },
@@ -94,7 +94,7 @@ const BRAIN_LINE = [
   { id: 'atlas', label: 'Atlas' },
   { id: 'famille', label: 'Famille' },
   { id: 'identifiant', label: 'Identifiant' },
-  { id: 'resume', label: 'Summary' },
+  { id: 'resume', label: 'Résumé' },
   { id: 'origine', label: 'Origine' },
   { id: 'effectif', label: 'Effectif' },
   { id: 'maille', label: 'Maille' },
@@ -1230,6 +1230,11 @@ export class OrganismSelectDrawer implements OnDestroy {
       `Composition · ${o.scientificName} × ${motif?.name} (${motif?.sourceSpecies}) × ${brain?.name} (${brain?.sourceSpecies})`,
     );
     this.choisi.emit(o.id);
+    this.ferme.emit();
+  }
+
+  /** Retour explicite : quitte le laboratoire sans choisir (bouton ← du bandeau). */
+  goBack(): void {
     this.ferme.emit();
   }
 

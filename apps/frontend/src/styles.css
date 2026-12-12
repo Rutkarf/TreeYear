@@ -828,7 +828,7 @@ app-root:has(.age-call) app-organism-select-drawer .fond {
 /* Paliers tablette paysage/portrait du tiroir : voir les media queries
    correspondantes dans organism-select-drawer.css (source unique). */
 
-app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background) {
+app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
@@ -860,7 +860,7 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
   the dashboard. Phone (below md) is full-bleed.
 */
 @media (max-width: 1399.98px) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
     margin: 0.35rem 10vw 3.85rem;
     height: calc(100dvh - 4.2rem);
     max-height: calc(100dvh - 4.2rem);
@@ -877,7 +877,7 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
 }
 
 @media (max-width: 767.98px) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
     margin: 0;
     width: 100%;
     max-width: 100%;
@@ -898,7 +898,7 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
   One circle = PillzBot stage. External effects inspired by
   https://tridentstars.maserati.com/en (void + horizon glow + starfield).
 */
-app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background) {
+app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
   z-index: 3;
   width: 100vw;
   max-width: 100vw;
@@ -1388,8 +1388,8 @@ app-root.ty-center-space .panel-b {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background),
-  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions),
+  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(app-age-call-gate):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
     transition: none !important;
   }
   app-root.ty-center-space app-bg-shell {

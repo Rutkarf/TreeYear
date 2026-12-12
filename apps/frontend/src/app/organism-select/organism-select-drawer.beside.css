@@ -317,15 +317,17 @@
     left: 0;
     right: 0.5rem;
     width: auto;
-    height: calc(50dvh - 6rem);
-    max-height: calc(50dvh - 6rem);
+    /* D1 all-time : rangée plus haute — les chaînes ne sont plus coupées
+       en pleine ligne, le corps scrolle avec un fondu bas visible. */
+    height: calc(54dvh - 5rem);
+    max-height: calc(54dvh - 5rem);
     transform-origin: left top;
   }
 
   /* Le header d'appel (98px, centré, z supérieur) reste au-dessus du bandeau. */
   .fond.fond--beside .bandeau,
   .fond.fond--smoked .bandeau {
-    padding-top: 5.75rem;
+    padding-top: 4.6rem;
   }
 
   /* Rangée pleine largeur : les trois pods restent côte à côte

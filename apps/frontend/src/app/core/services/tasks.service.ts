@@ -1,5 +1,6 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { tap, catchError, of, finalize } from 'rxjs';
+import { AnalyticsService } from './analytics.service';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { ApiOk, Task, TaskPriority, TaskStatus } from '../models/models';
@@ -8,6 +9,7 @@ import { ApiOk, Task, TaskPriority, TaskStatus } from '../models/models';
 export class TasksService {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
+  private readonly analytics = inject(AnalyticsService);
   readonly tasks = signal<Task[]>([]);
   readonly filter = signal<'ALL' | TaskStatus>('ALL');
   readonly priorityFilter = signal<'ALL' | TaskPriority>('ALL');
@@ -48,7 +50,10 @@ export class TasksService {
   }) {
     this.error.set(null);
     return this.api.post<ApiOk<{ task: Task }>>('/tasks', payload).pipe(
-      tap((res) => this.tasks.update((list) => [res.task, ...list])),
+      tap((res) => {
+        this.tasks.update((list) => [res.task, ...list]);
+        this.analytics.track('task_created');
+      }),
       catchError((err) => {
         this.error.set(err?.error?.message || 'Création impossible');
         return of(null);
@@ -59,7 +64,10 @@ export class TasksService {
   update(id: number, payload: Partial<Task>) {
     this.error.set(null);
     return this.api.patch<ApiOk<{ task: Task }>>(`/tasks/${id}`, payload).pipe(
-      tap((res) => this.tasks.update((list) => list.map((t) => (t.id === id ? res.task : t)))),
+      tap((res) => {
+        this.tasks.update((list) => list.map((t) => (t.id === id ? res.task : t)));
+        if (res.task.status === 'TERMINE') this.analytics.track('task_completed');
+      }),
       catchError((err) => {
         this.error.set(err?.error?.message || 'Modification impossible');
         return of(null);

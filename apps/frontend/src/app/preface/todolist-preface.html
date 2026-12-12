@@ -41,7 +41,10 @@
             <span>To</span> <span>Do</span> <span class="hub">List</span> <span>Tree</span> <span>Year</span>
           </p>
         </div>
-        <div class="col-12 col-lg-5 text-lg-end d-flex gap-2 justify-content-lg-end">
+        <div class="col-12 col-lg-5 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
+          <button type="button" class="btn btn-sm btn-ghost ty-preface__skiplab" (click)="skipLab.emit()">
+            Passer le labo — mes tâches
+          </button>
           <button type="button" class="btn btn-sm btn-gold ty-preface__skip" (click)="proceed.emit()">
             Continue to O.V.N.I. &rarr;
           </button>

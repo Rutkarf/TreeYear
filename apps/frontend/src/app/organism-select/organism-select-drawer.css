@@ -49,6 +49,14 @@
   flex-shrink: 0;
 }
 
+/* Coin supérieur gauche : retour explicite hors du laboratoire. */
+.bandeau-back {
+  grid-column: 1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+}
+
 /* Coin supérieur droit : inclinaison d'angle + drag & drop du panneau. */
 .bandeau-actions {
   grid-column: 3;

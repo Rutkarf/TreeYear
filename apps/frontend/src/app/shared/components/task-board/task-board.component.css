@@ -358,3 +358,22 @@
   }
   .task-board__table .title { min-width: 0; font-size: 0.95rem; }
 }
+
+/* État vide (premier usage / filtre sans résultat) */
+.task-board__empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+.task-board__empty-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.task-board__empty-text {
+  margin: 0 0 0.5rem;
+  color: var(--fog-3, #8896a3);
+  font-size: 0.85rem;
+}

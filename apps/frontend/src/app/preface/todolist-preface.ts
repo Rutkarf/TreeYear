@@ -24,6 +24,8 @@ export class TodolistPreface {
   /** Plan à droite du jeton, dans la scène d’appel — pas une modale. */
   readonly beside = input(false);
   readonly proceed = output<void>();
+  /** Accès direct aux tâches sans passer par le laboratoire O.V.N.I. (A1). */
+  readonly skipLab = output<void>();
 
   readonly auth = inject(AuthService);
 

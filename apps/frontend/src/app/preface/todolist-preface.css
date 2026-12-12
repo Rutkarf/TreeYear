@@ -547,8 +547,9 @@
     top: auto;
     bottom: 9.5rem;
     width: auto;
-    height: calc(50dvh - 11.5rem);
-    max-height: calc(50dvh - 11.5rem);
+    /* D1 all-time : rangée plus haute, le haut des cartes reste atteignable. */
+    height: calc(50dvh - 10rem);
+    max-height: calc(50dvh - 10rem);
   }
 
   .ty-preface--beside .ty-preface__stage {
@@ -783,5 +784,17 @@
 
   .ty-preface--beside .ty-plan__badge {
     font-size: 0.75rem;
+  }
+}
+
+/* D1 all-time (phone) : les boutons du hero ne s'étirent pas en pleine largeur. */
+@media (max-width: 767.98px) {
+  .ty-preface--beside .ty-preface__hero > div:nth-child(2) {
+    justify-content: flex-start !important;
+  }
+
+  .ty-preface--beside .ty-preface__skip,
+  .ty-preface--beside .ty-preface__skiplab {
+    flex: 0 0 auto;
   }
 }

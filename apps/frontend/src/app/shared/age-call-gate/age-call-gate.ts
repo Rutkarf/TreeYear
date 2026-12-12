@@ -12,9 +12,11 @@ import {
 } from '@angular/core';
 import { LogoStlCacheService } from '../logo-stl-viewer/logo-stl-cache.service';
 import { AgeGateService } from './age-gate.service';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { AgeIntroHandoffService } from './age-intro-handoff.service';
 import { STAGE_ARRIVE_MS } from '../../core/services/stage-entry';
 import { PrefaceEntryService } from '../../preface/preface-entry.service';
+import { StarConquestJarvisService } from '../../star-conquest/star-conquest-jarvis.service';
 import { hexToThree } from '../../core/constants/palette';
 import {
   LOGO_HOLO,
@@ -119,11 +121,16 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('token') private tokenRef?: ElementRef<HTMLDivElement>;
 
   private readonly age = inject(AgeGateService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly handoffSvc = inject(AgeIntroHandoffService);
   private readonly preface = inject(PrefaceEntryService);
   private readonly appRef = inject(ApplicationRef);
   private readonly logoCache = inject(LogoStlCacheService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly jarvis = inject(StarConquestJarvisService);
+  /** Tap token (sans drag OrbitControls) → bascule Jarvis. */
+  private tokenTapStart: { x: number; y: number; id: number } | null = null;
+  private tokenJarvisBound = false;
 
   protected readonly visible = signal(false);
   protected readonly ringing = signal(true);
@@ -273,7 +280,45 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     if (!this.visible()) return;
     // Slot 96×96 figé avant le chargement Three — plus de stretch header.
     this.reserveTokenSlot();
+    this.bindTokenJarvisTap();
     void this.mountToken();
+  }
+
+  /**
+   * Clic sur le token three.js (première vue) = mode Jarvis on/off.
+   * Un drag OrbitControls ne bascule rien (seuil 6px, comme les taps).
+   */
+  private readonly onTokenPointerDown = (ev: PointerEvent): void => {
+    this.tokenTapStart = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+  };
+
+  private readonly onTokenPointerUp = (ev: PointerEvent): void => {
+    const start = this.tokenTapStart;
+    this.tokenTapStart = null;
+    if (!start || start.id !== ev.pointerId) return;
+    if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 6) return;
+    this.jarvis.activateFromClick();
+  };
+
+  private bindTokenJarvisTap(): void {
+    const host = this.tokenRef?.nativeElement;
+    if (!host || this.tokenJarvisBound) return;
+    host.addEventListener('pointerdown', this.onTokenPointerDown);
+    host.addEventListener('pointerup', this.onTokenPointerUp);
+    host.style.cursor = 'pointer';
+    host.setAttribute('data-jarvis-token', 'true');
+    host.setAttribute('title', 'Jarvis — cliquer pour activer');
+    this.tokenJarvisBound = true;
+  }
+
+  private unbindTokenJarvisTap(): void {
+    const host = this.tokenRef?.nativeElement;
+    if (host) {
+      host.removeEventListener('pointerdown', this.onTokenPointerDown);
+      host.removeEventListener('pointerup', this.onTokenPointerUp);
+    }
+    this.tokenJarvisBound = false;
+    this.tokenTapStart = null;
   }
 
   /** Place un canvas vide aux bonnes dimensions avant WebGL. */
@@ -323,6 +368,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unbindTokenJarvisTap();
     this.disposed = true;
     this.teardownToken();
     if (this.age.active()) this.age.end();
@@ -368,6 +414,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     this.appRef.tick();
     this.handoffSvc.beginFlight();
     this.age.markPassed();
+    this.analytics.track('gate_passed');
     this.cdr.detectChanges();
     await this.waitForIntroReady();
     if (this.disposed) return;
@@ -583,6 +630,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     if (this.accepting || !this.visible()) return;
     this.ringing.set(false);
     this.refused.set(true);
+    this.analytics.track('gate_refused');
   }
 
   /** Annule le refus affiché (erreur de clic) et redonne la main. */

@@ -1,6 +1,7 @@
 import { Component, effect, inject, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DrawerService } from '../../../core/services/drawer.service';
 import { TasksService } from '../../../core/services/tasks.service';
 import { SpatialBus } from '../../../core/services/spatial-bus.service';
 import { Task, TaskPriority, TaskStatus } from '../../../core/models/models';
@@ -31,6 +32,13 @@ function storedView(): TaskView {
 export class TaskBoardComponent {
   readonly tasks = inject(TasksService);
   private readonly spatial = inject(SpatialBus);
+  private readonly drawer = inject(DrawerService);
+
+  /** État vide : CTA première tâche (formulaire en drawer, comme le shell). */
+  createTask(): void {
+    const mobile = window.matchMedia('(max-width: 767.98px)').matches;
+    this.drawer.show('task-form', null, mobile ? 'bottom' : 'start');
+  }
 
   readonly openTask = output<Task>();
   readonly editTask = output<Task>();

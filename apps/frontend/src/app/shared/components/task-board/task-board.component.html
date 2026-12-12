@@ -50,7 +50,11 @@
   }
 
   @if (view() === 'liste' && tasks.filtered().length === 0) {
-    <p class="meta mb-0">No tasks for this filter.</p>
+    <div class="task-board__empty" role="status">
+      <p class="task-board__empty-title">{{ tasks.tasks().length === 0 ? 'Aucune tâche pour le moment' : 'Aucune tâche pour ce filtre' }}</p>
+      <p class="task-board__empty-text">Crée ta première tâche pour lancer ton année TreeYear.</p>
+      <button type="button" class="btn btn-sm btn-gold" (click)="createTask()">Créer une tâche</button>
+    </div>
   } @else if (view() === 'liste') {
     <ul class="list-unstyled mb-0 task-board__list">
       @for (t of tasks.filtered(); track t.id) {
@@ -77,7 +81,11 @@
     </ul>
   } @else if (view() === 'tableau') {
     @if (tasks.filtered().length === 0) {
-      <p class="meta mb-2">No tasks for this filter.</p>
+      <div class="task-board__empty" role="status">
+        <p class="task-board__empty-title">{{ tasks.tasks().length === 0 ? 'Aucune tâche pour le moment' : 'Aucune tâche pour ce filtre' }}</p>
+        <p class="task-board__empty-text">Crée ta première tâche pour lancer ton année TreeYear.</p>
+        <button type="button" class="btn btn-sm btn-gold" (click)="createTask()">Créer une tâche</button>
+      </div>
     }
     <div class="task-board__table-wrap task-board__list">
       <table class="task-board__table">

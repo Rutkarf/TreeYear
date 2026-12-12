@@ -91,6 +91,8 @@ export class ShellComponent implements OnInit {
       this.drawer.show('task-form', null, this.isMobile() ? 'bottom' : 'start');
     } else if (/^\/tasks\/\d+$/.test(path)) {
       this.drawer.show('task-detail', null, this.isMobile() ? 'bottom' : 'start');
+    } else if (path === '/treeyear' || path === '/treeyear/') {
+      this.drawer.show('slot', null, this.isMobile() ? 'bottom' : 'end');
     } else if (path.startsWith('/treeyear/skuad')) {
       this.drawer.show('skuad', null, this.isMobile() ? 'start' : 'end');
     } else if (path.startsWith('/treeyear/arena')) {

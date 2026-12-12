@@ -8,6 +8,7 @@
   [cover]="preface.cover()"
   [beside]="preface.beside()"
   (proceed)="onPrefaceProceed()"
+  (skipLab)="onPrefaceSkipLab()"
 />
 <app-organism-select-drawer
   [show]="ovni.open()"
@@ -17,6 +18,13 @@
   (choisi)="onChimeraChosen($event)"
   (ferme)="onChimeraClosed()"
 />
+
+@if (showHomeActions()) {
+  <nav class="ty-home-actions" aria-label="Accès rapide — accueil">
+    <button type="button" class="ty-home-action" (click)="openOvniFromHome()">Choose Your O.V.N.I.</button>
+    <button type="button" class="ty-home-action ty-home-action--primary" (click)="goHomeDashboard()">← Accueil · TreeYear Kanban</button>
+  </nav>
+}
 
 <app-task-virtual (leaveScene)="closeCenter()" />
 

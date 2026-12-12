@@ -23,6 +23,9 @@
         title="Left edge = hinge on the browser edge · drag to tilt up to 75° · arrow keys · double-click = reset"
       ></button>
       <header class="bandeau" data-drag-handle title="Drag to move · tilt handle = inclination">
+        <div class="bandeau-back">
+          <button type="button" class="ty-tilthandle" (click)="goBack()" aria-label="Back — leave the laboratory" title="Retour — quitter le laboratoire"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></button>
+        </div>
         <div class="titre-bloc">
           <h2 id="org-select-titre" class="h1">Choose Your O.V.N.I.</h2>
           <p class="acronym">O.rganisme V.ivant N.umerique I.ntelligent</p>
@@ -225,9 +228,7 @@
               [attr.aria-pressed]="taxonChainLocked()"
               [attr.aria-label]="taxonChainLocked() ? 'Taxonomy locked' : 'Confirm taxonomy'"
               (click)="validateTaxonomy()"
-            >
-              Confirm
-            </button>
+            >Confirmer</button>
             <span
               class="fil-cadenas"
               [class.locked]="taxonChainLocked()"
@@ -345,9 +346,7 @@
               [attr.aria-pressed]="motifChainLocked()"
               [attr.aria-label]="motifChainLocked() ? 'ROI LIF motif locked' : 'Confirm the ROI LIF motif'"
               (click)="validateMotif()"
-            >
-              Confirm
-            </button>
+            >Confirmer</button>
             <span
               class="fil-cadenas"
               [class.locked]="motifChainLocked()"
@@ -465,9 +464,7 @@
               [attr.aria-pressed]="brainChainLocked()"
               [attr.aria-label]="brainChainLocked() ? 'Brain atlas locked' : 'Confirm the brain atlas'"
               (click)="validateBrain()"
-            >
-              Confirm
-            </button>
+            >Confirmer</button>
             <span
               class="fil-cadenas"
               [class.locked]="brainChainLocked()"
@@ -571,7 +568,7 @@
           [title]="!chainsLocked() ? 'Lock all three chains to enter' : smoked() ? 'Answer the call or continue to enter' : 'Cross the three locked rows'"
           (click)="playEnter()"
         >
-          Enter the laboratory
+          Entrer au laboratoire
         </button>
       </div>
     </aside>

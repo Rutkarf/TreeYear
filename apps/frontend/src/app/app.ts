@@ -1,5 +1,6 @@
-import { Component, ElementRef, computed, effect, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, ElementRef, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
+import { AnalyticsService } from './core/services/analytics.service';
 import { AuthService } from './core/services/auth.service';
 import { SpatialBus } from './core/services/spatial-bus.service';
 import {
@@ -25,6 +26,8 @@ export class App {
   private readonly spatial = inject(SpatialBus);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly age = inject(AgeGateService);
+  private readonly router = inject(Router);
+  private readonly analytics = inject(AnalyticsService);
   private readonly auth = inject(AuthService);
   readonly ovni = inject(OvniEntryService);
   readonly preface = inject(PrefaceEntryService);
@@ -34,6 +37,44 @@ export class App {
   readonly particleBackgroundVisible = computed(() => this.age.active() || this.preface.beside());
   /** Continue déverrouille le carrousel même sans session. */
   private readonly ovniReleased = signal(false);
+
+  /**
+   * Accueil intuitif : hors mode beside (gate passée ou labo quitté), une
+   * barre d'accès direct O.V.N.I. / Kanban reste toujours visible —
+   * le spatial browsing ne doit jamais devenir sans retour.
+   */
+  readonly showHomeActions = computed(() => !this.age.active() && !this.preface.beside());
+  private ovniPushed = false;
+
+  openOvniFromHome(): void {
+    this.ovni.unlock();
+    this.ovniPushed = true;
+    history.pushState({ ty: 'ovni' }, '', location.href);
+  }
+
+  goHomeDashboard(): void {
+    this.ovni.close();
+    this.ovniPushed = false;
+    void this.router.navigateByUrl('/dashboard');
+  }
+
+  /** Bouton retour navigateur : referme le laboratoire plutôt que de quitter l'app. */
+  @HostListener('window:popstate')
+  onPopState(): void {
+    if (this.ovni.open()) {
+      this.ovniPushed = false;
+      this.ovni.close();
+    }
+  }
+
+  /** A1 : accès direct aux tâches sans passer par le laboratoire. */
+  onPrefaceSkipLab(): void {
+    this.analytics.track('lab_skipped_to_tasks');
+    this.ovniReleased.set(true);
+    this.preface.parkAsCover();
+    this.ovni.close();
+    void this.router.navigateByUrl('/dashboard');
+  }
 
   constructor() {
     if (this.age.active()) this.preface.showBeside();
@@ -72,6 +113,7 @@ export class App {
 
   /** Session ouverte ou Continue : le carrousel O.V.N.I. devient sélectionnable. */
   onPrefaceProceed(): void {
+    this.analytics.track('preface_continue');
     this.ovniReleased.set(true);
     if (this.age.active()) {
       this.ovni.showSmoked();
@@ -93,6 +135,7 @@ export class App {
   }
 
   onChimeraClosed(): void {
+    this.ovniPushed = false;
     this.ovni.close();
     this.age.end();
   }

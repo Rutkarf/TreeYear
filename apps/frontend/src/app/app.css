@@ -327,3 +327,55 @@
     animation: none !important;
   }
 }
+
+/* Accueil intuitif : accès directs toujours visibles hors beside,
+   pour ne jamais rester bloqué au fond du spatial browsing. */
+.ty-home-actions {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+
+.ty-home-action {
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--stroke-gold, rgba(217, 179, 64, 0.45));
+  border-radius: 999px;
+  background: rgba(10, 18, 32, 0.88);
+  color: var(--gold-2, #e3bf55);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.ty-home-action--primary {
+  background: linear-gradient(180deg, var(--gold-2, #e3bf55), var(--gold, #d9b340));
+  color: var(--ink-0, #0a1320);
+}
+
+.ty-home-action:focus-visible {
+  outline: 3px solid var(--gold, #d9b340);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767.98px) {
+  .ty-home-actions {
+    top: auto;
+    bottom: 5.25rem;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    justify-content: center;
+    width: max-content;
+    max-width: calc(100vw - 1rem);
+  }
+}
