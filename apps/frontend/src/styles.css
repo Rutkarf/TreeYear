@@ -751,6 +751,15 @@ app-root:has(.age-call) app-shell {
   display: none !important;
 }
 
+/* Home beside (OVNI gauche / ToDoList droite en biais) : le shell routé
+   plat est masqué derrière la composition aérée — plus de colonnes pleine
+   taille ni de scène paysage qui transparaissent entre les panneaux.
+   « Passer le labo — mes tâches » (beside off) le réaffiche immédiatement. */
+app-root:has(.ty-preface--beside) app-shell,
+app-root:has(.ty-preface--beside) app-mobile {
+  display: none !important;
+}
+
 app-root > app-organism-select-drawer {
   --noir: #0a0a0a;
   --blanc: #f5f5f2;
@@ -1543,4 +1552,11 @@ html.ty-lite .ty-trident-bloom {
 /* === Tilt generique (--drag-yaw/--drag-pitch) : auth === */
 .auth-page {
   transform: perspective(1400px) rotateY(var(--drag-yaw, 0deg)) rotateX(var(--drag-pitch, 0deg));
+}
+
+/* Accueil non-spatial : la scène stairs reste un fond atténué (plus de
+   paysage cyan plein cadre derrière le dashboard). Le mode centre
+   (ty-center-space) garde la scène à pleine intensité. */
+app-root:not(.ty-center-space) .stairs-canvas__webgl {
+  opacity: 0.38;
 }

@@ -16,6 +16,9 @@ import { TodolistPreface } from './preface/todolist-preface';
 import { PrefaceEntryService } from './preface/preface-entry.service';
 import { ParticleBackgroundComponent } from './star-conquest/particle-background';
 
+/** Mode d'accueil persistant : 'dashboard' = tâches pleines, sinon home beside diagonale. */
+const HOME_MODE_KEY = 'ty.home.mode.v1';
+
 @Component({
   imports: [RouterOutlet, StairsCanvasComponent, TaskVirtualComponent, AgeCallGate, OrganismSelectDrawer, TodolistPreface, ParticleBackgroundComponent],
   selector: 'app-root',
@@ -55,7 +58,23 @@ export class App {
   goHomeDashboard(): void {
     this.ovni.close();
     this.ovniPushed = false;
+    try {
+      localStorage.setItem(HOME_MODE_KEY, 'dashboard');
+    } catch {
+      /* ignore */
+    }
     void this.router.navigateByUrl('/dashboard');
+  }
+
+  /** Retour à la home beside diagonale (OVNI gauche / ToDoList droite), mode persistant effacé. */
+  openHomeBeside(): void {
+    try {
+      localStorage.removeItem(HOME_MODE_KEY);
+    } catch {
+      /* ignore */
+    }
+    this.ovni.close();
+    this.preface.showBeside();
   }
 
   /**
@@ -85,6 +104,11 @@ export class App {
   /** A1 : accès direct aux tâches sans passer par le laboratoire. */
   onPrefaceSkipLab(): void {
     this.analytics.track('lab_skipped_to_tasks');
+    try {
+      localStorage.setItem(HOME_MODE_KEY, 'dashboard');
+    } catch {
+      /* ignore */
+    }
     this.ovniReleased.set(true);
     this.preface.parkAsCover();
     this.ovni.close();
@@ -96,7 +120,16 @@ export class App {
     window.addEventListener('error', (ev) => {
       this.analytics.track('client_error', { msg: String(ev.message ?? 'error').slice(0, 80) });
     });
-    if (this.age.active()) this.preface.showBeside();
+    // Home par défaut = composition beside diagonale décidée (OVNI gauche /
+    // ToDoList droite, biais + corridor), même au retour (gate persistée) —
+    // sauf si l'utilisateur a explicitement choisi le dashboard tâches.
+    let homeMode: string | null = null;
+    try {
+      homeMode = localStorage.getItem(HOME_MODE_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (this.age.active() || homeMode !== 'dashboard') this.preface.showBeside();
     effect(() => {
       const callUp = this.age.active();
       const beside = this.preface.beside();

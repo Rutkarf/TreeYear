@@ -112,3 +112,7 @@ vendor/
 # Visual Studio Code
 .vscode/
 public/null/
+
+# Runtime analytics journal (never commit)
+writable/funnel.jsonl
+writable/backups/
