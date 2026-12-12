@@ -1,24 +1,27 @@
 @if (show()) {
   <div
     class="ty-preface"
-    role="dialog"
-    aria-modal="true"
+    [class.ty-preface--cover]="cover()"
+    [class.ty-preface--beside]="beside()"
+    [attr.role]="cover() ? null : beside() ? 'region' : 'dialog'"
+    [attr.aria-modal]="cover() || beside() ? null : 'true'"
+    [attr.aria-hidden]="cover() ? 'true' : null"
     aria-labelledby="preface-titre"
     [attr.data-phase]="phase()"
-    [attr.inert]="phase() === 'settled' ? null : ''"
+    [attr.inert]="cover() || phase() !== 'settled' ? '' : null"
   >
     <div class="ty-preface__stage container-fluid">
       <header class="ty-preface__hero row align-items-end g-2">
         <div class="col-12 col-lg-7">
           <p class="ty-preface__kicker meta mb-1">@R4V3army · TreeYear Resurgence</p>
-          <h1 id="preface-titre" class="ty-preface__brand mb-1">ToDoList</h1>
+          <p id="preface-titre" class="ty-preface__brand mb-1">ToDoList</p>
           <p class="ty-preface__acronym mb-0" aria-label="To Do List Tree Year">
             <span>To</span> <span>Do</span> <span class="hub">List</span> <span>Tree</span> <span>Year</span>
           </p>
         </div>
         <div class="col-12 col-lg-5 text-lg-end">
           <button type="button" class="btn btn-sm btn-gold ty-preface__skip" (click)="proceed.emit()">
-            Continuer vers O.V.N.I. &rarr;
+            Continue to O.V.N.I. &rarr;
           </button>
         </div>
       </header>
@@ -28,18 +31,18 @@
           <div class="panel ty-preface__card w-100">
             <div class="panel-h">
               <h2 id="preface-auth-titre" class="h6 mb-0">
-                {{ auth.isLoggedIn() ? 'Session ouverte' : mode() === 'login' ? 'Connexion' : 'Inscription' }}
+                {{ auth.isLoggedIn() ? 'Session open' : mode() === 'login' ? 'Sign in' : 'Register' }}
               </h2>
               <span class="code-chip">T03 · RG02</span>
             </div>
             <div class="panel-b">
               @if (auth.isLoggedIn()) {
-                <p class="meta mb-3">Connecté · {{ auth.user()?.pseudo }}</p>
+                <p class="meta mb-3">Signed in · {{ auth.user()?.pseudo }}</p>
                 <button type="button" class="btn btn-sm btn-gold w-100" (click)="proceed.emit()">
-                  Entrer dans mon espace
+                  Enter my space
                 </button>
               } @else {
-                <ul class="nav nav-pills nav-fill mb-3" aria-label="Mode d’accès">
+                <ul class="nav nav-pills nav-fill mb-3" aria-label="Access mode">
                   <li class="nav-item">
                     <button
                       type="button"
@@ -48,7 +51,7 @@
                       [attr.aria-current]="mode() === 'login' ? 'true' : null"
                       (click)="setMode('login')"
                     >
-                      Déjà un compte
+                      I have an account
                     </button>
                   </li>
                   <li class="nav-item">
@@ -59,13 +62,13 @@
                       [attr.aria-current]="mode() === 'register' ? 'true' : null"
                       (click)="setMode('register')"
                     >
-                      Créer un espace
+                      Create a space
                     </button>
                   </li>
                 </ul>
                 <form (submit)="$event.preventDefault(); submit()">
                   @if (mode() === 'register') {
-                    <label class="form-label meta" for="preface-pseudo">Pseudo</label>
+                    <label class="form-label meta" for="preface-pseudo">Username</label>
                     <input
                       id="preface-pseudo"
                       name="pseudo"
@@ -86,7 +89,7 @@
                     required
                   />
                   <label class="form-label meta" for="preface-password">
-                    Mot de passe{{ mode() === 'register' ? ' (≥ 8)' : '' }}
+                    Password{{ mode() === 'register' ? ' (8+ characters)' : '' }}
                   </label>
                   <div class="input-group mb-3">
                     <input
@@ -105,17 +108,17 @@
                       [attr.aria-pressed]="showPwd()"
                       (click)="showPwd.update((v) => !v)"
                     >
-                      {{ showPwd() ? 'Masquer' : 'Afficher' }}
+                      {{ showPwd() ? 'Hide' : 'Show' }}
                     </button>
                   </div>
                   @if (auth.error()) {
                     <p class="meta mb-2 ty-preface__error" role="alert">{{ auth.error() }}</p>
                   }
                   <button type="submit" class="btn btn-sm btn-gold w-100 mb-2" [disabled]="auth.loading()">
-                    {{ mode() === 'login' ? 'Connexion' : 'Créer mon espace ' + profile().label }}
+                    {{ mode() === 'login' ? 'Sign in' : 'Create my ' + profile().label + ' space' }}
                   </button>
                 </form>
-                <p class="meta mb-0">Démo · demo&#64;resurgences.local / DemoResurgences2027!</p>
+                <p class="meta mb-0">Demo · demo&#64;resurgences.local / DemoResurgences2027!</p>
               }
             </div>
           </div>
@@ -124,13 +127,13 @@
         <section class="col-12 col-lg-8 d-flex" aria-labelledby="preface-offres-titre">
           <div class="panel ty-preface__card w-100">
             <div class="panel-h">
-              <h2 id="preface-offres-titre" class="h6 mb-0">Offres TO DO List Tree Year</h2>
+              <h2 id="preface-offres-titre" class="h6 mb-0">TO DO List Tree Year plans</h2>
               <span class="code-chip">Free</span>
             </div>
             <div class="panel-b">
               <div class="row g-2 align-items-end mb-2">
                 <div class="col-12">
-                  <label class="form-label meta" for="preface-profil">Profil</label>
+                  <label class="form-label meta" for="preface-profil">Profile</label>
                   <select
                     id="preface-profil"
                     name="profil"
@@ -147,7 +150,7 @@
 
               <p class="meta ty-preface__blurb mb-2" aria-live="polite">{{ profile().blurb }}</p>
 
-              <div class="row row-cols-1 row-cols-md-3 g-2 ty-preface__plans" role="group" aria-label="Offres">
+              <div class="row row-cols-1 row-cols-md-3 g-2 ty-preface__plans" role="group" aria-label="Plans">
                 @for (plan of profile().plans; track plan.code) {
                   <div class="col">
                     <article
@@ -158,7 +161,7 @@
                       <header class="ty-plan__head">
                         <h3 class="h6 mb-0">{{ plan.name }}</h3>
                         @if (plan.featured) {
-                          <span class="badge ty-plan__badge">Recommandé</span>
+                          <span class="badge ty-plan__badge">Recommended</span>
                         }
                       </header>
                       <p class="ty-plan__price mb-1">
@@ -196,7 +199,7 @@
                   </div>
                 }
               </div>
-              <p class="meta mt-2 mb-0">Toutes les offres TO DO List Tree Year sont Free.</p>
+              <p class="meta mt-2 mb-0">Every TO DO List Tree Year plan is Free.</p>
             </div>
           </div>
         </section>

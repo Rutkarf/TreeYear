@@ -5,9 +5,9 @@
     role="img"
     tabindex="0"
     [attr.aria-label]="
-      'Espace TreeYear immersif. ' +
-      (selected()?.label || 'Aucune sélection') +
-      '. Mini joystick MOVE sur PillzBot avec boost R4V3chain. Stick VIEW en bas. Étoile * clavier. Espace saute. Clic ou C incarnate. WASD, pad, souris. B build, O orbit, R reset.'
+      'Immersive TreeYear space. ' +
+      (selected()?.label || 'Nothing selected') +
+      '. Mini MOVE joystick on PillzBot with R4V3chain boost. VIEW stick at the bottom. Star * toggles the keyboard. Space jumps. Click or C to incarnate. WASD, gamepad, mouse. B build, O orbit, R reset.'
     "
   ></canvas>
 
@@ -20,14 +20,14 @@
         <strong>{{ node.label }}</strong>
         <span class="stairs-canvas__chip-meta">{{ node.meta }}</span>
         <button type="button" class="stairs-canvas__chip-btn" (click)="openDetail.emit(node)">
-          Ouvrir
+          Open
         </button>
       </div>
     }
     @if (history(); as block) {
       <ol class="stairs-canvas__minutes" aria-label="Historique des minutes du bloc">
         @for (m of block.minutes; track m.n) {
-          <li [class.is-now]="m.state === 'en cours'">
+          <li [class.is-now]="m.state === 'in progress'">
             <span>min {{ m.n }}</span>
             <span>{{ m.from }}–{{ m.to }}</span>
             <span>{{ m.role === 'pause' ? 'pause' : 'focus' }}</span>
@@ -55,7 +55,7 @@
   >
     <div class="joy-stick-slot joy-stick-slot--bot">
       <app-virtual-joystick
-        [ariaLabel]="'Déplacer PillzBot'"
+        [ariaLabel]="'Move PillzBot'"
         [walkRunRings]="true"
         [boostActive]="boostActive()"
         (vectorChange)="onMoveStick($event)"
@@ -69,12 +69,12 @@
     class="stairs-canvas__sticks"
     [class.is-star]="starJoystick()"
     role="group"
-    [attr.aria-label]="starJoystick() ? 'Joysticks pilotés au clavier (* actif)' : 'Stick VIEW caméra'"
+    [attr.aria-label]="starJoystick() ? 'Keyboard-driven joysticks (* on)' : 'Camera VIEW stick'"
   >
     <div class="joy-zone joy-zone--view" data-testid="joystick-view">
       <div class="joy-stick-slot">
         <app-virtual-joystick
-          [ariaLabel]="modifyMode() ? 'Viser et orienter le ghost de construction' : 'Orienter la caméra'"
+          [ariaLabel]="modifyMode() ? 'Aim and rotate the build ghost' : 'Aim the camera'"
           (vectorChange)="onViewStick($event)"
         />
       </div>
@@ -97,33 +97,33 @@
         type="button"
         class="stairs-canvas__build-btn"
         (click)="cycleBuildPiece()"
-        [attr.aria-label]="'Pièce ' + buildPieceLabel()"
+        [attr.aria-label]="'Piece ' + buildPieceLabel()"
       >
         {{ buildPieceGlyph() }}
       </button>
       <button type="button" class="stairs-canvas__build-btn stairs-canvas__build-btn--place" (click)="placeBuildBlock()" aria-label="Placer le bloc">
         ▦
       </button>
-      <button type="button" class="stairs-canvas__build-btn" (click)="breakBuildBlock()" aria-label="Casser le bloc visé">
+      <button type="button" class="stairs-canvas__build-btn" (click)="breakBuildBlock()" aria-label="Break the aimed block">
         ⌫
       </button>
     </div>
   }
 
   <div class="stairs-canvas__nav" role="toolbar" aria-label="Spatial browsing">
-    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(-1)" aria-label="Reculer d'un palier">
+    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(-1)" aria-label="Previous step">
       ‹
     </button>
-    <button type="button" class="stairs-canvas__nav-btn" (click)="resetView()" aria-label="Vue globale">
+    <button type="button" class="stairs-canvas__nav-btn" (click)="resetView()" aria-label="Overview">
       ⌖
     </button>
-    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(1)" aria-label="Avancer d'un palier">
+    <button type="button" class="stairs-canvas__nav-btn" (click)="focusNext(1)" aria-label="Next step">
       ›
     </button>
-    <button type="button" class="stairs-canvas__nav-btn stairs-canvas__nav-btn--zoom" (click)="zoomBy(0.82)" aria-label="Zoomer PillzBit">
+    <button type="button" class="stairs-canvas__nav-btn stairs-canvas__nav-btn--zoom" (click)="zoomBy(0.82)" aria-label="Zoom in PillzBit">
       +
     </button>
-    <button type="button" class="stairs-canvas__nav-btn stairs-canvas__nav-btn--zoom" (click)="zoomBy(1.2)" aria-label="Dézoomer PillzBit">
+    <button type="button" class="stairs-canvas__nav-btn stairs-canvas__nav-btn--zoom" (click)="zoomBy(1.2)" aria-label="Zoom out PillzBit">
       −
     </button>
     <button
@@ -131,7 +131,7 @@
       class="stairs-canvas__nav-btn"
       [class.is-on]="modifyMode()"
       (click)="toggleModify()"
-      aria-label="Mode construction rapide"
+      aria-label="Fast build mode"
       [attr.aria-pressed]="modifyMode()"
     >
       ▦
@@ -141,7 +141,7 @@
       class="stairs-canvas__nav-btn"
       [class.is-on]="autoOrbit()"
       (click)="toggleOrbit()"
-      aria-label="Orbit automatique"
+      aria-label="Automatic orbit"
       [attr.aria-pressed]="autoOrbit()"
     >
       ◌

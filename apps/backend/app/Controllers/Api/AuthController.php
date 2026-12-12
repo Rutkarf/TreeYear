@@ -20,18 +20,18 @@ class AuthController extends BaseApiController
         $password = (string) ($body['password'] ?? '');
 
         if ($pseudo === '' || strlen($pseudo) > 50) {
-            return $this->fail('Pseudo invalide.', 422, 'VALIDATION');
+            return $this->fail('Invalid username.', 422, 'VALIDATION');
         }
         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return $this->fail('E-mail invalide.', 422, 'VALIDATION');
+            return $this->fail('Invalid email.', 422, 'VALIDATION');
         }
         if (strlen($password) < 8) {
-            return $this->fail('Mot de passe ≥ 8 caractères.', 422, 'VALIDATION');
+            return $this->fail('Password must be at least 8 characters.', 422, 'VALIDATION');
         }
 
         $users = new UserModel();
         if ($users->where('email', $email)->first()) {
-            return $this->fail('Cette adresse e-mail appartient déjà à un compte (RG01).', 409, 'EMAIL_TAKEN');
+            return $this->fail('This email already belongs to an account (RG01).', 409, 'EMAIL_TAKEN');
         }
 
         $id = $users->insert([
@@ -107,11 +107,11 @@ class AuthController extends BaseApiController
             ->where('attempted_at >=', $since)
             ->countAllResults();
         if (($failsEmail >= 10 || $failsIp >= 20) && ! $ok) {
-            return $this->fail('Trop de tentatives. Réessayez plus tard.', 429, 'RATE_LIMIT');
+            return $this->fail('Too many attempts. Try again later.', 429, 'RATE_LIMIT');
         }
 
         if (! $ok) {
-            return $this->fail('Identifiants incorrects.', 401, 'INVALID_CREDENTIALS');
+            return $this->fail('Incorrect credentials.', 401, 'INVALID_CREDENTIALS');
         }
 
         $user = $users->resetDailyIfNeeded($user);
@@ -128,19 +128,19 @@ class AuthController extends BaseApiController
     public function logout()
     {
         session()->destroy();
-        return $this->ok(['message' => 'Déconnecté']);
+        return $this->ok(['message' => 'Signed out']);
     }
 
     public function me()
     {
         $uid = $this->currentUserId();
         if (! $uid) {
-            return $this->fail('Non connecté', 401, 'UNAUTHORIZED');
+            return $this->fail('Not signed in', 401, 'UNAUTHORIZED');
         }
         $users = new UserModel();
         $user = $users->find($uid);
         if (! $user) {
-            return $this->fail('Utilisateur introuvable', 404, 'NOT_FOUND');
+            return $this->fail('User not found', 404, 'NOT_FOUND');
         }
         $user = $users->resetDailyIfNeeded($user);
         return $this->ok(['user' => $users->publicProfile($user)]);
@@ -152,7 +152,7 @@ class AuthController extends BaseApiController
         $users = new UserModel();
         $user = $users->find($uid);
         if (! $user) {
-            return $this->fail('Utilisateur introuvable', 404, 'NOT_FOUND');
+            return $this->fail('User not found', 404, 'NOT_FOUND');
         }
         $body = $this->jsonBody();
         $data = [];

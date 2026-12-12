@@ -1,58 +1,71 @@
-<a class="visually-hidden-focusable btn btn-sm btn-gold position-absolute top-0 start-0 m-2 z-3" href="#main">Aller au contenu</a>
+<a class="visually-hidden-focusable btn btn-sm btn-gold position-absolute top-0 start-0 m-2 z-3" href="#main">Skip to content</a>
 
-<app-bg-shell slot="north" title="TreeYear · Resurgence" chip="NAV" label="Navigation principale">
+<app-bg-shell slot="north" title="TreeYear · Resurgence" chip="NAV" label="Main navigation">
   <header>
-    <nav class="ty-nav ty-nav--fit anim-in" aria-label="Navigation principale TreeYear">
-      <a class="ty-brand text-truncate" routerLink="/">TreeYear <span>Resurgence</span></a>
-      <div class="ty-nav__links">
-        <a class="nav-link active" routerLink="/dashboard" aria-current="page">Desktop</a>
-        <button type="button" class="nav-link btn btn-link" (click)="footer('slot')">Year</button>
-        <button type="button" class="nav-link btn btn-link" (click)="footer('skuad')">Skuad</button>
-        <button type="button" class="nav-link btn btn-link" (click)="footer('challenge')">Arène</button>
-      </div>
-      <div class="ty-nav__meta">
-        <p class="pill-balance mb-0 text-nowrap" title="USER.NBR_M4T3R_BALANCE">
-          <span class="code-chip">NBR_M4T3R_BALANCE</span>
-          <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'fr-FR' }}</span> M4T3R
-        </p>
-        <span class="meta text-nowrap">TREEYEAR · 2027 · Europe/Paris</span>
+    <nav class="navbar ty-nav ty-nav--fit anim-in flex-nowrap px-2 py-1" aria-label="TreeYear main navigation">
+      <div class="container-fluid flex-nowrap align-items-center gap-2 px-0 min-w-0">
+        <a class="ty-brand navbar-brand text-truncate mb-0 py-0" routerLink="/">TreeYear <span>Resurgence</span></a>
+        <div class="navbar-nav flex-row flex-nowrap">
+          <a class="nav-link active" routerLink="/dashboard" aria-current="page">Desktop</a>
+          <button type="button" class="nav-link btn btn-link" (click)="footer('slot')">Year</button>
+          <button type="button" class="nav-link btn btn-link" (click)="footer('skuad')">Skuad</button>
+          <button type="button" class="nav-link btn btn-link" (click)="footer('challenge')">Arena</button>
+        </div>
+        <div class="ms-auto d-flex align-items-center gap-2 min-w-0">
+          <p class="pill-balance mb-0 text-nowrap" title="USER.NBR_M4T3R_BALANCE">
+            <span class="code-chip d-none d-xxl-inline">NBR_M4T3R_BALANCE</span>
+            <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</span> M4T3R
+          </p>
+          <span class="meta d-none d-xxl-inline text-nowrap">TREEYEAR · 2027 · Europe/Paris</span>
+        </div>
       </div>
     </nav>
   </header>
 </app-bg-shell>
 
-<main id="main" class="desktop-main" tabindex="-1">
-  <div class="band-top">
-    <app-bg-shell slot="west" title="Tasks · CRUD perso" chip="TASK" label="Panneau tâches">
+<main id="main" class="desktop-main container-fluid" tabindex="-1">
+  <div class="row g-1 flex-nowrap band-top">
+    <div class="col-5 d-flex min-w-0 min-h-0">
+    <app-bg-shell slot="west" title="Tasks · personal CRUD" chip="TASK" label="Task panel">
       <section class="panel panel--in-shell w-100 h-100 anim-in d1" aria-labelledby="tasks-heading">
-        <h2 id="tasks-heading" class="visually-hidden">Tasks · CRUD perso</h2>
+        <h2 id="tasks-heading" class="visually-hidden">Tasks · personal CRUD</h2>
         <div class="panel-b">
-          <form class="ty-pack" (submit)="$event.preventDefault(); createTask()" aria-label="Créer une tâche">
-            <label class="ty-lab ty-lab--title" for="task-title">
-              <span>LIB_TITLE * · RG07</span>
-              <input id="task-title" name="title" class="form-control field" placeholder="Titre tâche…" maxlength="120" [(ngModel)]="title" required />
-            </label>
-            <label class="ty-lab" for="task-status">
-              <span>COD_STATUS *</span>
-              <select id="task-status" name="status" class="form-select field form-select-sm" [(ngModel)]="status" required>
-                <option value="A_FAIRE">A_FAIRE</option>
-                <option value="EN_COURS">EN_COURS</option>
-                <option value="TERMINE">TERMINE</option>
-              </select>
-            </label>
-            <label class="ty-lab" for="task-priority">
-              <span>COD_PRIORITY *</span>
-              <select id="task-priority" name="priority" class="form-select field form-select-sm" [(ngModel)]="priority" required>
-                <option value="BASSE">BASSE</option>
-                <option value="MOYENNE">MOYENNE</option>
-                <option value="HAUTE">HAUTE</option>
-              </select>
-            </label>
-            <label class="ty-lab" for="task-due">
-              <span>DAT_DUE · RG12</span>
-              <input id="task-due" name="due_date" type="date" class="form-control field form-control-sm" [(ngModel)]="due_date" />
-            </label>
-            <button type="submit" class="btn btn-sm btn-gold ty-submit">Créer</button>
+          <form class="row g-1 align-items-end ty-pack flex-shrink-0" (submit)="$event.preventDefault(); createTask()" aria-label="Create a task">
+            <div class="col-12 min-w-0">
+              <label class="ty-lab ty-lab--title" for="task-title">
+                <span>LIB_TITLE * · RG07</span>
+                <input id="task-title" name="title" class="form-control form-control-sm field" placeholder="Task title…" maxlength="120" [(ngModel)]="title" required />
+              </label>
+            </div>
+            <div class="col-4 min-w-0">
+              <label class="ty-lab" for="task-status">
+                <span>COD_STATUS *</span>
+                <select id="task-status" name="status" class="form-select field form-select-sm" [(ngModel)]="status" required>
+                  <option value="A_FAIRE">To do</option>
+                  <option value="EN_COURS">In progress</option>
+                  <option value="TERMINE">Done</option>
+                </select>
+              </label>
+            </div>
+            <div class="col-4 min-w-0">
+              <label class="ty-lab" for="task-priority">
+                <span>COD_PRIORITY *</span>
+                <select id="task-priority" name="priority" class="form-select field form-select-sm" [(ngModel)]="priority" required>
+                  <option value="BASSE">Low</option>
+                  <option value="MOYENNE">Medium</option>
+                  <option value="HAUTE">High</option>
+                </select>
+              </label>
+            </div>
+            <div class="col-4 min-w-0">
+              <label class="ty-lab" for="task-due">
+                <span>DAT_DUE · RG12</span>
+                <input id="task-due" name="due_date" type="date" class="form-control form-control-sm field w-100" [(ngModel)]="due_date" />
+              </label>
+            </div>
+            <div class="col-12 d-grid">
+              <button type="submit" class="btn btn-sm btn-gold ty-submit">Create</button>
+            </div>
           </form>
 
           <div class="ty-line" aria-hidden="true">
@@ -63,8 +76,8 @@
 
           @if (!auth.isLoggedIn()) {
             <div class="ty-line">
-              <p class="meta mb-0 text-truncate">Connectez-vous pour gérer vos tâches (RG02 / T11).</p>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="footer('auth')">Ouvrir auth</button>
+              <p class="meta mb-0 text-truncate">Sign in to manage your tasks (RG02 / T11).</p>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="footer('auth')">Open auth</button>
             </div>
           } @else {
             <app-task-board (openTask)="openTask($event)" (editTask)="editTask($event)" (removeTask)="deleteTask($event)" />
@@ -72,8 +85,10 @@
         </div>
       </section>
     </app-bg-shell>
+    </div>
 
-    <app-bg-shell slot="ne" title="Auth · Session" chip="USER" label="Panneau authentification">
+    <div class="col-3 d-flex min-w-0 min-h-0">
+    <app-bg-shell slot="ne" title="Auth · Session" chip="USER" label="Authentication panel">
       <section class="panel panel--in-shell w-100 h-100" aria-labelledby="auth-heading">
         <h2 id="auth-heading" class="visually-hidden">Auth · Session</h2>
         <div class="panel-b">
@@ -91,53 +106,61 @@
               </div>
             </div>
           } @else {
-            <p class="meta mb-0 text-truncate">Visiteur · inscription / connexion · pixel_glass</p>
+            <p class="meta mb-0 text-truncate">Visitor · register / sign in · pixel_glass</p>
           }
-          <div class="ty-actions">
+          <div class="ty-actions d-grid gap-1">
             <button type="button" class="btn btn-sm btn-ghost" (click)="footer('auth')">
-              {{ auth.isLoggedIn() ? 'Session / Déconnexion' : 'Connexion · password_verify' }}
+              {{ auth.isLoggedIn() ? 'Session / Sign out' : 'Sign in · password_verify' }}
             </button>
-            <a class="btn btn-sm btn-ghost text-decoration-none" routerLink="/inscription">Inscription · password_hash</a>
+            <a class="btn btn-sm btn-ghost text-decoration-none" routerLink="/register">Register · password_hash</a>
             <button type="button" class="btn btn-sm btn-ghost" disabled>OAuth2 / Discord</button>
           </div>
-          <p class="meta mb-0 text-truncate">COD_AUTH_PROVIDER · CSRF · LOGIN_ATTEMPT · RG01</p>
+          <p class="meta mb-0">COD_AUTH_PROVIDER · CSRF · LOGIN_ATTEMPT · RG01</p>
         </div>
       </section>
     </app-bg-shell>
+    </div>
 
-    <app-bg-shell slot="east" title="Championship" chip="LB" label="Panneau championnat">
+    <div class="col-4 d-flex min-w-0 min-h-0">
+    <app-bg-shell slot="east" title="Championship" chip="LB" label="Championship panel">
       <section class="panel panel--in-shell w-100 h-100" aria-labelledby="champ-heading">
         <h2 id="champ-heading" class="visually-hidden">Championship</h2>
         <div class="panel-b">
-          <div class="ty-stats" role="group" aria-label="Classements">
-            <div class="stat">
-              <div class="v text-truncate">{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'fr-FR' }}</div>
-              <div class="k">all_time</div>
-              <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpAll()"></i></div>
+          <div class="row row-cols-3 g-1 ty-stats" role="group" aria-label="Leaderboards">
+            <div class="col min-w-0">
+              <div class="stat">
+                <div class="v text-truncate">{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</div>
+                <div class="k">all_time</div>
+                <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpAll()"></i></div>
+              </div>
             </div>
-            <div class="stat">
-              <div class="v">{{ auth.user()?.m4t3r_earned_today ?? ty.dayScore() }}</div>
-              <div class="k">day_24h</div>
-              <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpDay()" style="animation-delay:.15s"></i></div>
+            <div class="col min-w-0">
+              <div class="stat">
+                <div class="v text-truncate">{{ auth.user()?.m4t3r_earned_today ?? ty.dayScore() }}</div>
+                <div class="k">day_24h</div>
+                <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpDay()" style="animation-delay:.15s"></i></div>
+              </div>
             </div>
-            <div class="stat">
-              <div class="v">{{ ty.streakScore() }}</div>
-              <div class="k">streak</div>
-              <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpStreak()" style="animation-delay:.3s"></i></div>
+            <div class="col min-w-0">
+              <div class="stat">
+                <div class="v text-truncate">{{ ty.streakScore() }}</div>
+                <div class="k">streak</div>
+                <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpStreak()" style="animation-delay:.3s"></i></div>
+              </div>
             </div>
           </div>
           @if (ty.error()) {
             <p class="meta text-danger mb-0 text-truncate" role="alert">{{ ty.error() }}</p>
           }
-          <p class="meta mb-0 text-truncate" aria-live="polite">
+          <p class="meta mb-0" aria-live="polite">
             Slot · {{ ty.currentSlot()?.id || '—' }} · {{ ty.currentSlot()?.status || 'todo' }}
-            · jour {{ ty.claimedToday() }}/240 · année {{ ty.yearEarned() | number:'1.0-0':'fr-FR' }}/{{ ty.yearTarget }}
+            · day {{ ty.claimedToday() }}/240 · year {{ ty.yearEarned() | number:'1.0-0':'en-US' }}/{{ ty.yearTarget }}
             ({{ ty.yearProgressPct() }}%)
           </p>
-          <div class="ty-line">
-            <div class="versus">
+          <div class="d-flex flex-column gap-1 min-w-0">
+            <div class="versus mb-0">
               <div class="min-w-0">
-                <p class="fw-semibold mb-0 text-truncate">toi</p>
+                <p class="fw-semibold mb-0 text-truncate">you</p>
                 <p class="meta mb-0">FK_CHALLENGER</p>
               </div>
               <div class="vs flex-shrink-0" aria-hidden="true">VS</div>
@@ -146,7 +169,7 @@
                 <p class="meta mb-0">ADMIN_GLOBAL</p>
               </div>
             </div>
-            <button type="button" class="btn btn-sm btn-gold ty-submit" (click)="footer('challenge')">Lancer CHALLENGE</button>
+            <button type="button" class="btn btn-sm btn-gold" (click)="footer('challenge')">Start CHALLENGE</button>
           </div>
           <div class="ty-line">
             <span class="meta text-truncate">NBR_WAGER 1–100 · slots_done · OPEN</span>
@@ -158,10 +181,12 @@
         </div>
       </section>
     </app-bg-shell>
+    </div>
   </div>
 
-  <div class="band-mid">
-    <app-bg-shell slot="sw" title="Chat · shell Ubuntu" chip="PillzBit" label="Shell Merise">
+  <div class="row g-1 flex-nowrap band-mid">
+    <div class="col-6 d-flex min-w-0 min-h-0">
+    <app-bg-shell slot="sw" title="Chat · shell Ubuntu" chip="PillzBit" label="Merise shell">
       <section class="panel panel--in-shell p-0 w-100 h-100" aria-labelledby="shell-heading">
         <h2 id="shell-heading" class="visually-hidden">Chat · shell Ubuntu cypherpunk</h2>
         <div class="shell border-0 rounded-0">
@@ -172,43 +197,46 @@
             <div class="cursor-blink muted" aria-hidden="true">$ </div>
           </div>
           <div class="shell-input">
-            <label class="visually-hidden" for="shell-in">Commande Merise</label>
+            <label class="visually-hidden" for="shell-in">Merise command</label>
             <span class="cmd" aria-hidden="true">$</span>
             <input id="shell-in" name="shell" type="text" class="min-w-0" placeholder="merise query…" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" />
           </div>
         </div>
       </section>
     </app-bg-shell>
-    <app-bg-shell slot="se" title="Arena status · 5+1" chip="SLOT" label="Statut arène spatiale">
+    </div>
+    <div class="col-6 d-flex min-w-0 min-h-0">
+    <app-bg-shell slot="se" title="Arena status · 5+1" chip="SLOT" label="Spatial arena status">
       <section class="panel panel--in-shell p-0 w-100 h-100" aria-labelledby="stage-heading">
-        <h2 id="stage-heading" class="visually-hidden">Three.js · escalier 5+1 · spatial</h2>
+        <h2 id="stage-heading" class="visually-hidden">Three.js · 5+1 stairs · spatial</h2>
         <div class="stage3d stage3d--live" aria-label="Escalier TreeYear spatial browsing">
           <div class="stage3d-top">
-            <div class="stage-label text-truncate">Arène centrale · shells sur fond blanc</div>
+            <div class="stage-label text-truncate">Central arena · live scene</div>
             <div class="m4t3r-hud">NBR_REWARD = 1</div>
           </div>
           <div class="stage3d-canvas" aria-hidden="true"></div>
           <div class="stage3d-bottom">
             <div class="ty-line">
-              <strong class="text-truncate">atome courant · PillzBit · spatial browse</strong>
+              <strong class="text-truncate">current atom · PillzBit · spatial browse</strong>
               <span class="code-chip">{{ ty.currentSlot()?.status || 'todo' }}</span>
               <span class="code-chip">CLAIMED {{ ty.currentSlot()?.m4t3r_claimed ?? 0 }}</span>
               <span class="code-chip">R4V3chain</span>
               <span class="code-chip">AUDIO_REDEEM</span>
-              <span class="legend-inline"><i class="sw" style="background:var(--past);color:var(--past)"></i>passé</span>
-              <span class="legend-inline"><i class="sw" style="background:var(--gold);color:var(--gold)"></i>courant</span>
-              <span class="legend-inline"><i class="sw" style="background:var(--next);color:var(--next)"></i>bientôt</span>
+              <span class="legend-inline"><i class="sw" style="background:var(--past);color:var(--past)"></i>past</span>
+              <span class="legend-inline"><i class="sw" style="background:var(--gold);color:var(--gold)"></i>now</span>
+              <span class="legend-inline"><i class="sw" style="background:var(--next);color:var(--next)"></i>soon</span>
             </div>
           </div>
         </div>
       </section>
     </app-bg-shell>
+    </div>
   </div>
 </main>
 
-<app-bg-shell slot="dock" title="Actions TreeYear" chip="FOOTER" label="Barre d’actions">
+<app-bg-shell slot="dock" title="TreeYear actions" chip="FOOTER" label="Action bar">
   <footer class="ty-footer ty-footer--fit anim-in d5">
-    <nav class="ty-line" aria-label="Actions TreeYear">
+    <nav class="ty-line flex-nowrap" aria-label="TreeYear actions">
       <button type="button" class="nav-link btn btn-link active" (click)="footer('apply')">Apply</button>
       <button type="button" class="nav-link btn btn-link" (click)="quickClaim()">Claim</button>
       <button type="button" class="nav-link btn btn-link" (click)="footer('skuad')">Skuad</button>
@@ -217,7 +245,7 @@
       <button type="button" class="nav-link btn btn-link" (click)="footer('export')">PWA</button>
       <button type="button" class="nav-link btn btn-link" (click)="footer('settings')">Settings</button>
     </nav>
-    <div class="ty-line ty-line--end" aria-hidden="true">
+    <div class="ty-line ty-line--end d-none d-xxl-flex" aria-hidden="true">
       <span class="code-chip">PLAYER_SEED</span>
       <span class="code-chip">ASSET_3D×10</span>
       <span class="meta text-nowrap">Angular · Bootstrap · W3C</span>

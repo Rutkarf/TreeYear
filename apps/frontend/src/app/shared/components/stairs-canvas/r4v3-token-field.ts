@@ -80,6 +80,9 @@ export class R4v3TokenField {
   private elapsed = 0;
   private motion = true;
   private pickupIndex = -1;
+  private collected: Uint8Array = new Uint8Array(0);
+  private plus?: THREE.Sprite;
+  private plusLife = 0;
 
   constructor() {
     this.root.name = 'r4v3-token-instances';
@@ -118,6 +121,7 @@ export class R4v3TokenField {
       }
     }
     this.ensurePickupCell();
+    this.collected = new Uint8Array(this.cells.length);
 
     const count = this.cells.length;
     if (count === 0) return;
@@ -170,6 +174,7 @@ export class R4v3TokenField {
 
   /** Near-LOD spin + bob — same motion model as R4V3chain tickVisuals. */
   tick(deltaSeconds: number): void {
+    this.fadePlus(deltaSeconds);
     const mesh = this.mesh;
     if (!this.motion || !mesh || this.cells.length === 0) return;
     this.elapsed += deltaSeconds;
@@ -178,15 +183,115 @@ export class R4v3TokenField {
     const t = this.elapsed;
     for (let i = 0; i < this.cells.length; i++) {
       const c = this.cells[i];
-      const s = i === this.pickupIndex ? PICKUP_SCALE : 1;
-      const bobY = Math.sin(t * BOB_FREQUENCY + c.phase) * BOB_AMPLITUDE;
-      this.dummy.position.set(c.x, tokenY + bobY, c.z);
-      this.dummy.rotation.set(0, t * c.speed + c.phase, 0);
-      this.dummy.scale.set(s, HEIGHT_MULTIPLIER * s, s);
+      if (this.collected[i]) {
+        this.dummy.position.set(c.x, tokenY - 4, c.z);
+        this.dummy.rotation.set(0, 0, 0);
+        this.dummy.scale.set(0, 0, 0);
+      } else {
+        const s = i === this.pickupIndex ? PICKUP_SCALE : 1;
+        const bobY = Math.sin(t * BOB_FREQUENCY + c.phase) * BOB_AMPLITUDE;
+        this.dummy.position.set(c.x, tokenY + bobY, c.z);
+        this.dummy.rotation.set(0, t * c.speed + c.phase, 0);
+        this.dummy.scale.set(s, HEIGHT_MULTIPLIER * s, s);
+      }
       this.dummy.updateMatrix();
       mesh.setMatrixAt(i, this.dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /**
+   * Ramasse les jetons croisés par l’O.V.N.I., comme la traînée R4V3chain :
+   * chaque case dont le centre est à portée du segment de déplacement disparaît.
+   */
+  collectAlong(x0: number, z0: number, x1: number, z1: number): number {
+    const step = Math.hypot(x1 - x0, z1 - z0);
+    if (step < 0.02 || step > 1.6) return 0;
+    const mesh = this.mesh;
+    if (!mesh || this.collected.length !== this.cells.length) return 0;
+    const reach = TY_CELL_SIZE * 0.48;
+    const reach2 = reach * reach;
+    let n = 0;
+    let fx = x1;
+    let fz = z1;
+    for (let i = 0; i < this.cells.length; i++) {
+      if (this.collected[i]) continue;
+      const c = this.cells[i];
+      if (this.distToSegment2(c.x, c.z, x0, z0, x1, z1) > reach2) continue;
+      this.collected[i] = 1;
+      this.dummy.position.set(c.x, TY_GROUND_Y - 4, c.z);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.set(0, 0, 0);
+      this.dummy.updateMatrix();
+      mesh.setMatrixAt(i, this.dummy.matrix);
+      fx = c.x;
+      fz = c.z;
+      n++;
+    }
+    if (n > 0) {
+      mesh.instanceMatrix.needsUpdate = true;
+      this.flashPlus(fx, fz, n);
+    }
+    return n;
+  }
+
+  private distToSegment2(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
+    const abx = bx - ax;
+    const abz = bz - az;
+    const ab2 = abx * abx + abz * abz;
+    const t = ab2 < 1e-8 ? 0 : Math.min(1, Math.max(0, ((px - ax) * abx + (pz - az) * abz) / ab2));
+    const dx = px - (ax + abx * t);
+    const dz = pz - (az + abz * t);
+    return dx * dx + dz * dz;
+  }
+
+  private flashPlus(x: number, z: number, count: number): void {
+    if (!this.plus) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, 128, 64);
+      ctx.font = '700 42px Inter, sans-serif';
+      ctx.fillStyle = '#d9b340';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('+1', 64, 32);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.name = 'm4t3r-pickup-plus-one';
+      sprite.scale.set(0.55, 0.28, 1);
+      sprite.renderOrder = 6;
+      this.plus = sprite;
+      this.root.add(sprite);
+    }
+    const label = count > 1 ? `+${count}` : '+1';
+    const map = this.plus.material.map;
+    const ctx = map?.image instanceof HTMLCanvasElement ? map.image.getContext('2d') : null;
+    if (ctx && map) {
+      ctx.clearRect(0, 0, 128, 64);
+      ctx.font = '700 42px Inter, sans-serif';
+      ctx.fillStyle = '#d9b340';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 64, 32);
+      map.needsUpdate = true;
+    }
+    this.plus.position.set(x, TY_GROUND_Y + 0.85, z);
+    this.plus.material.opacity = 1;
+    this.plus.visible = true;
+    this.plusLife = 0.7;
+  }
+
+  private fadePlus(dt: number): void {
+    if (!this.plus || this.plusLife <= 0) return;
+    this.plusLife = Math.max(0, this.plusLife - dt);
+    this.plus.position.y += dt * 0.55;
+    this.plus.material.opacity = this.plusLife / 0.7;
+    this.plus.visible = this.plusLife > 0;
   }
 
   tokenCount(): number {
@@ -224,9 +329,15 @@ export class R4v3TokenField {
   }
 
   dispose(): void {
+    if (this.plus) {
+      this.plus.material.map?.dispose();
+      this.plus.material.dispose();
+      this.plus = undefined;
+    }
     if (this.root.parent) this.root.parent.remove(this.root);
     this.disposeMesh();
     this.cells.length = 0;
+    this.collected = new Uint8Array(0);
   }
 
   private disposeMesh(): void {

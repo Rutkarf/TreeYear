@@ -17,7 +17,7 @@ class TagsController extends BaseApiController
         $uid = $this->currentUserId();
         $name = trim((string) ($this->jsonBody()['name'] ?? ''));
         if ($name === '' || mb_strlen($name) > 40) {
-            return $this->fail('Nom de tag invalide', 422, 'VALIDATION');
+            return $this->fail('Invalid tag name', 422, 'VALIDATION');
         }
         $db = db_connect();
         $db->table('tags')->insert([
@@ -38,7 +38,7 @@ class TagsController extends BaseApiController
         $task = $db->table('tasks')->where(['id' => $taskId, 'user_id' => $uid])->get()->getRowArray();
         $tag = $db->table('tags')->where(['id' => $tagId, 'user_id' => $uid])->get()->getRowArray();
         if (! $task || ! $tag) {
-            return $this->fail('Tâche ou tag introuvable', 404, 'NOT_FOUND');
+            return $this->fail('Task or tag not found', 404, 'NOT_FOUND');
         }
         $exists = $db->table('task_tags')->where(['task_id' => $taskId, 'tag_id' => $tagId])->countAllResults();
         if ($exists === 0) {
@@ -54,7 +54,7 @@ class TagsController extends BaseApiController
         $db = db_connect();
         $task = $db->table('tasks')->where(['id' => $taskId, 'user_id' => $uid])->get()->getRowArray();
         if (! $task) {
-            return $this->fail('Tâche introuvable', 404, 'NOT_FOUND');
+            return $this->fail('Task not found', 404, 'NOT_FOUND');
         }
         $db->table('task_tags')->where(['task_id' => $taskId, 'tag_id' => $tagId])->delete();
 

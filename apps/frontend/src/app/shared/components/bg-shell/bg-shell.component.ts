@@ -70,7 +70,7 @@ const SLOT_INSPECT: Record<
           (dblclick)="resetToSlot($event)"
           [attr.title]="chromeTitle"
         >
-          <span class="ty-bg-shell__grip" aria-hidden="true" title="Déplacer">
+          <span class="ty-bg-shell__grip" aria-hidden="true" title="Move">
             <i></i><i></i><i></i>
           </span>
           <h2 class="ty-bg-shell__title">{{ title }}</h2>
@@ -82,8 +82,8 @@ const SLOT_INSPECT: Record<
             class="ty-bg-shell__inspect"
             (click)="inspect($event)"
             (pointerdown)="$event.stopPropagation()"
-            aria-label="Inspecter ce composant"
-            title="Inspecter (clic droit / appui long)"
+            aria-label="Inspect this component"
+            title="Inspect (right-click / long-press)"
           >
             ⌕
           </button>
@@ -93,8 +93,8 @@ const SLOT_INSPECT: Record<
               class="ty-bg-shell__reset"
               (click)="resetToSlot($event)"
               (pointerdown)="$event.stopPropagation()"
-              aria-label="Réancrer au slot spatial"
-              title="Réancrer"
+              aria-label="Snap back to the spatial slot"
+              title="Snap back"
             >
               ⌖
             </button>
@@ -166,8 +166,8 @@ const SLOT_INSPECT: Record<
         background:
           linear-gradient(
             165deg,
-            color-mix(in srgb, var(--ty-baltic, #1a598c) 58%, #070b10) 0%,
-            color-mix(in srgb, #070b10 86%, var(--ty-baltic, #1a598c)) 100%
+            color-mix(in srgb, #16324d 48%, transparent) 0%,
+            color-mix(in srgb, #070b10 40%, transparent) 100%
           );
         box-shadow:
           0 10px 28px rgba(0, 0, 0, 0.35),
@@ -175,6 +175,15 @@ const SLOT_INSPECT: Record<
         overflow: hidden;
         color: var(--fog-1, #e8eef5);
         transform-style: preserve-3d;
+      }
+
+      /* Arena monitor: chrome stays solid, the body is a window onto the live scene */
+      :host([data-bg-slot='se']) .ty-bg-shell {
+        background: transparent;
+      }
+
+      :host([data-bg-slot='se']) .ty-bg-shell__chrome {
+        background: color-mix(in srgb, #101820 92%, var(--ty-baltic, #1a598c));
       }
 
       :host([data-bg-slot='north']) .ty-bg-shell,
@@ -192,7 +201,7 @@ const SLOT_INSPECT: Record<
         flex: 0 0 auto;
         padding: 0.4rem 0.65rem;
         border-bottom: 1px solid rgba(217, 179, 64, 0.22);
-        background: color-mix(in srgb, var(--ty-baltic, #1a598c) 38%, rgba(7, 11, 16, 0.88));
+        background: color-mix(in srgb, #101820 58%, transparent);
         cursor: default;
         user-select: none;
         touch-action: none;
@@ -226,6 +235,13 @@ const SLOT_INSPECT: Record<
 
       :host-context(app-root.ty-center-space) .ty-bg-shell__grip i {
         background: rgba(255, 224, 138, 0.95);
+      }
+
+      @media (max-width: 1399.98px) {
+        .ty-bg-shell__chrome {
+          padding: 0.22rem 0.45rem;
+          gap: 0.3rem;
+        }
       }
 
       .ty-bg-shell__title {
@@ -362,7 +378,7 @@ export class BgShellComponent implements OnInit, OnDestroy {
 
   get chromeTitle(): string {
     if (this.spatial) {
-      return 'Glisser · clic droit / appui long = inspecter · double-clic = réancrer';
+      return 'Drag · right-click / long-press = inspect · double-click = snap back';
     }
     return 'Clic droit / appui long = inspecter · ' + (this.title || 'composant');
   }

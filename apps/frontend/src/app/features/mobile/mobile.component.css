@@ -150,8 +150,8 @@
 .phone-header {
   border-bottom: 1px solid var(--stroke);
   background: color-mix(in srgb, var(--shell-bg, #070b10) 78%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   padding: 0.55rem 0.55rem 0.4rem;
   z-index: 2;
   min-width: 0;
@@ -336,8 +336,8 @@
 .dock {
   border-top: 1px solid var(--stroke);
   background: color-mix(in srgb, var(--shell-bg, #070b10) 78%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   padding: 0.3rem 0.25rem 0.45rem;
   z-index: 2;
 }

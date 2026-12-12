@@ -191,6 +191,13 @@
   background-size: 180px 180px;
 }
 
+.ty-baltic-backdrop:not(.is-on) .ty-trident-horizon,
+.ty-baltic-backdrop:not(.is-on) .ty-trident-bloom,
+.ty-baltic-backdrop:not(.is-on) .ty-trident-stars,
+.ty-baltic-backdrop:not(.is-on) .ty-trident-spark {
+  animation: none;
+}
+
 .ty-trident-vignette {
   background: radial-gradient(
     ellipse 70% 60% at 50% 45%,

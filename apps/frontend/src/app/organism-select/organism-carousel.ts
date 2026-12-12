@@ -74,8 +74,15 @@ export class OrganismCarousel {
     this.canvas = canvas;
     if (!this.renderer || this.renderer.domElement !== canvas) {
       this.renderer?.dispose();
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      this.renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: false,
+        alpha: false,
+        stencil: false,
+        powerPreference: 'low-power',
+        precision: 'mediump',
+      });
+      this.renderer.setPixelRatio(1);
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.5;
@@ -203,6 +210,8 @@ export class OrganismCarousel {
 
   dispose(): void {
     this.disposed = true;
+    if (this.holdTimer) window.clearTimeout(this.holdTimer);
+    this.holdTimer = 0;
     if (this.onFrame != null) {
       cancelAnimationFrame(this.onFrame);
       this.onFrame = null;
@@ -455,8 +464,15 @@ export class OrganismCarousel {
     }
   }
 
+  private holdTimer = 0;
+
   private animate = (): void => {
     if (this.disposed) return;
+    if (document.hidden) {
+      this.onFrame = null;
+      this.holdTimer = window.setTimeout(() => this.animate(), 480);
+      return;
+    }
     this.onFrame = requestAnimationFrame(this.animate);
     const dt = Math.min(0.05, Math.max(0.001, this.clock.getDelta()));
     const t = this.clock.elapsedTime;

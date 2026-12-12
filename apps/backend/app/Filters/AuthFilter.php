@@ -17,7 +17,7 @@ class AuthFilter implements FilterInterface
                 ->setJSON([
                     'ok' => false,
                     'error' => 'UNAUTHORIZED',
-                    'message' => 'Connexion requise (RG02).',
+                    'message' => 'Sign-in required (RG02).',
                 ]);
         }
     }

@@ -5,7 +5,7 @@ export interface BlockMinute {
   role: 'focus' | 'pause';
   from: string;
   to: string;
-  state: 'tenu' | 'en cours' | 'à venir' | 'pause';
+  state: 'held' | 'in progress' | 'upcoming' | 'pause';
 }
 
 export interface BlockHistory {
@@ -37,11 +37,11 @@ export function blockHistory(offset: number, step: number, now = new Date()): Bl
   for (let i = 0; i < 6; i++) {
     const role: BlockMinute['role'] = i < 5 ? 'focus' : 'pause';
     let state: BlockMinute['state'];
-    if (tone === 'next') state = 'à venir';
-    else if (tone === 'past') state = role === 'pause' ? 'pause' : 'tenu';
-    else if (i < cursor) state = role === 'pause' ? 'pause' : 'tenu';
-    else if (i === cursor) state = 'en cours';
-    else state = 'à venir';
+    if (tone === 'next') state = 'upcoming';
+    else if (tone === 'past') state = role === 'pause' ? 'pause' : 'held';
+    else if (i < cursor) state = role === 'pause' ? 'pause' : 'held';
+    else if (i === cursor) state = 'in progress';
+    else state = 'upcoming';
     minutes.push({
       n: i + 1,
       role,

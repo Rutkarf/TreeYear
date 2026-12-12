@@ -26,21 +26,20 @@
   align-items: center;
   gap: 0.22rem 0.35rem;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   flex: 0 0 auto;
-  max-height: 2.7rem;
 }
 
 .task-board__models,
 .task-board__filters,
 .task-board__bulk {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.2rem;
   align-items: center;
   min-width: 0;
-  overflow: hidden;
-  flex: 0 1 auto;
+  overflow: visible;
+  flex: 1 1 auto;
 }
 
 .task-board__toolbar .btn {
@@ -63,11 +62,11 @@
 .task-board__list {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .task-board__table-wrap {
-  overflow: hidden;
+  overflow: auto;
 }
 
 .task-board__table {
@@ -82,7 +81,7 @@
   border-bottom: 1px solid var(--stroke);
   text-align: left;
   vertical-align: middle;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .task-board__table th {
@@ -111,11 +110,9 @@
 }
 
 .task-board__columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.28rem;
-  overflow: hidden;
-  padding-bottom: 0;
+  min-height: 0;
+  overflow: auto;
+  align-items: stretch;
 }
 
 .task-board__column {
@@ -201,11 +198,14 @@
   margin: 0;
   flex: 1 1 0;
   min-width: 0;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 650;
-  white-space: nowrap;
+  line-height: 1.25;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .task-card .meta,
@@ -214,10 +214,10 @@
 }
 
 .task-card .meta {
-  max-width: 5.5rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 7.5rem;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: right;
 }
 
 .task-board .task-item {
@@ -265,8 +265,15 @@
   font-size: 0.58rem;
 }
 
-.pillz-task__minute span:nth-child(n + 3) {
+.pillz-task__minute span:nth-child(n + 2) {
   display: none;
+}
+
+@media (max-height: 860px) {
+  .pillz-task__minutes,
+  .pillz-task__rail {
+    display: none;
+  }
 }
 
 .pillz-task__minute.is-on,

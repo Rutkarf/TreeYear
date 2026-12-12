@@ -18,7 +18,7 @@ class PublicController extends BaseApiController
             $scope = $aliases[$scope];
         }
         if (! in_array($scope, ['all_time', 'day_24h', 'streak'], true)) {
-            return $this->fail('scope invalide', 422, 'VALIDATION');
+            return $this->fail('Invalid scope', 422, 'VALIDATION');
         }
 
         $db = db_connect();
@@ -39,7 +39,7 @@ class PublicController extends BaseApiController
         $users = new UserModel();
         $user = $users->where('pseudo', $pseudo)->first();
         if (! $user || ! (int) $user['leaderboard_public']) {
-            return $this->fail('Joueur introuvable', 404, 'NOT_FOUND');
+            return $this->fail('Player not found', 404, 'NOT_FOUND');
         }
         $db = db_connect();
         $stats = [];

@@ -46,13 +46,26 @@ export class TaskBoardComponent {
   readonly minute = signal(1);
 
   readonly columns: { id: TaskStatus; label: string }[] = [
-    { id: 'A_FAIRE', label: 'À faire' },
-    { id: 'EN_COURS', label: 'En cours' },
-    { id: 'TERMINE', label: 'Terminé' },
+    { id: 'A_FAIRE', label: 'To do' },
+    { id: 'EN_COURS', label: 'In progress' },
+    { id: 'TERMINE', label: 'Done' },
   ];
 
   readonly filters: ('ALL' | TaskStatus)[] = ['ALL', 'A_FAIRE', 'EN_COURS', 'TERMINE'];
   readonly priorityFilters: ('ALL' | TaskPriority)[] = ['ALL', 'BASSE', 'MOYENNE', 'HAUTE'];
+
+  statusLabel(value: string): string {
+    if (value === 'ALL') return 'All';
+    return this.columns.find((column) => column.id === value)?.label ?? value;
+  }
+
+  priorityLabel(value: string): string {
+    if (value === 'ALL') return 'Priority';
+    if (value === 'BASSE') return 'Low';
+    if (value === 'MOYENNE') return 'Medium';
+    if (value === 'HAUTE') return 'High';
+    return value;
+  }
 
   private drag: { id: number; pointerId: number; x: number; y: number; moved: boolean } | null = null;
   private rail: { pointerId: number; x: number; carry: number } | null = null;
@@ -64,7 +77,7 @@ export class TaskBoardComponent {
       if (!tick || tick.seq === this.seenSpatial || !tick.node.history) return;
       this.seenSpatial = tick.seq;
       this.history.set(tick.node.history);
-      this.minute.set(tick.node.history.minutes.find((item) => item.state === 'en cours')?.n ?? 1);
+      this.minute.set(tick.node.history.minutes.find((item) => item.state === 'in progress')?.n ?? 1);
       this.setView('kanban');
     });
   }
@@ -106,10 +119,6 @@ export class TaskBoardComponent {
     if (priority === 'HAUTE') return 'b-haute';
     if (priority === 'MOYENNE') return 'b-moy';
     return 'b-ok';
-  }
-
-  statusLabel(status: TaskStatus) {
-    return this.columns.find((column) => column.id === status)?.label ?? status;
   }
 
   onCardPointerDown(event: PointerEvent, task: Task) {

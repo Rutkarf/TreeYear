@@ -12,7 +12,7 @@ import { AuthService } from '../../core/services/auth.service';
     <main class="auth-page anim-in container">
       <section class="panel auth-card mx-auto" aria-labelledby="login-heading">
         <div class="panel-h">
-          <h1 id="login-heading" class="h6 mb-0">Connexion</h1>
+          <h1 id="login-heading" class="h6 mb-0">Sign in</h1>
           <span class="code-chip">T03 · RG02</span>
         </div>
         <div class="panel-b">
@@ -20,15 +20,15 @@ import { AuthService } from '../../core/services/auth.service';
           <form (submit)="$event.preventDefault(); submit()">
             <label class="form-label meta" for="login-email">E-mail</label>
             <input id="login-email" name="email" class="form-control field mb-2" type="email" autocomplete="username" [(ngModel)]="email" required />
-            <label class="form-label meta" for="login-password">Mot de passe</label>
+            <label class="form-label meta" for="login-password">Password</label>
             <input id="login-password" name="password" class="form-control field mb-3" type="password" autocomplete="current-password" [(ngModel)]="password" required minlength="8" />
             @if (auth.error()) {
               <p class="meta mb-2" style="color:var(--danger)" role="alert">{{ auth.error() }}</p>
             }
-            <button type="submit" class="btn btn-sm btn-gold w-100 mb-2">Connexion</button>
+            <button type="submit" class="btn btn-sm btn-gold w-100 mb-2">Sign in</button>
           </form>
-          <a routerLink="/inscription" class="meta">Pas de compte ? Inscription</a>
-          <p class="meta mt-3 mb-0">Démo · demo&#64;resurgences.local / DemoResurgences2027!</p>
+          <a routerLink="/register" class="meta">No account yet? Register</a>
+          <p class="meta mt-3 mb-0">Demo · demo&#64;resurgences.local / DemoResurgences2027!</p>
         </div>
       </section>
     </main>
@@ -38,9 +38,11 @@ import { AuthService } from '../../core/services/auth.service';
       .auth-page {
         height: 100%;
         min-height: 0;
-        display: grid;
-        place-items: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         padding: 1rem;
+        overflow: auto;
       }
       .auth-card {
         width: min(420px, 100%);

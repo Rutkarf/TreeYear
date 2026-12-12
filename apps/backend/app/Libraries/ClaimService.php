@@ -25,12 +25,12 @@ class ClaimService
             if (! $slot || (int) $slot['user_id'] !== $userId) {
                 $db->transRollback();
 
-                return ['ok' => false, 'status' => 404, 'error' => 'Slot introuvable ou non autorisé', 'code' => 'NOT_FOUND'];
+                return ['ok' => false, 'status' => 404, 'error' => 'Slot not found or not allowed', 'code' => 'NOT_FOUND'];
             }
             if ($slot['status'] !== 'done') {
                 $db->transRollback();
 
-                return ['ok' => false, 'status' => 422, 'error' => 'Claim uniquement si status=done', 'code' => 'NOT_DONE'];
+                return ['ok' => false, 'status' => 422, 'error' => 'Claim is only allowed when status=done', 'code' => 'NOT_DONE'];
             }
 
             $claims = new FaucetClaimModel();
@@ -58,7 +58,7 @@ class ClaimService
             if ((int) $user['m4t3r_earned_today'] >= 240) {
                 $db->transRollback();
 
-                return ['ok' => false, 'status' => 422, 'error' => 'Cap journalier 240 M4T3R atteint', 'code' => 'DAILY_CAP'];
+                return ['ok' => false, 'status' => 422, 'error' => 'Daily cap of 240 M4T3R reached', 'code' => 'DAILY_CAP'];
             }
 
             $txid = 'mock_' . bin2hex(random_bytes(8));
@@ -109,7 +109,7 @@ class ClaimService
             if ($db->transStatus() === false) {
                 $db->transRollback();
 
-                return ['ok' => false, 'status' => 500, 'error' => 'Transaction claim échouée', 'code' => 'TX_FAIL'];
+                return ['ok' => false, 'status' => 500, 'error' => 'Claim transaction failed', 'code' => 'TX_FAIL'];
             }
             $db->transCommit();
 
@@ -149,7 +149,7 @@ class ClaimService
                 ];
             }
 
-            return ['ok' => false, 'status' => 500, 'error' => 'Claim impossible', 'code' => 'SERVER'];
+            return ['ok' => false, 'status' => 500, 'error' => 'Claim failed', 'code' => 'SERVER'];
         }
     }
 

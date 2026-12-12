@@ -80,7 +80,7 @@ const MOTIF_LINE = [
   { id: 'circuit', label: 'Circuit' },
   { id: 'famille', label: 'Famille' },
   { id: 'identifiant', label: 'Identifiant' },
-  { id: 'resume', label: 'Résumé' },
+  { id: 'resume', label: 'Summary' },
   { id: 'origine', label: 'Origine' },
   { id: 'neurones', label: 'Neurones' },
   { id: 'synapses', label: 'Synapses' },
@@ -93,7 +93,7 @@ const BRAIN_LINE = [
   { id: 'atlas', label: 'Atlas' },
   { id: 'famille', label: 'Famille' },
   { id: 'identifiant', label: 'Identifiant' },
-  { id: 'resume', label: 'Résumé' },
+  { id: 'resume', label: 'Summary' },
   { id: 'origine', label: 'Origine' },
   { id: 'effectif', label: 'Effectif' },
   { id: 'maille', label: 'Maille' },
@@ -177,7 +177,7 @@ function buildGlobalIndex(): GlobalHit[] {
       kind: 'brain',
       kindLabel: 'Atlas',
       label: b.name,
-      detail: `${b.sourceSpecies} · ${b.proxyCount.toLocaleString('fr-FR')}`,
+      detail: `${b.sourceSpecies} · ${b.proxyCount.toLocaleString('en-US')}`,
       haystack: [b.name, b.key, b.subtitle, b.sourceSpecies, b.mesh, slot?.label, slot?.placeholder].join(' '),
     };
   });
@@ -219,6 +219,8 @@ function suggestFrom(list: string[], query: string, limit = 8): string[] {
 export class OrganismSelectDrawer implements OnDestroy {
   readonly show = input(false);
   readonly phase = input<'staged' | 'arriving' | 'settled' | 'leaving'>('settled');
+  /** Backdrop fumé : pas le carrousel sélectionnable. */
+  readonly smoked = input(false);
   readonly choisi = output<string>();
   readonly ferme = output<void>();
 
@@ -279,21 +281,21 @@ export class OrganismSelectDrawer implements OnDestroy {
   readonly searchFields = [
     {
       part: 0,
-      label: 'Taxonomie',
-      placeholder: 'espèce, règne…',
-      aria: 'Taxonomie, premier terme de l’O.V.N.I.',
+      label: 'Taxonomy',
+      placeholder: 'species, kingdom…',
+      aria: 'Taxonomy, first term of the O.V.N.I.',
     },
     {
       part: 1,
       label: 'Motif ROI LIF',
       placeholder: 'circuit, sommeil…',
-      aria: 'Motif ROI LIF, deuxième terme de l’O.V.N.I.',
+      aria: 'ROI LIF motif, second term of the O.V.N.I.',
     },
     {
       part: 2,
-      label: 'Atlas cérébral',
+      label: 'Brain atlas',
       placeholder: 'FlyWire, Yeo…',
-      aria: 'Atlas cérébral, troisième terme de l’O.V.N.I.',
+      aria: 'Brain atlas, third term of the O.V.N.I.',
     },
   ] as const;
   readonly searchParts = signal<[string, string, string]>(['', '', '']);
@@ -720,9 +722,9 @@ export class OrganismSelectDrawer implements OnDestroy {
     if (fieldId === 'identifiant') return uniqueStrings(open.map((b) => b.key));
     if (fieldId === 'resume') return uniqueStrings(open.map((b) => b.subtitle));
     if (fieldId === 'origine') return uniqueStrings(open.map((b) => b.sourceSpecies));
-    if (fieldId === 'effectif') return uniqueStrings(open.map((b) => b.proxyCount.toLocaleString('fr-FR')));
+    if (fieldId === 'effectif') return uniqueStrings(open.map((b) => b.proxyCount.toLocaleString('en-US')));
     if (fieldId === 'maille') return uniqueStrings(open.map((b) => b.mesh));
-    if (fieldId === 'vnc') return ['absente', 'présente'];
+    if (fieldId === 'vnc') return ['absent', 'present'];
     if (fieldId === 'statut') return uniqueStrings(open.map((b) => this.statusLabel(b.status)));
     return [];
   }
@@ -780,9 +782,9 @@ export class OrganismSelectDrawer implements OnDestroy {
   }
 
   axisHint(): string {
-    if (this.axis() === 'motif') return 'Aperçu · la ligne jaune se tire au dé';
-    if (this.axis() === 'brain') return 'Aperçu · la ligne bleue se tire au dé';
-    return 'Aperçu · la ligne verte se tire au dé';
+    if (this.axis() === 'motif') return 'Preview · the yellow row is rolled with the die';
+    if (this.axis() === 'brain') return 'Preview · the blue row is rolled with the die';
+    return 'Preview · the green row is rolled with the die';
   }
 
   axisCounterLabel(): string {
@@ -800,9 +802,9 @@ export class OrganismSelectDrawer implements OnDestroy {
 
   confirmLabel(): string {
     const ax = this.axis();
-    if (ax === 'motif') return 'Valider ce motif';
-    if (ax === 'brain') return 'Valider cet atlas';
-    return this.selectedItem()?.kind === 'taxon' ? 'Entrer dans ce taxon' : 'Valider l’espèce';
+    if (ax === 'motif') return 'Confirm this motif';
+    if (ax === 'brain') return 'Confirm this atlas';
+    return this.selectedItem()?.kind === 'taxon' ? 'Enter this taxon' : 'Confirm the species';
   }
 
   clearRankQuery(rank: TaxonRank, ev?: Event): void {
@@ -1006,7 +1008,7 @@ export class OrganismSelectDrawer implements OnDestroy {
   }
 
   colCount(rank: TaxonRank): string {
-    return COL_SCALE[rank].toLocaleString('fr-FR');
+    return COL_SCALE[rank].toLocaleString('en-US');
   }
 
   breadcrumb(): { rank: TaxonRank; label: string; value: string }[] {
@@ -1030,7 +1032,7 @@ export class OrganismSelectDrawer implements OnDestroy {
       if (this.source.getItem(i).name === value) {
         this.jumpTo(i);
         this.notice.set(
-          `Avatar ${i + 1} / ${total.toLocaleString('fr-FR')} · ${value} — Entrée pour descendre`,
+          `Avatar ${i + 1} / ${total.toLocaleString('en-US')} · ${value} — Enter to go deeper`,
         );
         return;
       }
@@ -1200,12 +1202,12 @@ export class OrganismSelectDrawer implements OnDestroy {
     const o = item.organism || findOrganism(item.id);
     if (!o) {
       this.notice.set(
-        'Avatar CoL générique — pas encore de moteur LIF. Validez une espèce du catalogue ou Random Pick.',
+        'Generic CoL avatar — no LIF engine yet. Confirm a catalog species or Random Pick.',
       );
       return;
     }
     if (o.status === 'locked') {
-      this.notice.set(`${o.displayName} verrouillé — choisissez une autre espèce.`);
+      this.notice.set(`${o.displayName} locked — choose another species.`);
       return;
     }
     this.pickedOrganismId.set(o.id);
@@ -1395,9 +1397,9 @@ export class OrganismSelectDrawer implements OnDestroy {
       identifiant: active.key,
       resume: active.subtitle,
       origine: active.sourceSpecies,
-      effectif: active.proxyCount.toLocaleString('fr-FR'),
+      effectif: active.proxyCount.toLocaleString('en-US'),
       maille: active.mesh,
-      vnc: active.key === 'malecns_brain_vnc_2026' ? 'présente' : 'absente',
+      vnc: active.key === 'malecns_brain_vnc_2026' ? 'present' : 'absent',
       statut: this.statusLabel(active.status),
     });
     this.searchBrainSlot.set('atlas');
@@ -1408,7 +1410,7 @@ export class OrganismSelectDrawer implements OnDestroy {
   }
 
   statusLabel(s: OrganismStatus): string {
-    if (s === 'ready') return 'Prêt';
+    if (s === 'ready') return 'Ready';
     if (s === 'preview') return 'Teaser';
     return 'CoL';
   }

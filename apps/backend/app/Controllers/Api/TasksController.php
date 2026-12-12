@@ -22,7 +22,7 @@ class TasksController extends BaseApiController
         $model = new TaskModel();
         $task = $model->find($id);
         if (! $task || (int) $task['user_id'] !== $uid) {
-            return $this->fail('Tâche introuvable ou non autorisée (RG05).', 404, 'NOT_FOUND');
+            return $this->fail('Task not found or not allowed (RG05).', 404, 'NOT_FOUND');
         }
         return $this->ok(['task' => $task]);
     }
@@ -38,13 +38,13 @@ class TasksController extends BaseApiController
         $due = $body['due_date'] ?? null;
 
         if ($title === '') {
-            return $this->fail('Titre obligatoire (RG07).', 422, 'VALIDATION');
+            return $this->fail('Title is required (RG07).', 422, 'VALIDATION');
         }
         if (! in_array($status, TaskModel::STATUSES, true)) {
-            return $this->fail('Statut invalide (RG10).', 422, 'VALIDATION');
+            return $this->fail('Invalid status (RG10).', 422, 'VALIDATION');
         }
         if (! in_array($priority, TaskModel::PRIORITIES, true)) {
-            return $this->fail('Priorité invalide (RG11).', 422, 'VALIDATION');
+            return $this->fail('Invalid priority (RG11).', 422, 'VALIDATION');
         }
         if ($due === '') {
             $due = null;
@@ -70,7 +70,7 @@ class TasksController extends BaseApiController
         $model = new TaskModel();
         $task = $model->find($id);
         if (! $task || (int) $task['user_id'] !== $uid) {
-            return $this->fail('Modification refusée (RG05).', 403, 'FORBIDDEN');
+            return $this->fail('Update refused (RG05).', 403, 'FORBIDDEN');
         }
 
         $body = $this->jsonBody();
@@ -78,7 +78,7 @@ class TasksController extends BaseApiController
         if (array_key_exists('title', $body)) {
             $title = trim((string) $body['title']);
             if ($title === '') {
-                return $this->fail('Titre obligatoire (RG07).', 422, 'VALIDATION');
+                return $this->fail('Title is required (RG07).', 422, 'VALIDATION');
             }
             $data['title'] = mb_substr($title, 0, 120);
         }
@@ -87,13 +87,13 @@ class TasksController extends BaseApiController
         }
         if (array_key_exists('status', $body)) {
             if (! in_array($body['status'], TaskModel::STATUSES, true)) {
-                return $this->fail('Statut invalide (RG10).', 422, 'VALIDATION');
+                return $this->fail('Invalid status (RG10).', 422, 'VALIDATION');
             }
             $data['status'] = $body['status'];
         }
         if (array_key_exists('priority', $body)) {
             if (! in_array($body['priority'], TaskModel::PRIORITIES, true)) {
-                return $this->fail('Priorité invalide (RG11).', 422, 'VALIDATION');
+                return $this->fail('Invalid priority (RG11).', 422, 'VALIDATION');
             }
             $data['priority'] = $body['priority'];
         }
@@ -113,7 +113,7 @@ class TasksController extends BaseApiController
         $model = new TaskModel();
         $task = $model->find($id);
         if (! $task || (int) $task['user_id'] !== $uid) {
-            return $this->fail('Suppression refusée (RG06).', 403, 'FORBIDDEN');
+            return $this->fail('Delete refused (RG06).', 403, 'FORBIDDEN');
         }
         $model->delete($id);
         return $this->ok(['deleted' => (int) $id]);
@@ -125,7 +125,7 @@ class TasksController extends BaseApiController
         $model = new TaskModel();
         $task = $model->find($id);
         if (! $task || (int) $task['user_id'] !== $uid) {
-            return $this->fail('Archivage refusé (RG05).', 403, 'FORBIDDEN');
+            return $this->fail('Archive refused (RG05).', 403, 'FORBIDDEN');
         }
         $model->update($id, [
             'archived' => 1,

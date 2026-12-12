@@ -15,12 +15,12 @@ class FaucetController extends BaseApiController
         $wallet = $body['wallet_or_user'] ?? null;
 
         if ($slotId === '') {
-            return $this->fail('slot_id requis', 422, 'VALIDATION');
+            return $this->fail('slot_id is required', 422, 'VALIDATION');
         }
 
         $result = (new ClaimService())->claim($uid, $slotId, is_string($proof) ? $proof : null, is_string($wallet) ? $wallet : null);
         if (! $result['ok']) {
-            return $this->fail($result['error'] ?? 'Claim impossible', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
+            return $this->fail($result['error'] ?? 'Claim failed', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
         }
 
         return $this->ok($result['payload']);

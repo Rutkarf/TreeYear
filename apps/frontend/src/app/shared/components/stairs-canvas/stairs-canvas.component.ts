@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { TreeYearService } from '../../../core/services/treeyear.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { BlockHistory, blockHistory } from '../../minute-block';
 import {
   VirtualJoystickComponent,
@@ -84,10 +85,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   @Output() frameToggle = new EventEmitter<void>();
 
   readonly ty = inject(TreeYearService);
+  private readonly auth = inject(AuthService);
 
   readonly selected = signal<SpatialNode | null>(null);
   readonly hint = signal(
-    'Mini stick sur PillzBot · boost · C incarnate · * clavier · Espace saute',
+    'Mini stick on PillzBot · boost · C incarnate · * keyboard · Space jumps',
   );
   readonly modifyMode = signal(false);
   readonly autoOrbit = signal(false);
@@ -133,9 +135,18 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   /** Integrated GPU / ≤4 cores / ≤4 GB / data-saver: drop shadows, tokens, and blur. */
   private readonly lite = isLowPerf;
   private lastGpu = 0;
+  private holdTimer = 0;
   private resumeFrame: (() => void) | null = null;
+  /** Modales opaques : ne pas animer ni peindre la scène cachée. */
+  private sceneOccluded(): boolean {
+    return !!document.querySelector('.age-call, .fond, .ty-preface:not(.ty-preface--cover)');
+  }
   private readonly onVis = () => {
     if (document.hidden || this.disposed || this.raf) return;
+    if (this.holdTimer) {
+      window.clearTimeout(this.holdTimer);
+      this.holdTimer = 0;
+    }
     this.resumeFrame?.();
   };
   private flying = false;
@@ -149,6 +160,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private gltfRoots: THREE.Object3D[] = [];
   /** R4V3chain standing hexagonal coins — one per floor grid square */
   private r4v3Tokens = new R4v3TokenField();
+  private collectX = Number.NaN;
+  private collectZ = Number.NaN;
   private ground?: THREE.Mesh;
   private readonly chaseCamDesired = new THREE.Vector3();
   private readonly chaseLookAt = new THREE.Vector3();
@@ -247,6 +260,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    if (this.holdTimer) window.clearTimeout(this.holdTimer);
     this.clearInspectLongPress();
     this.resizeObs?.disconnect();
     this.controls?.removeEventListener('start', this.onControlsStart);
@@ -295,9 +309,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       entry.node = node;
       this.selectObject(entry.obj, node, moved && !this.atPickup);
     }
-    const live = history.minutes.find((minute) => minute.state === 'en cours');
+    const live = history.minutes.find((minute) => minute.state === 'in progress');
     this.hint.set(
-      `Palier ${next + 1} · ${history.hour}h bloc ${history.block + 1} · ${live ? live.from + ' en cours' : '6 minutes'}`,
+      `Step ${next + 1} · ${history.hour}h block ${history.block + 1} · ${live ? live.from + ' in progress' : '6 minutes'}`,
     );
   }
 
@@ -305,7 +319,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.focusCam.set(this.compact ? -2.2 : -3.1, this.compact ? 2.2 : 2.4, this.compact ? 4.4 : 4.8);
     this.focusTarget.set(-0.15, 0.15, -0.85);
     this.flying = true;
-    this.hint.set('Vue globale · spatial browsing immersif');
+    this.hint.set('Overview · immersive spatial browsing');
   }
 
   zoomBy(factor: number) {
@@ -319,7 +333,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.focusCam.copy(this.controls.target).add(offset);
     this.focusTarget.copy(this.controls.target);
     this.flying = true;
-    this.hint.set(factor > 1 ? 'Dézoom · PillzBit' : 'Zoom · PillzBit');
+    this.hint.set(factor > 1 ? 'Zoom out · PillzBit' : 'Zoom in · PillzBit');
   }
 
   toggleModify() {
@@ -343,7 +357,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const on = this.starJoystick();
     this.hint.set(
       on
-        ? 'Joystick clavier ON · WASD/flèches = MOVE · IJKL = VIEW · * pour couper'
+        ? 'Keyboard joystick ON · WASD/arrows = MOVE · IJKL = VIEW · * to turn off'
         : 'Joystick clavier OFF · * pour activer · sticks / pad / souris',
     );
     if (!on) this.syncJoystickVisuals(0, 0, 0, 0);
@@ -366,20 +380,20 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const i = BUILD_PIECES.indexOf(this.buildPiece());
     const next = BUILD_PIECES[(i + 1) % BUILD_PIECES.length];
     this.buildPiece.set(next);
-    this.hint.set(`Pièce · ${this.buildPieceLabel()}`);
+    this.hint.set(`Piece · ${this.buildPieceLabel()}`);
     this.refreshGhostGeometry();
   }
 
   buildPieceLabel(): string {
     switch (this.buildPiece()) {
       case 'wall':
-        return 'mur';
+        return 'wall';
       case 'stair':
-        return 'escalier';
+        return 'stair';
       case 'pyramid':
-        return 'pyramide';
+        return 'pyramid';
       default:
-        return 'sol';
+        return 'floor';
     }
   }
 
@@ -406,7 +420,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const mesh = this.userBlocks.get(key);
     if (mesh) {
       this.removeUserBlock(key, mesh);
-      this.hint.set('Bloc cassé · Minecraft break');
+      this.hint.set('Block broken · Minecraft break');
       return;
     }
     const stepHit = this.nearestStepToGhost();
@@ -459,36 +473,23 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     const renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: !this.lite,
+      antialias: false,
       alpha: false,
       stencil: false,
-      powerPreference: this.lite ? 'low-power' : 'high-performance',
-      precision: this.lite ? 'mediump' : 'highp',
+      depth: true,
+      powerPreference: 'low-power',
+      precision: 'mediump',
     });
     this.renderer = renderer;
-    renderer.setPixelRatio(this.lite ? 1 : Math.min(devicePixelRatio, 1.5));
+    renderer.setPixelRatio(1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    if (this.lite) {
-      renderer.toneMapping = THREE.NoToneMapping;
-      renderer.shadowMap.enabled = false;
-    } else {
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.22;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    }
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.enabled = false;
 
     scene.add(new THREE.HemisphereLight(0xc8dcff, 0x1a2430, 0.55));
     const key = new THREE.DirectionalLight(0xfff1d0, 1.45);
     key.position.set(6, 12, 7);
-    key.castShadow = !this.lite;
-    key.shadow.mapSize.set(this.lite ? 256 : 1024, this.lite ? 256 : 1024);
-    key.shadow.camera.near = 1;
-    key.shadow.camera.far = 40;
-    key.shadow.camera.left = -10;
-    key.shadow.camera.right = 10;
-    key.shadow.camera.top = 10;
-    key.shadow.camera.bottom = -10;
+    key.castShadow = false;
     scene.add(key);
     if (!this.lite) {
       const fill = new THREE.DirectionalLight(0x4ba3e3, 0.55);
@@ -503,7 +504,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.registerPick(rim, {
       id: 'light-rim',
       kind: 'light',
-      label: 'Lumière or',
+      label: 'Gold light',
       meta: 'Key light · Or #D9B340',
     });
 
@@ -523,7 +524,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = TY_GROUND_Y;
-    ground.receiveShadow = !this.lite;
+    ground.receiveShadow = false;
     ground.name = 'ground';
     ground.userData['pick'] = true;
     this.ground = ground;
@@ -786,10 +787,17 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     const animate = () => {
       if (this.disposed) return;
-      if (document.hidden) {
+      if (this.holdTimer) {
+        window.clearTimeout(this.holdTimer);
+        this.holdTimer = 0;
+      }
+      if (document.hidden || this.sceneOccluded()) {
+        cancelAnimationFrame(this.raf);
         this.raf = 0;
+        this.holdTimer = window.setTimeout(animate, 480);
         return;
       }
+      cancelAnimationFrame(this.raf);
       this.raf = requestAnimationFrame(animate);
       const dt = Math.min(0.05, this.clock.getDelta());
       const t = this.clock.elapsedTime;
@@ -802,7 +810,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.applyJump(dt, t);
       this.updatePosMarker(t);
       this.updateGhost(t);
-      if (!this.lite) this.r4v3Tokens.tick(dt);
+      this.harvestTokens();
+      this.r4v3Tokens.tick(dt);
       this.applyIncarnateChaseCam(dt);
       this.updateBotStickAnchor();
       const boosting =
@@ -903,7 +912,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   private stepMeta(i: number, tone: StepTone) {
-    const kind = tone === 'past' ? 'passé' : tone === 'now' ? 'courant' : 'bientôt';
+    const kind = tone === 'past' ? 'past' : tone === 'now' ? 'now' : 'soon';
     return `SLOT_BLOCK · ${kind} · band ${tone === 'now' ? 'RESURGENCES' : '—'} · #${i}`;
   }
 
@@ -939,7 +948,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.registerPick(pts, {
       id: 'dust',
       kind: 'dust',
-      label: 'Poussière M4T3R',
+      label: 'M4T3R dust',
       meta: 'Particules immersives · Or / Baltique',
     });
   }
@@ -1079,7 +1088,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.camera.fov = this.compact ? 62 : 72;
       this.camera.updateProjectionMatrix();
       if (this.scene) this.scene.fog = new THREE.FogExp2(0x8eb8d8, 0.018);
-      this.hint.set('First view · PillzBot · sol quadrillé · R4V3token');
+      this.hint.set('First view · PillzBot · gridded floor · R4V3token');
     }
 
     const yaw = this.mino.rotation.y;
@@ -1392,7 +1401,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   private onGamepadConnected = (ev: GamepadEvent) => {
     this.gamepadIndex = ev.gamepad.index;
-    this.hint.set(`Pad connecté · ${ev.gamepad.id || 'gamepad'} · sticks + A place`);
+    this.hint.set(`Gamepad connected · ${ev.gamepad.id || 'gamepad'} · sticks + A to place`);
   };
 
   private onGamepadDisconnected = (ev: GamepadEvent) => {
@@ -1475,7 +1484,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         url: '/assets/gltf/03_etoile_claim.gltf',
         pos: new THREE.Vector3(-3.4, 1.2, -1.2),
         scale: 0.55,
-        label: 'Étoile claim',
+        label: 'Claim star',
         kind: 'ring',
       },
       {
@@ -1645,11 +1654,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       kind: 'step',
       index,
       label: `Marche ${index + 1}`,
-      meta: this.stepMeta(index, next) + ' · modifié',
+      meta: this.stepMeta(index, next) + ' · edited',
     };
     this.nodeMap.set(node.id, { obj: mesh, node });
     this.selectObject(mesh, node, true);
-    this.hint.set(`Modifié · ${node.meta}`);
+    this.hint.set(`Edited · ${node.meta}`);
   }
 
   private isTypingTarget(target: EventTarget | null): boolean {
@@ -2044,6 +2053,26 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.posMarker.rotation.y = t * 1.4;
   }
 
+  /** Traînée R4V3chain : l’O.V.N.I. (PillzBot) ramasse les jetons qu’il traverse. */
+  private harvestTokens(): void {
+    const body = this.mino;
+    if (!body) return;
+    const x = body.position.x;
+    const z = body.position.z;
+    if (!Number.isFinite(this.collectX)) {
+      this.collectX = x;
+      this.collectZ = z;
+      return;
+    }
+    const n = this.r4v3Tokens.collectAlong(this.collectX, this.collectZ, x, z);
+    this.collectX = x;
+    this.collectZ = z;
+    if (n <= 0) return;
+    this.hint.set(n > 1 ? `+${n} M4T3R · R4V3 tokens picked up` : '+1 M4T3R · R4V3 token picked up');
+    const bal = this.auth.user()?.m4t3r_balance;
+    if (bal != null) this.auth.setBalance(bal + n);
+  }
+
   private applyMoveTarget(dt: number, t: number) {
     if (!this.moveTarget || !this.mino) return;
     if (this.moveInput.active && this.moveInput.magnitude >= MOVE_DEAD) {
@@ -2317,7 +2346,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const key = this.ghostKey;
     if (!key) return;
     if (this.userBlocks.has(key)) {
-      if (force) this.hint.set('Déjà placé · vise une case libre');
+      if (force) this.hint.set('Already placed · aim at an empty cell');
       return;
     }
     const piece = this.buildPiece();
@@ -2340,11 +2369,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.registerPick(mesh, {
       id: mesh.name,
       kind: 'block',
-      label: `Bloc ${this.buildPieceLabel()}`,
+      label: `Block ${this.buildPieceLabel()}`,
       meta: `Build · ${piece} · Fortnite rapide`,
     });
     this.placeCooldown = PLACE_COOLDOWN_S;
-    this.hint.set(`Placé · ${this.buildPieceLabel()} · spam stick = construction rapide`);
+    this.hint.set(`Placed · ${this.buildPieceLabel()} · hold the stick to build fast`);
     this.selectObject(mesh, this.nodeMap.get(mesh.name)!.node, false);
   }
 
@@ -2447,6 +2476,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.focusCam.copy(this.camera.position);
     this.focusTarget.copy(this.controls.target);
     this.incarnateChase = true;
-    this.hint.set('First view · PillzBot · sol quadrillé · R4V3token');
+    this.hint.set('First view · PillzBot · gridded floor · R4V3token');
   }
 }

@@ -10,7 +10,7 @@ class OrgController extends BaseApiController
         $body = $this->jsonBody();
         $name = trim((string) ($body['name'] ?? ''));
         if ($name === '') {
-            return $this->fail('Nom Skuad requis', 422, 'VALIDATION');
+            return $this->fail('Skuad name required', 422, 'VALIDATION');
         }
         $db = db_connect();
         $now = date('Y-m-d H:i:s');
@@ -37,7 +37,7 @@ class OrgController extends BaseApiController
         $db = db_connect();
         $skuad = $db->table('skuads')->where('id', $id)->get()->getRowArray();
         if (! $skuad) {
-            return $this->fail('Skuad introuvable', 404, 'NOT_FOUND');
+            return $this->fail('Skuad not found', 404, 'NOT_FOUND');
         }
         $exists = $db->table('skuad_members')->where(['skuad_id' => $id, 'user_id' => $uid])->countAllResults();
         if ($exists === 0) {
@@ -45,7 +45,7 @@ class OrgController extends BaseApiController
             if ($max !== null && $max !== '') {
                 $count = $db->table('skuad_members')->where('skuad_id', $id)->countAllResults();
                 if ($count >= (int) $max) {
-                    return $this->fail('Skuad plein (max_members)', 422, 'FULL');
+                    return $this->fail('Skuad is full (max_members)', 422, 'FULL');
                 }
             }
             $db->table('skuad_members')->insert([
@@ -64,7 +64,7 @@ class OrgController extends BaseApiController
         $db = db_connect();
         $member = $db->table('skuad_members')->where(['skuad_id' => $id, 'user_id' => $uid])->countAllResults();
         if ($member === 0) {
-            return $this->fail('Trésorerie réservée aux membres', 403, 'FORBIDDEN');
+            return $this->fail('Treasury is members-only', 403, 'FORBIDDEN');
         }
         $rows = $db->table('skuad_treasury_ledger')->where('skuad_id', $id)->orderBy('id', 'DESC')->get()->getResultArray();
         $sum = 0;
@@ -114,7 +114,7 @@ class OrgController extends BaseApiController
         $db = db_connect();
         $league = $db->table('leagues')->where('id', $id)->get()->getRowArray();
         if (! $league) {
-            return $this->fail('Ligue introuvable', 404, 'NOT_FOUND');
+            return $this->fail('League not found', 404, 'NOT_FOUND');
         }
         $exists = $db->table('league_members')->where(['league_id' => $id, 'user_id' => $uid])->countAllResults();
         if ($exists === 0) {
@@ -165,15 +165,15 @@ class OrgController extends BaseApiController
         $body = $this->jsonBody();
         $rightId = (int) ($body['other_skuad_id'] ?? 0);
         if ($leftId < 1 || $rightId < 1 || $leftId === $rightId) {
-            return $this->fail('Skuads invalides', 422, 'VALIDATION');
+            return $this->fail('Invalid skuads', 422, 'VALIDATION');
         }
         $db = db_connect();
         if (! $db->tableExists('skuad_unions')) {
-            return $this->fail('Migration Package C requise (skuad_unions)', 503, 'SCHEMA');
+            return $this->fail('Package C migration required (skuad_unions)', 503, 'SCHEMA');
         }
         $member = $db->table('skuad_members')->where(['skuad_id' => $leftId, 'user_id' => $uid])->countAllResults();
         if ($member === 0) {
-            return $this->fail('Vous devez appartenir au skuad source', 403, 'FORBIDDEN');
+            return $this->fail('You must belong to the source skuad', 403, 'FORBIDDEN');
         }
         $a = min($leftId, $rightId);
         $b = max($leftId, $rightId);
@@ -197,7 +197,7 @@ class OrgController extends BaseApiController
         $uid = $this->currentUserId();
         $format = strtoupper($format);
         if (! in_array($format, ['CSV', 'JSON', 'DOCX', 'PPTX'], true)) {
-            return $this->fail('Format invalide', 422, 'VALIDATION');
+            return $this->fail('Invalid format', 422, 'VALIDATION');
         }
         $weekStart = date('Y-m-d', strtotime('monday this week'));
         $db = db_connect();
@@ -273,7 +273,7 @@ class OrgController extends BaseApiController
         $body = $this->jsonBody();
         $kind = (string) ($body['kind'] ?? '');
         if (! in_array($kind, ['IN', 'OUT', 'HELLO_1242', 'BYE_1800'], true)) {
-            return $this->fail('kind invalide', 422, 'VALIDATION');
+            return $this->fail('Invalid kind', 422, 'VALIDATION');
         }
         $db = db_connect();
         $db->table('discord_punches')->insert([

@@ -1,18 +1,18 @@
-<a class="visually-hidden-focusable btn btn-sm btn-gold position-absolute top-0 start-0 m-2 z-3" href="#mobile-main">Aller au contenu</a>
+<a class="visually-hidden-focusable btn btn-sm btn-gold position-absolute top-0 start-0 m-2 z-3" href="#mobile-main">Skip to content</a>
 
 <div class="mobile-page" [class.mobile-page--framed]="framed()">
   <div class="phone container-fluid p-0 d-flex flex-column" role="application" aria-label="TreeYear mobile">
     <div class="phone-notch" aria-hidden="true"></div>
 
-    <app-bg-shell slot="north" title="TY · Resurgence" chip="M4T3R" label="En-tête mobile">
+    <app-bg-shell slot="north" title="TY · Resurgence" chip="M4T3R" label="Mobile header">
       <header class="phone-header flex-shrink-0 border-0 bg-transparent">
         <div class="d-flex align-items-center gap-2 min-w-0">
           <a class="ty-brand text-truncate flex-shrink-1" routerLink="/">TY <span>Resurgence</span></a>
           <p class="pill-balance mb-0 ms-auto flex-shrink-0" title="USER.NBR_M4T3R_BALANCE">
             <span class="code-chip d-none d-sm-inline">M4T3R</span>
-            <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'fr-FR' }}</span>
+            <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</span>
           </p>
-          <button type="button" class="btn btn-ghost btn-sm px-2 flex-shrink-0" (click)="openAuth()" aria-label="Ouvrir authentification">
+          <button type="button" class="btn btn-ghost btn-sm px-2 flex-shrink-0" (click)="openAuth()" aria-label="Open authentication">
             ◎
           </button>
         </div>
@@ -35,7 +35,7 @@
                     </div>
                   </div>
                 } @else {
-                  <p class="meta mb-1">Visiteur · session requise</p>
+                  <p class="meta mb-1">Visitor · session required</p>
                 }
                 <button type="button" class="btn btn-gold btn-sm w-100 mt-2" (click)="openAuth()">
                   Session / login
@@ -52,7 +52,7 @@
                 <div class="row g-1 text-center">
                   <div class="col-4 min-w-0">
                     <div class="stat">
-                      <div class="v text-truncate">{{ lbAll() | number:'1.0-0':'fr-FR' }}</div>
+                      <div class="v text-truncate">{{ lbAll() | number:'1.0-0':'en-US' }}</div>
                       <div class="k">all</div>
                     </div>
                   </div>
@@ -69,7 +69,7 @@
                     </div>
                   </div>
                 </div>
-                <button type="button" class="btn btn-ghost btn-sm w-100 mt-2" (click)="openLeaderboard()" aria-label="Ouvrir classement LEADERBOARD_CACHE">Classement</button>
+                <button type="button" class="btn btn-ghost btn-sm w-100 mt-2" (click)="openLeaderboard()" aria-label="Open LEADERBOARD_CACHE">Leaderboard</button>
               </div>
             </section>
           </app-bg-shell>
@@ -83,9 +83,9 @@
               <h2 id="m-tasks-heading" class="visually-hidden">Tasks</h2>
               <div class="panel-b d-flex flex-column gap-1 overflow-auto">
                 @if (!auth.isLoggedIn()) {
-                  <p class="meta mb-1">Connectez-vous (RG02)</p>
+                  <p class="meta mb-1">Sign in to manage tasks (RG02)</p>
                 } @else if (peekTasks().length === 0) {
-                  <p class="meta mb-1">Aucune tâche</p>
+                  <p class="meta mb-1">No tasks</p>
                 } @else {
                   @for (t of peekTasks(); track t.id) {
                     <button
@@ -103,20 +103,20 @@
                   }
                 }
                 <button type="button" class="btn btn-ghost btn-sm w-100 mt-auto" (click)="openTasks()">
-                  Toutes les tâches
+                  All tasks
                 </button>
               </div>
             </section>
           </app-bg-shell>
         </div>
         <div class="col-6 min-h-0 d-flex">
-          <app-bg-shell slot="se" title="Arena · 5+1" chip="SLOT" label="Statut arène">
+          <app-bg-shell slot="se" title="Arena · 5+1" chip="SLOT" label="Arena status">
             <section class="panel panel--in-shell panel-stage w-100 h-100 anim-in d3" aria-labelledby="m-slot-heading">
               <h2 id="m-slot-heading" class="visually-hidden">5+1</h2>
               <div class="stage3d-wrap flex-grow-1 min-h-0" aria-hidden="true">
-                <button type="button" class="m4t3r-hud border-0" (click)="openSlot()" aria-label="Ouvrir slot HUD">+1</button>
+                <button type="button" class="m4t3r-hud border-0" (click)="openSlot()" aria-label="Open slot HUD">+1</button>
               </div>
-              <button type="button" class="code-chip border-0 align-self-start m-2" (click)="openSlot()" aria-label="Ouvrir HUD SLOT_BLOCK">SLOT</button>
+              <button type="button" class="code-chip border-0 align-self-start m-2" (click)="openSlot()" aria-label="Open SLOT_BLOCK HUD">SLOT</button>
             </section>
           </app-bg-shell>
         </div>
@@ -127,7 +127,7 @@
           <app-bg-shell slot="sw" title="Shell" chip="PillzBit" label="Shell PillzBit">
             <section class="panel panel--in-shell w-100 h-100 anim-in d4" aria-labelledby="m-shell-heading">
               <h2 id="m-shell-heading" class="visually-hidden">Shell</h2>
-              <button type="button" class="shell shell-peek flex-grow-1 min-h-0 border-0" (click)="openShell()" aria-label="Ouvrir journal shell PillzBit">
+              <button type="button" class="shell shell-peek flex-grow-1 min-h-0 border-0" (click)="openShell()" aria-label="Open the PillzBit shell log">
                 <div class="shell-body">
                   <div class="muted"># Merise · MINOTOR_PREF</div>
                   <div><span class="cmd">$</span> inspect SLOT_BLOCK</div>
@@ -145,7 +145,7 @@
               <div class="panel-b overflow-auto">
                 <div class="versus-mini d-flex align-items-center justify-content-between gap-1 mb-2 min-w-0">
                   <div class="min-w-0">
-                    <p class="mb-0 fw-bold peek-name text-truncate">{{ auth.user()?.pseudo || 'toi' }}</p>
+                    <p class="mb-0 fw-bold peek-name text-truncate">{{ auth.user()?.pseudo || 'you' }}</p>
                     <p class="meta mb-0">FK_CHALLENGER</p>
                   </div>
                   <div class="vs flex-shrink-0" aria-hidden="true">VS</div>
@@ -163,7 +163,7 @@
     </main>
 
     <app-bg-shell slot="dock" title="Dock" chip="ACTIONS" label="Dock TreeYear">
-      <nav class="dock flex-shrink-0 border-0 bg-transparent" aria-label="Actions TreeYear">
+      <nav class="dock flex-shrink-0 border-0 bg-transparent" aria-label="TreeYear actions">
         <div class="row g-0 text-center align-items-stretch">
           <div class="col min-w-0">
             <button type="button" class="dock-btn" [class.active]="dockActive() === 'apply'" (click)="dock('apply')">

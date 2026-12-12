@@ -35,6 +35,20 @@ import { DrawerService } from '../../core/services/drawer.service';
           width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
           height 1.15s cubic-bezier(0.22, 1, 0.36, 1);
       }
+      /* xxl keeps 10vw/10vh. Tablet (lg/xl) keeps the side gutter, drops the tall 10vh. */
+      @media (max-width: 1399.98px) {
+        :host {
+          margin: 0.35rem 10vw 3.85rem;
+          height: calc(100dvh - 4.2rem);
+        }
+      }
+      @media (max-width: 767.98px) {
+        :host {
+          margin: 0;
+          width: 100%;
+          height: 100dvh;
+        }
+      }
       /* Spatial: transparent stage — each app-bg-shell pins on Baltic fond */
       :host-context(app-root.ty-center-space) {
         width: 100% !important;
@@ -67,18 +81,19 @@ export class ShellComponent implements OnInit {
   }
 
   private update() {
+    /* Bootstrap md: phone uses the mobile shell. lg/xl tablets stay on the desktop columns. */
     this.isMobile.set(window.matchMedia('(max-width: 767.98px)').matches);
   }
 
   private syncRouteDrawer() {
     const path = this.router.url.split('?')[0];
-    if (path.startsWith('/taches/ajouter') || path.includes('/modifier')) {
+    if (path.startsWith('/tasks/new') || path.endsWith('/edit')) {
       this.drawer.show('task-form', null, this.isMobile() ? 'bottom' : 'start');
-    } else if (/^\/taches\/\d+/.test(path)) {
+    } else if (/^\/tasks\/\d+$/.test(path)) {
       this.drawer.show('task-detail', null, this.isMobile() ? 'bottom' : 'start');
     } else if (path.startsWith('/treeyear/skuad')) {
       this.drawer.show('skuad', null, this.isMobile() ? 'start' : 'end');
-    } else if (path.startsWith('/treeyear/arene')) {
+    } else if (path.startsWith('/treeyear/arena')) {
       this.drawer.show('challenge', null, 'end');
     }
   }

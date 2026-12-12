@@ -42,7 +42,7 @@ export const sessionInterceptor: HttpInterceptorFn = (req, next) => {
   return boot.pipe(
     catchError((err: HttpErrorResponse) => {
       if (err.status === 401 && !req.url.includes('/auth/login') && !req.url.includes('/auth/register')) {
-        void router.navigateByUrl('/connexion');
+        void router.navigateByUrl('/login');
       }
       const csrfFail =
         err.status === 403 &&

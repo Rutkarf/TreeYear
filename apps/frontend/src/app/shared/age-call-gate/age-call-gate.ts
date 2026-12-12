@@ -29,6 +29,7 @@ import {
   type LogoHoloCenterDarkUniforms,
 } from '../logo-stl-viewer/logo-stl-holo';
 import { LOGO_TIP6_EULER, LOGO_TIP6_PITCH } from '../logo-stl-viewer/logo-stl-orient';
+import { createStarConquestHoop, type StarConquestHoop } from './star-conquest-hoop';
 import { firstValueFrom, timeout } from 'rxjs';
 import type {
   BufferAttribute,
@@ -222,6 +223,8 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   private tokenMaterial?: MeshPhysicalMaterial;
   /** Étincelles idle — même FX que Feed The R4V3. */
   private tokenIdleSparks?: Points;
+  /** Cinq silhouettes Star Conquest, même scène et même rAF que le jeton. */
+  private starHoop?: StarConquestHoop;
   private idleSparkVel: Float32Array = new Float32Array(0);
   private nozzleEmbers: Mesh[] = [];
   private emberVel: Float32Array = new Float32Array(0);
@@ -392,8 +395,8 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     // 2) Arme l’intro au même ultra-zoom pendant le dive.
     await this.wait(Math.round(DIVE_MS * DIVE_ARM_INTRO));
     if (this.disposed) return;
-    // La préface ToDoList est peinte en coulisse sous le wallpaper encore opaque.
-    this.preface.reveal();
+    // Le plan d’offres reste à droite du jeton pendant l’init ; pas de modal.
+    if (!this.preface.beside()) this.preface.reveal();
     this.appRef.tick();
     this.handoffSvc.beginFlight();
     this.age.markPassed();
@@ -406,8 +409,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     if (this.disposed) return;
 
     this.handoff.set(true);
-    // Le jeton traverse l’écran : la préface ToDoList vole depuis la profondeur.
-    this.preface.arrive();
+    if (!this.preface.beside()) this.preface.arrive();
     // Libère le dézoom Feed tout de suite : le crossfade se fait en mouvement.
     this.handoffSvc.releaseTravel();
     this.cdr.detectChanges();
@@ -517,9 +519,9 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     const canvas = renderer?.domElement;
     const cam = this.tokenCamera;
     if (!renderer || !canvas) return AVATAR_PX;
-    const w = Math.max(AVATAR_PX, Math.min(1920, window.innerWidth || AVATAR_PX));
-    const h = Math.max(AVATAR_PX, Math.min(1080, window.innerHeight || AVATAR_PX));
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const w = Math.max(AVATAR_PX, Math.min(1280, window.innerWidth || AVATAR_PX));
+    const h = Math.max(AVATAR_PX, Math.min(720, window.innerHeight || AVATAR_PX));
+    renderer.setPixelRatio(1);
     renderer.setSize(w, h, false);
     canvas.style.width = '100%';
     canvas.style.height = '100%';
@@ -707,9 +709,9 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
         antialias: false,
         alpha: true,
         premultipliedAlpha: false,
-        powerPreference: 'high-performance',
+        powerPreference: 'low-power',
       });
-      renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+      renderer.setPixelRatio(1);
       renderer.setSize(AVATAR_PX, AVATAR_PX, false);
       renderer.setClearColor(0x0d0630, 0);
       renderer.toneMapping = THREE.NoToneMapping;
@@ -740,6 +742,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
       this.holoEdgeBright = new THREE.Color(LOGO_HOLO.edgeBright);
       this.holoEdgeGlow = new THREE.Color(LOGO_HOLO.edgeGlow);
       const mesh = new THREE.Mesh(geometry, material);
+      mesh.renderOrder = 2;
       // Pointe pile à 6h (axe -Y) — le spin Y la maintient en bas.
       mesh.rotation.set(LOGO_TIP6_EULER.x, LOGO_TIP6_EULER.y, LOGO_TIP6_EULER.z);
       mesh.position.set(0, 0.02, 0);
@@ -754,6 +757,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
       launch.add(pivot);
       this.attachTokenSparks(THREE, launch);
       scene.add(launch);
+      this.attachStarConquest(THREE, scene);
 
       this.tokenThree = THREE;
       this.tokenScene = scene;
@@ -978,6 +982,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
 
     this.clock?.update(now);
     const dt = Math.min(0.05, this.clock?.getDelta() ?? 0.016);
+    this.starHoop?.tick(dt);
 
     if (this.diveActive) {
       const u = Math.min(1, (performance.now() - this.diveStart) / DIVE_MS);
@@ -1072,9 +1077,33 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   };
 
 
+  /**
+   * Silhouettes zodiacales Star Conquest autour du jeton.
+   * Même scène, même frame, pixel ratio déjà à 1, sans ombre ni antialias.
+   */
+  private attachStarConquest(THREE: typeof import('three'), scene: Scene): void {
+    const hoop = createStarConquestHoop(THREE, {
+      canvasPx: AVATAR_PX,
+      fovDeg: 34,
+      cameraZ: TOKEN_CAM_Z,
+    });
+    scene.add(hoop.group);
+    this.starHoop = hoop;
+    this.slotCanvas?.setAttribute('data-star-conquest', 'zodiac-hoop');
+    this.slotCanvas?.setAttribute('data-star-count', String(hoop.starCount));
+  }
+
+  private disposeStarConquest(): void {
+    this.starHoop?.dispose();
+    this.starHoop = undefined;
+    this.slotCanvas?.removeAttribute('data-star-conquest');
+    this.slotCanvas?.removeAttribute('data-star-count');
+  }
+
   private teardownToken(): void {
     cancelAnimationFrame(this.tokenRaf);
     this.tokenRaf = 0;
+    this.disposeStarConquest();
     this.tokenReady.set(false);
     this.controls?.dispose();
     this.controls = undefined;

@@ -19,6 +19,9 @@ const PLAN_KEY = 'ty.preface.plan';
 export class TodolistPreface {
   readonly show = input(false);
   readonly phase = input<StagePhase>('settled');
+  readonly cover = input(false);
+  /** Plan à droite du jeton, dans la scène d’appel — pas une modale. */
+  readonly beside = input(false);
   readonly proceed = output<void>();
 
   readonly auth = inject(AuthService);

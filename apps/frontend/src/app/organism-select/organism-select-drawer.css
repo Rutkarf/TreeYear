@@ -6,8 +6,8 @@
   align-items: center;
   justify-content: center;
   padding: clamp(1.1rem, 3.8vh, 2.4rem) clamp(0.75rem, 2vw, 1.5rem);
-  background: rgba(6, 6, 6, 0.82);
-  backdrop-filter: blur(10px);
+  background: rgba(6, 6, 6, 0.88);
+  backdrop-filter: none;
   animation: fondu 0.35s ease;
 }
 
@@ -20,9 +20,9 @@
   flex-direction: column;
   color: var(--blanc);
   background:
-    radial-gradient(ellipse 90% 50% at 50% 0%, rgba(0, 122, 61, 0.28), transparent 55%),
-    radial-gradient(ellipse 40% 40% at 90% 80%, rgba(206, 17, 38, 0.12), transparent 50%),
-    linear-gradient(165deg, #121212 0%, #0a0a0a 55%, #050505 100%);
+    radial-gradient(ellipse 90% 50% at 50% 0%, rgba(26, 89, 140, 0.42), transparent 55%),
+    radial-gradient(ellipse 40% 40% at 90% 80%, rgba(217, 179, 64, 0.14), transparent 50%),
+    linear-gradient(165deg, #101820 0%, #070b10 55%, #05080c 100%);
   border: 1px solid rgba(244, 244, 242, 0.16);
   box-shadow: 0 32px 90px rgba(0, 0, 0, 0.6);
   position: relative;
@@ -36,13 +36,7 @@
   right: 0;
   top: 0;
   height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--noir) 0%,
-    var(--blanc) 33%,
-    var(--vert) 66%,
-    var(--rouge) 100%
-  );
+  background: linear-gradient(90deg, #1a598c 0%, #f4f7fb 46%, #d9b340 100%);
   z-index: 2;
 }
 
@@ -138,12 +132,11 @@
 
 .cherche-cell span {
   font-size: 0.52rem;
-  line-height: 1;
-  letter-spacing: 0.07em;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow: visible;
 }
 
 .cherche-cell input {
@@ -1791,10 +1784,29 @@
 .fond {
   perspective: 1500px;
   perspective-origin: 50% 42%;
-  --ty-ovni-yaw: -24deg;
+  --ty-ovni-yaw: 24deg;
   --ty-ovni-pitch: 12deg;
   --ty-ovni-depth: -1250px;
   --ty-ovni-scale: 0.8;
+}
+
+/* Verre fumé pendant l’init : visible, pas encore le choix. */
+.fond.fond--smoked {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+  animation: none;
+}
+
+.fond.fond--smoked .tiroir {
+  opacity: 0.58;
+  pointer-events: none;
+  animation: none;
+  box-shadow: none;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transform: translate3d(0, 2%, -480px) rotateX(6deg) rotateY(14deg) scale(0.62);
 }
 
 .fond.is-browsed,
@@ -1848,7 +1860,7 @@
 }
 
 .fond[data-phase='leaving'] .tiroir {
-  --ty-ovni-yaw: 18deg;
+  --ty-ovni-yaw: -18deg;
   --ty-ovni-depth: -900px;
   transition:
     transform 0.52s cubic-bezier(0.5, 0, 0.75, 0),
@@ -1871,6 +1883,70 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Short 13" screens: keep search, chains, stage, and the enter control in view. */
+@media (max-height: 820px) {
+  .fond {
+    padding: 0.35rem 0.5rem;
+    align-items: stretch;
+  }
+
+  .tiroir {
+    width: min(74rem, calc(100vw - 1rem));
+    height: calc(100dvh - 0.7rem);
+    max-height: calc(100dvh - 0.7rem);
+  }
+
+  .bandeau {
+    padding: 0.3rem 0.55rem;
+  }
+
+  .corps {
+    gap: 0.35rem;
+    padding: 0.35rem 0.55rem 0.4rem;
+  }
+
+  .comp-pod {
+    padding: 0.22rem 0.55rem 0.3rem;
+  }
+
+  .chaines {
+    gap: 0.28rem;
+  }
+
+  .fil,
+  .chaines .fil {
+    min-height: 2.35rem;
+  }
+
+  .stage-wrap {
+    min-height: 3rem;
+    flex: 1 1 auto;
+  }
+
+  .fiche {
+    flex-shrink: 0;
+    padding-top: 0.2rem;
+    padding-bottom: 0.2rem;
+  }
+
+  .random-pick {
+    flex-shrink: 0;
+    padding: 0.32rem 0.5rem;
+  }
+}
+
+@media (max-width: 1399.98px) {
+  .cherche-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .cherche-cell {
+    flex: 1 1 9.5rem;
   }
 }
 

@@ -257,7 +257,7 @@ export class TreeYearService {
       .pipe(
         tap((res) => {
           this.lastClaimBalance.set(res.balance);
-          this.showToast(res.idempotent ? 'Déjà claimé (idempotent)' : '+1 M4T3R claimed');
+          this.showToast(res.idempotent ? 'Already claimed (idempotent)' : '+1 M4T3R claimed');
           if (!res.idempotent) this.audio.playRedeem();
           const cur = this.currentSlot();
           if (cur && cur.id === slotId) {
@@ -269,7 +269,7 @@ export class TreeYearService {
           this.loadChampionship();
         }),
         catchError((err) => {
-          this.showToast(err?.error?.message || 'Claim impossible');
+          this.showToast(err?.error?.message || 'Claim failed');
           return of(null);
         }),
       );
@@ -287,7 +287,7 @@ export class TreeYearService {
         tap((res) => {
           this.loadChallenges().subscribe();
           if (typeof res.balance === 'number') this.yearEarned.set(res.balance);
-          this.showToast('Challenge OPEN — escrow débité');
+          this.showToast('Challenge OPEN — escrow debited');
         }),
         catchError((err) => {
           this.showToast(err?.error?.message || 'Challenge impossible');
@@ -315,7 +315,7 @@ export class TreeYearService {
       tap(() => {
         this.loadChallenges().subscribe();
         this.loadChampionship();
-        this.showToast('Challenge résolu');
+        this.showToast('Challenge resolved');
       }),
       catchError((err) => {
         this.showToast(err?.error?.message || 'Resolve impossible');
@@ -368,7 +368,7 @@ export class TreeYearService {
       a.download = `treeyear-weekly.${format}`;
       a.click();
       URL.revokeObjectURL(url);
-      this.showToast(`Export ${format.toUpperCase()} téléchargé`);
+      this.showToast(`Export ${format.toUpperCase()} downloaded`);
     };
 
     if (format === 'csv') {

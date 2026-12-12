@@ -1,24 +1,24 @@
 @if (show()) {
-  <div class="fond" role="presentation" [attr.data-phase]="phase()" [class.is-browsed]="browsed()">
+  <div class="fond" role="presentation" [attr.data-phase]="phase()" [class.is-browsed]="browsed()" [class.fond--smoked]="smoked()">
     <aside
       class="tiroir"
-      [attr.inert]="phase() === 'settled' ? null : ''"
-      role="dialog"
-      aria-modal="true"
+      [attr.inert]="smoked() || phase() !== 'settled' ? '' : null"
+      [attr.role]="smoked() ? 'presentation' : 'dialog'"
+      [attr.aria-modal]="smoked() ? null : 'true'"
       aria-labelledby="org-select-titre"
       (click)="$event.stopPropagation()"
     >
       <header class="bandeau">
         <div class="titre-bloc">
-          <h1 id="org-select-titre">Choose Your O.V.N.I.</h1>
+          <h2 id="org-select-titre" class="h1">Choose Your O.V.N.I.</h2>
           <p class="acronym">O.rganisme V.ivant N.umerique I.ntelligent</p>
         </div>
       </header>
 
       <div class="corps">
         <div class="lede-zone">
-          <p class="lede"><em>Hybridations contrôlées documentées.</em></p>
-          <div class="cherche" role="search" aria-label="Taxonomie fois Motif ROI LIF fois Atlas cérébral égale un O.V.N.I.">
+          <p class="lede"><em>Documented controlled hybridizations.</em></p>
+          <div class="cherche" role="search" aria-label="Taxonomy times ROI LIF motif times brain atlas equals one O.V.N.I.">
             <div class="cherche-bar">
               @for (field of searchFields; track field.part) {
                 @if (field.part > 0) {
@@ -40,7 +40,7 @@
                 </label>
               }
               <span class="cherche-eq" aria-hidden="true">=</span>
-              <span class="cherche-ovni" title="Organisme Vivant Numérique Intelligent">O.V.N.I.</span>
+              <span class="cherche-ovni" title="Living Digital Intelligent Organism">O.V.N.I.</span>
             </div>
             @if (activeSearchPart() !== null && searchHits().length) {
               <ul class="cherche-propositions" role="listbox">
@@ -73,12 +73,12 @@
             data-axis="taxon"
             [class.on]="axis() === 'taxon'"
             (click)="setAxis('taxon')"
-            aria-label="Afficher le carrousel taxonomie"
+            aria-label="Show the taxonomy carousel"
           >
             <span class="comp-cue left" aria-hidden="true">‹</span>
-            <span class="comp-k">① Taxonomie</span>
+            <span class="comp-k">① Taxonomy</span>
             <strong>{{ compositionTaxonLabel() }}</strong>
-            <small>Organisme-hôte</small>
+            <small>Host organism</small>
             <span class="comp-cue right" aria-hidden="true">›</span>
             <span class="comp-pointer" aria-hidden="true"></span>
           </button>
@@ -89,10 +89,10 @@
             data-axis="motif"
             [class.on]="axis() === 'motif'"
             (click)="setAxis('motif')"
-            aria-label="Afficher le carrousel motif ROI LIF"
+            aria-label="Show the ROI LIF motif carousel"
           >
             <span class="comp-cue left" aria-hidden="true">‹</span>
-            <span class="comp-k">② Motif ROI LIF</span>
+            <span class="comp-k">② ROI LIF motif</span>
             <strong>{{ compositionMotifLabel() }}</strong>
             <small>{{ compositionMotifSpecies() }}</small>
             <span class="comp-cue right" aria-hidden="true">›</span>
@@ -105,10 +105,10 @@
             data-axis="brain"
             [class.on]="axis() === 'brain'"
             (click)="setAxis('brain')"
-            aria-label="Afficher le carrousel atlas cérébral"
+            aria-label="Show the brain-atlas carousel"
           >
             <span class="comp-cue left" aria-hidden="true">‹</span>
-            <span class="comp-k">③ Atlas cérébral</span>
+            <span class="comp-k">③ Brain atlas</span>
             <strong>{{ compositionBrainLabel() }}</strong>
             <small>{{ compositionBrainSpecies() }}</small>
             <span class="comp-cue right" aria-hidden="true">›</span>
@@ -117,7 +117,7 @@
         </div>
 
         <div class="chaines">
-          <nav class="fil" data-axis="taxon" aria-label="Taxonomie">
+          <nav class="fil" data-axis="taxon" aria-label="Taxonomy">
             @for (r of ranks; track r) {
               @if (!$first) {
                 <span class="fil-sep">›</span>
@@ -143,8 +143,8 @@
                   />
                 </span>
                 <span class="fil-actions">
-                  <button type="button" class="fil-mini annule" aria-label="Annuler cette case" (mousedown)="$event.preventDefault()" (click)="clearFrom(r)">annuler</button>
-                  <button type="button" class="fil-mini ok" aria-label="Ok pour cette case" (mousedown)="$event.preventDefault()" (click)="commitRankSearch(r)">OK</button>
+                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearFrom(r)">cancel</button>
+                  <button type="button" class="fil-mini ok" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitRankSearch(r)">OK</button>
                 </span>
                 @if (openSuggestRank() === r && rankSuggestions().length) {
                   <ul class="fil-suggest" role="listbox">
@@ -167,8 +167,8 @@
               type="button"
               class="fil-random"
               [class.toss]="dieToss() === 'taxon'"
-              aria-label="Tirer la taxonomie au hasard"
-              title="Tirer la taxonomie au hasard"
+              aria-label="Roll the taxonomy at random"
+              title="Roll the taxonomy at random"
               (click)="playDie('taxon'); randomizeTaxonomyChain()"
             >
               <svg class="de" viewBox="0 0 64 56" aria-hidden="true">
@@ -185,8 +185,8 @@
             <button
               type="button"
               class="fil-reset"
-              aria-label="Vider la taxonomie"
-              title="Vider la taxonomie"
+              aria-label="Clear the taxonomy"
+              title="Clear the taxonomy"
               [disabled]="!taxonChainFilled()"
               (click)="clearTaxonomyChain()"
             >
@@ -203,17 +203,17 @@
               [class.locked]="taxonChainLocked()"
               [disabled]="!taxonChainReady()"
               [attr.aria-pressed]="taxonChainLocked()"
-              [attr.aria-label]="taxonChainLocked() ? 'Taxonomie verrouillée' : 'Valider la taxonomie'"
+              [attr.aria-label]="taxonChainLocked() ? 'Taxonomy locked' : 'Confirm taxonomy'"
               (click)="validateTaxonomy()"
             >
-              Valider
+              Confirm
             </button>
             <span
               class="fil-cadenas"
               [class.locked]="taxonChainLocked()"
               role="img"
-              [attr.aria-label]="taxonChainLocked() ? 'Taxonomie verrouillée' : 'Validez pour verrouiller la ligne et débloquer l’entrée du laboratoire'"
-              [title]="taxonChainLocked() ? 'Ligne verrouillée' : 'Validez pour verrouiller la ligne et débloquer l’entrée du laboratoire'"
+              [attr.aria-label]="taxonChainLocked() ? 'Taxonomy locked' : 'Confirm to lock this row and unlock the lab entrance'"
+              [title]="taxonChainLocked() ? 'Row locked' : 'Confirm to lock this row and unlock the lab entrance'"
             >
               @if (taxonChainLocked()) {
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -263,8 +263,8 @@
                   />
                 </span>
                 <span class="fil-actions">
-                  <button type="button" class="fil-mini annule" aria-label="Annuler cette case" (mousedown)="$event.preventDefault()" (click)="clearMotifField(field.id)">annuler</button>
-                  <button type="button" class="fil-mini ok" aria-label="Ok pour cette case" (mousedown)="$event.preventDefault()" (click)="commitMotifSearch()">OK</button>
+                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearMotifField(field.id)">cancel</button>
+                  <button type="button" class="fil-mini ok" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitMotifSearch()">OK</button>
                 </span>
                 @if (openSuggestList() === 'motif' && searchMotifSlot() === field.id && motifSuggestions().length) {
                   <ul class="fil-suggest" role="listbox">
@@ -287,8 +287,8 @@
               type="button"
               class="fil-random"
               [class.toss]="dieToss() === 'motif'"
-              aria-label="Tirer le motif ROI LIF au hasard"
-              title="Tirer le motif ROI LIF au hasard"
+              aria-label="Roll the ROI LIF motif at random"
+              title="Roll the ROI LIF motif at random"
               (click)="playDie('motif'); randomizeMotifChain()"
             >
               <svg class="de" viewBox="0 0 64 56" aria-hidden="true">
@@ -305,8 +305,8 @@
             <button
               type="button"
               class="fil-reset"
-              aria-label="Vider le motif ROI LIF"
-              title="Vider le motif ROI LIF"
+              aria-label="Clear the ROI LIF motif"
+              title="Clear the ROI LIF motif"
               [disabled]="!motifChainFilled()"
               (click)="clearMotifChain()"
             >
@@ -323,17 +323,17 @@
               [class.locked]="motifChainLocked()"
               [disabled]="!motifChainReady()"
               [attr.aria-pressed]="motifChainLocked()"
-              [attr.aria-label]="motifChainLocked() ? 'Motif ROI LIF verrouillé' : 'Valider le motif ROI LIF'"
+              [attr.aria-label]="motifChainLocked() ? 'ROI LIF motif locked' : 'Confirm the ROI LIF motif'"
               (click)="validateMotif()"
             >
-              Valider
+              Confirm
             </button>
             <span
               class="fil-cadenas"
               [class.locked]="motifChainLocked()"
               role="img"
-              [attr.aria-label]="motifChainLocked() ? 'Motif ROI LIF verrouillé' : 'Validez pour verrouiller la ligne et débloquer l’entrée du laboratoire'"
-              [title]="motifChainLocked() ? 'Ligne verrouillée' : 'Validez pour verrouiller la ligne et débloquer l’entrée du laboratoire'"
+              [attr.aria-label]="motifChainLocked() ? 'ROI LIF motif locked' : 'Confirm to lock this row and unlock the lab entrance'"
+              [title]="motifChainLocked() ? 'Row locked' : 'Confirm to lock this row and unlock the lab entrance'"
             >
               @if (motifChainLocked()) {
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -356,7 +356,7 @@
               }
             </span>
           </nav>
-          <nav class="fil" data-axis="brain" aria-label="Atlas cérébral">
+          <nav class="fil" data-axis="brain" aria-label="Brain atlas">
             @for (field of brainLine; track field.id) {
               @if (!$first) {
                 <span class="fil-sep">›</span>
@@ -383,8 +383,8 @@
                   />
                 </span>
                 <span class="fil-actions">
-                  <button type="button" class="fil-mini annule" aria-label="Annuler cette case" (mousedown)="$event.preventDefault()" (click)="clearBrainField(field.id)">annuler</button>
-                  <button type="button" class="fil-mini ok" aria-label="Ok pour cette case" (mousedown)="$event.preventDefault()" (click)="commitBrainSearch()">OK</button>
+                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearBrainField(field.id)">cancel</button>
+                  <button type="button" class="fil-mini ok" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitBrainSearch()">OK</button>
                 </span>
                 @if (openSuggestList() === 'brain' && searchBrainSlot() === field.id && brainSuggestions().length) {
                   <ul class="fil-suggest" role="listbox">
@@ -407,8 +407,8 @@
               type="button"
               class="fil-random"
               [class.toss]="dieToss() === 'brain'"
-              aria-label="Tirer l’atlas cérébral au hasard"
-              title="Tirer l’atlas cérébral au hasard"
+              aria-label="Roll the brain atlas at random"
+              title="Roll the brain atlas at random"
               (click)="playDie('brain'); randomizeBrainChain()"
             >
               <svg class="de" viewBox="0 0 64 56" aria-hidden="true">
@@ -425,8 +425,8 @@
             <button
               type="button"
               class="fil-reset"
-              aria-label="Vider l’atlas cérébral"
-              title="Vider l’atlas cérébral"
+              aria-label="Clear the brain atlas"
+              title="Clear the brain atlas"
               [disabled]="!brainChainFilled()"
               (click)="clearBrainChain()"
             >
@@ -443,17 +443,17 @@
               [class.locked]="brainChainLocked()"
               [disabled]="!brainChainReady()"
               [attr.aria-pressed]="brainChainLocked()"
-              [attr.aria-label]="brainChainLocked() ? 'Atlas cérébral verrouillé' : 'Valider l’atlas cérébral'"
+              [attr.aria-label]="brainChainLocked() ? 'Brain atlas locked' : 'Confirm the brain atlas'"
               (click)="validateBrain()"
             >
-              Valider
+              Confirm
             </button>
             <span
               class="fil-cadenas"
               [class.locked]="brainChainLocked()"
               role="img"
-              [attr.aria-label]="brainChainLocked() ? 'Atlas cérébral verrouillé' : 'Validez pour verrouiller la ligne et débloquer l’entrée du laboratoire'"
-              [title]="brainChainLocked() ? 'Ligne verrouillée' : 'Validez pour verrouiller la ligne et débloquer l’entrée du laboratoire'"
+              [attr.aria-label]="brainChainLocked() ? 'Brain atlas locked' : 'Confirm to lock this row and unlock the lab entrance'"
+              [title]="brainChainLocked() ? 'Row locked' : 'Confirm to lock this row and unlock the lab entrance'"
             >
               @if (brainChainLocked()) {
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -484,8 +484,8 @@
             type="button"
             class="nav prev"
             [class.tap]="chevronTap() === 'prev'"
-            aria-label="Précédent dans le carrousel"
-            title="Précédent"
+            aria-label="Previous in the carousel"
+            title="Previous"
             (click)="$event.preventDefault(); $event.stopPropagation(); playChevron('prev'); prev()"
           >
             <svg class="chevron" viewBox="0 0 28 48" aria-hidden="true">
@@ -498,14 +498,14 @@
             (pointerdown)="onPointerDown($event)"
             (click)="onCanvasClick($event)"
             (dblclick)="onCanvasDblClick()"
-            aria-label="Espace 3D de sélection O.V.N.I."
+            aria-label="O.V.N.I. 3D selection space"
           ></canvas>
           <button
             type="button"
             class="nav next"
             [class.tap]="chevronTap() === 'next'"
-            aria-label="Suivant dans le carrousel"
-            title="Suivant"
+            aria-label="Next in the carousel"
+            title="Next"
             (click)="$event.preventDefault(); $event.stopPropagation(); playChevron('next'); next()"
           >
             <svg class="chevron" viewBox="0 0 28 48" aria-hidden="true">
@@ -527,7 +527,7 @@
             <p class="fiche-sci">{{ item.subtitle }}</p>
             @if (item.kind === 'taxon') {
               <p class="fiche-tag">
-                {{ item.childCount }} modèle(s) — Entrée pour descendre.
+                {{ item.childCount }} model(s) — Enter to go deeper.
               </p>
             } @else if (item.organism; as org) {
               <p class="fiche-tag">{{ org.tagline }}</p>
@@ -548,10 +548,10 @@
           class="random-pick"
           [class.tap]="enterTap()"
           [disabled]="!chainsLocked()"
-          [title]="chainsLocked() ? 'Croiser les trois lignes verrouillées' : 'Verrouillez les trois chaînes pour entrer'"
+          [title]="chainsLocked() ? 'Cross the three locked rows' : 'Lock all three chains to enter'"
           (click)="playEnter()"
         >
-          Entrer dans le laboratoire
+          Enter the laboratory
         </button>
       </div>
     </aside>

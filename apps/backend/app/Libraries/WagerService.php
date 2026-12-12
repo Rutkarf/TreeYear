@@ -15,7 +15,7 @@ class WagerService
     public function create(int $challengerId, string $opponentPseudo, int $wager, string $metric, int $durationH): array
     {
         if ($wager < 1 || $wager > 100) {
-            return ['ok' => false, 'status' => 422, 'error' => 'Wager obligatoire entre 1 et 100.', 'code' => 'VALIDATION'];
+            return ['ok' => false, 'status' => 422, 'error' => 'Wager is required, between 1 and 100.', 'code' => 'VALIDATION'];
         }
 
         $users = new UserModel();
@@ -26,24 +26,24 @@ class WagerService
         if ((int) $me['m4t3r_balance'] < $wager) {
             $db->transRollback();
 
-            return ['ok' => false, 'status' => 422, 'error' => 'Balance insuffisante.', 'code' => 'INSUFFICIENT_BALANCE'];
+            return ['ok' => false, 'status' => 422, 'error' => 'Insufficient balance.', 'code' => 'INSUFFICIENT_BALANCE'];
         }
         if ((int) $me['m4t3r_earned_today'] < $wager) {
             $db->transRollback();
 
-            return ['ok' => false, 'status' => 422, 'error' => 'Wager > M4T3R earned today (cap journalier).', 'code' => 'WAGER_CAP'];
+            return ['ok' => false, 'status' => 422, 'error' => 'Wager exceeds M4T3R earned today (daily cap).', 'code' => 'WAGER_CAP'];
         }
 
         $opponent = $users->where('pseudo', $opponentPseudo)->first();
         if (! $opponent) {
             $db->transRollback();
 
-            return ['ok' => false, 'status' => 404, 'error' => 'Adversaire introuvable.', 'code' => 'NOT_FOUND'];
+            return ['ok' => false, 'status' => 404, 'error' => 'Opponent not found.', 'code' => 'NOT_FOUND'];
         }
         if ((int) $opponent['id'] === $challengerId) {
             $db->transRollback();
 
-            return ['ok' => false, 'status' => 422, 'error' => 'Impossible de se défier soi-même.', 'code' => 'VALIDATION'];
+            return ['ok' => false, 'status' => 422, 'error' => 'You cannot challenge yourself.', 'code' => 'VALIDATION'];
         }
 
         $now = date('Y-m-d H:i:s');
@@ -66,7 +66,7 @@ class WagerService
         if ($db->transStatus() === false) {
             $db->transRollback();
 
-            return ['ok' => false, 'status' => 500, 'error' => 'Escrow impossible', 'code' => 'TX_FAIL'];
+            return ['ok' => false, 'status' => 500, 'error' => 'Escrow failed', 'code' => 'TX_FAIL'];
         }
         $db->transCommit();
 
@@ -90,20 +90,20 @@ class WagerService
         $db = db_connect();
         $row = $db->table('challenges')->where('id', $challengeId)->get()->getRowArray();
         if (! $row) {
-            return ['ok' => false, 'status' => 404, 'error' => 'Challenge introuvable', 'code' => 'NOT_FOUND'];
+            return ['ok' => false, 'status' => 404, 'error' => 'Challenge not found', 'code' => 'NOT_FOUND'];
         }
         if ((int) $row['opponent_id'] !== $userId) {
-            return ['ok' => false, 'status' => 403, 'error' => 'Seul l’adversaire peut accepter', 'code' => 'FORBIDDEN'];
+            return ['ok' => false, 'status' => 403, 'error' => 'Only the opponent can accept', 'code' => 'FORBIDDEN'];
         }
         if ($row['status'] !== 'OPEN') {
-            return ['ok' => false, 'status' => 422, 'error' => 'Challenge non OPEN', 'code' => 'INVALID_STATUS'];
+            return ['ok' => false, 'status' => 422, 'error' => 'Challenge is not OPEN', 'code' => 'INVALID_STATUS'];
         }
 
         $users = new UserModel();
         $me = $users->find($userId);
         $wager = (int) $row['wager_m4t3r'];
         if ((int) $me['m4t3r_balance'] < $wager) {
-            return ['ok' => false, 'status' => 422, 'error' => 'Balance insuffisante pour matcher.', 'code' => 'INSUFFICIENT_BALANCE'];
+            return ['ok' => false, 'status' => 422, 'error' => 'Insufficient balance to match.', 'code' => 'INSUFFICIENT_BALANCE'];
         }
 
         $db->transBegin();
@@ -130,13 +130,13 @@ class WagerService
         $db = db_connect();
         $row = $db->table('challenges')->where('id', $challengeId)->get()->getRowArray();
         if (! $row) {
-            return ['ok' => false, 'status' => 404, 'error' => 'Challenge introuvable', 'code' => 'NOT_FOUND'];
+            return ['ok' => false, 'status' => 404, 'error' => 'Challenge not found', 'code' => 'NOT_FOUND'];
         }
         if (! in_array($userId, [(int) $row['challenger_id'], (int) $row['opponent_id']], true)) {
-            return ['ok' => false, 'status' => 403, 'error' => 'Non participant', 'code' => 'FORBIDDEN'];
+            return ['ok' => false, 'status' => 403, 'error' => 'Not a participant', 'code' => 'FORBIDDEN'];
         }
         if (! in_array($row['status'], ['OPEN', 'ACTIVE'], true)) {
-            return ['ok' => false, 'status' => 422, 'error' => 'Déjà résolu', 'code' => 'INVALID_STATUS'];
+            return ['ok' => false, 'status' => 422, 'error' => 'Already resolved', 'code' => 'INVALID_STATUS'];
         }
 
         $start = $row['created_at'];

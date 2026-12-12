@@ -24,8 +24,8 @@
             @switch (id) {
               @case ('auth') { Auth · Session }
               @case ('task-list') { Tasks · CRUD }
-              @case ('task-form') { Créer / Éditer tâche }
-              @case ('task-detail') { Détail tâche }
+              @case ('task-form') { Create / edit task }
+              @case ('task-detail') { Task detail }
               @case ('apply') { Apply · rituel 5+1 }
               @case ('claim') { Claim faucet · +1 M4T3R }
               @case ('challenge') { Challenge · Versus }
@@ -53,7 +53,7 @@
             }
           </span>
         </div>
-        <button type="button" class="btn btn-sm btn-ghost flex-shrink-0" (click)="drawer.close()" aria-label="Fermer le panneau">✕</button>
+        <button type="button" class="btn btn-sm btn-ghost flex-shrink-0" (click)="drawer.close()" aria-label="Close the panel">✕</button>
       </div>
 
       <div class="drawer-b">
@@ -78,11 +78,11 @@
                 <span class="code-chip">{{ u.avatar_style || 'pixel_glass' }}</span>
               </div>
               <p class="meta mb-2">LOGIN_ATTEMPT · CSRF · RG01 · avatar {{ u.avatar_visibility || 'public' }}</p>
-              <button type="button" class="btn btn-sm btn-gold w-100" (click)="logout()">Déconnexion</button>
+              <button type="button" class="btn btn-sm btn-gold w-100" (click)="logout()">Sign out</button>
             } @else {
               <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Mode authentification">
-                <button type="button" class="btn btn-ghost" [class.active]="mode==='login'" [attr.aria-pressed]="mode==='login'" (click)="mode='login'">Connexion</button>
-                <button type="button" class="btn btn-ghost" [class.active]="mode==='register'" [attr.aria-pressed]="mode==='register'" (click)="mode='register'">Inscription</button>
+                <button type="button" class="btn btn-ghost" [class.active]="mode==='login'" [attr.aria-pressed]="mode==='login'" (click)="mode='login'">Sign in</button>
+                <button type="button" class="btn btn-ghost" [class.active]="mode==='register'" [attr.aria-pressed]="mode==='register'" (click)="mode='register'">Register</button>
               </div>
               <form (submit)="$event.preventDefault(); submitAuth()">
                 @if (mode === 'register') {
@@ -97,7 +97,7 @@
                   <p class="meta text-danger mb-2" role="alert">{{ auth.error() }}</p>
                 }
                 <button type="submit" class="btn btn-sm btn-gold w-100">
-                  {{ mode === 'login' ? 'Connexion' : 'Inscription' }}
+                  {{ mode === 'login' ? 'Sign in' : 'Register' }}
                 </button>
               </form>
               <p class="meta mt-2 mb-0">COD_AUTH_PROVIDER=PASSWORD · demo@resurgences.local</p>
@@ -123,10 +123,10 @@
               <span class="code-chip">RG13</span>
               <span class="code-chip">TAG</span>
             </div>
-            <button type="button" class="btn btn-sm btn-gold w-100 mb-2" (click)="newTask()">+ Créer tâche</button>
+            <button type="button" class="btn btn-sm btn-gold w-100 mb-2" (click)="newTask()">+ Create task</button>
             @if (!auth.isLoggedIn()) {
               <p class="meta">Connectez-vous (RG02 / T11).</p>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('auth', null, 'top')">Ouvrir auth</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('auth', null, 'top')">Open auth</button>
             } @else {
               <app-task-board (openTask)="openTask($event)" (editTask)="editTask($event)" (removeTask)="deleteFromBoard($event)" />
             }
@@ -220,8 +220,8 @@
               </div>
               <button type="button" class="btn btn-sm btn-gold w-100" (click)="doClaim()">Claim +1 M4T3R</button>
             } @else {
-              <p class="meta mb-2">Aucun slot done non claimé.</p>
-              <button type="button" class="btn btn-sm btn-ghost w-100" (click)="drawer.close()">Annuler</button>
+              <p class="meta mb-2">No completed slot left to claim.</p>
+              <button type="button" class="btn btn-sm btn-ghost w-100" (click)="drawer.close()">Cancel</button>
             }
             <hr class="border-secondary-subtle my-3" />
             <p class="meta mb-1">Slots done du jour</p>
@@ -254,7 +254,7 @@
             </form>
             @if (ty.challenges().length) {
               <hr class="border-secondary-subtle my-3" />
-              <p class="meta mb-1">CHALLENGE récents</p>
+              <p class="meta mb-1">Recent CHALLENGES</p>
               <ul class="list-unstyled mb-0">
                 @for (c of ty.challenges().slice(0, 5); track c['id'] ?? $index) {
                   <li class="d-flex align-items-center gap-1 flex-wrap">
@@ -278,16 +278,16 @@
               <span class="code-chip">GUILD</span>
               <span class="code-chip">TREASURY</span>
             </div>
-            <p class="meta mb-2">Guild HolloR4V3nation · Arène · Leaderboard</p>
+            <p class="meta mb-2">Guild HolloR4V3nation · Arena · Leaderboard</p>
             <div class="drawer-actions mb-3">
               <button type="button" class="btn btn-sm btn-gold" (click)="joinGuild()">Join Guild</button>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="openChallenge()">Arène</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="openChallenge()">Arena</button>
             </div>
             <form class="mb-3" (submit)="$event.preventDefault(); createSkuad()">
-              <label class="form-label meta" for="drawer-skuad-name">Créer SKUAD · LIB_NAME</label>
+              <label class="form-label meta" for="drawer-skuad-name">Create SKUAD · LIB_NAME</label>
               <div class="input-group input-group-sm">
                 <input id="drawer-skuad-name" name="skuad" class="form-control field" [(ngModel)]="skuadName" maxlength="80" placeholder="Nom skuad…" />
-                <button type="submit" class="btn btn-gold">Créer</button>
+                <button type="submit" class="btn btn-gold">Create</button>
               </div>
             </form>
             @if (ty.skuads().length) {
@@ -354,7 +354,7 @@
                 }
               </div>
             }
-            <button type="button" class="btn btn-sm btn-ghost w-100" (click)="openShell()">Ouvrir shell PillzBit</button>
+            <button type="button" class="btn btn-sm btn-ghost w-100" (click)="openShell()">Open PillzBit shell</button>
           }
 
           @case ('settings') {
@@ -417,7 +417,7 @@
             }
             <div class="drawer-actions">
               <button type="button" class="btn btn-sm btn-gold" (click)="export('json')">Export</button>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="openChallenge()">Arène</button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="openChallenge()">Arena</button>
               <button type="button" class="btn btn-sm btn-ghost" (click)="openShell()">Shell</button>
               <button type="button" class="btn btn-sm btn-ghost" (click)="drawer.show('auth', null, 'top')">Auth</button>
             </div>
@@ -457,7 +457,7 @@
                 }
               </div>
             }
-            <p class="meta mb-1">SLOT_BLOCK (aperçu)</p>
+            <p class="meta mb-1">SLOT_BLOCK (preview)</p>
             <ul class="list-unstyled mb-0" style="max-height:8rem;overflow:auto">
               @for (s of ty.peekSlots(10); track s.id) {
                 <li class="meta d-flex justify-content-between gap-2">

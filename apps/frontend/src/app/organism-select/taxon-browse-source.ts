@@ -203,7 +203,7 @@ export function createBrowseSource(
             id: org.id,
             kind: 'organism',
             name: org.displayName,
-            subtitle: `${org.scientificName} · ${i + 1} / ${total.toLocaleString('fr-FR')}`,
+            subtitle: `${org.scientificName} · ${i + 1} / ${total.toLocaleString('en-US')}`,
             accent: org.accent,
             mesh: org.mesh,
             status: org.status,
@@ -225,8 +225,8 @@ export function createBrowseSource(
         rank,
         name,
         subtitle: isKnown
-          ? `${TAXON_RANK_LABELS[rank]} · atlas O.V.N.I. · ${i + 1} / ${total.toLocaleString('fr-FR')}`
-          : `${TAXON_RANK_LABELS[rank]} CoL · ${fakeBinomial(i)} · ${i + 1} / ${total.toLocaleString('fr-FR')}`,
+          ? `${TAXON_RANK_LABELS[rank]} · atlas O.V.N.I. · ${i + 1} / ${total.toLocaleString('en-US')}`
+          : `${TAXON_RANK_LABELS[rank]} CoL · ${fakeBinomial(i)} · ${i + 1} / ${total.toLocaleString('en-US')}`,
         accent,
         mesh,
         status: orgMatch?.status === 'ready' ? 'ready' : isKnown ? 'preview' : 'locked',

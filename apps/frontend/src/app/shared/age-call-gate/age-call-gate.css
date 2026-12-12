@@ -16,7 +16,8 @@
 }
 
 :host:has(.age-call) {
-  pointer-events: auto;
+  /* Le cadre ne capte que le jeton et les boutons ; le plan d’offres et le carrousel restent cliquables. */
+  pointer-events: none;
 }
 
 .age-call__codec-audio {
@@ -47,27 +48,49 @@
   color: #ede7d9;
   font-family: "Roboto", sans-serif;
   overflow: hidden;
-  pointer-events: auto;
+  pointer-events: none;
   isolation: isolate;
 }
 
 .age-call__wallpaper,
 .age-call__shade {
   position: absolute;
-  inset: 0;
   pointer-events: none;
-  z-index: 0;
 }
 
 .age-call__wallpaper {
-  background: radial-gradient(140% 90% at 50% -10%, rgba(139, 157, 173, 0.55), transparent 52%), radial-gradient(90% 60% at 80% 90%, rgba(35, 87, 137, 0.35), transparent 55%), linear-gradient(168deg, #235789 0%, #0a1220 42%, #0a1220 100%);
+  inset: 0;
+  z-index: 0;
+}
+
+.age-call__shade {
+  z-index: 1;
+}
+
+.age-call__wallpaper {
+  /* Couloir central : la séquence d’appel se lit avant le carrousel. La plaque à droite reste claire. */
+  background:
+    radial-gradient(ellipse 22% 72% at 46% 48%, rgba(5, 8, 12, 0.58) 0%, rgba(5, 8, 12, 0.2) 52%, transparent 72%),
+    linear-gradient(90deg, rgba(10, 18, 32, 0.22) 0%, rgba(10, 18, 32, 0.06) 16%, transparent 34%);
 }
 
 .age-call__shade {
   /* Pas de backdrop-filter : trop cher avec WebGL (cause du rame au décrocher). */
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  background: rgba(10, 18, 32, 0.42);
+  /* Colonne d’appel : premier plan, à gauche de la plaque tarifaire. */
+  inset: 0 auto 0 50%;
+  width: 280px;
+  transform: translateX(-50%);
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 16, 28, 0.92) 0%,
+    rgba(8, 16, 28, 0.5) 14%,
+    rgba(8, 16, 28, 0.28) 48%,
+    rgba(8, 16, 28, 0.55) 86%,
+    rgba(8, 16, 28, 0.92) 100%
+  );
 }
 
 .age-call__top,
@@ -109,6 +132,8 @@
   overflow: visible;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
+  background: linear-gradient(180deg, rgba(8, 16, 28, 0.82), rgba(8, 16, 28, 0));
+  border-radius: 0 0 12px 12px;
 }
 
 /* Nom d’appelant type FaceTime / appel système. */
@@ -460,6 +485,7 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   z-index: 6;
+  pointer-events: auto;
 }
 
 .age-call__btn--decline {

@@ -19,32 +19,45 @@ export const routes: Routes = [
       import('./features/desktop/desktop.component').then((m) => m.DesktopComponent),
   },
   {
-    path: 'connexion',
+    path: 'login',
     loadComponent: () =>
       import('./features/auth/login.component').then((m) => m.LoginComponent),
   },
   {
-    path: 'inscription',
+    path: 'register',
     loadComponent: () =>
       import('./features/auth/register.component').then((m) => m.RegisterComponent),
   },
+  { path: 'connexion', redirectTo: 'login' },
+  { path: 'inscription', redirectTo: 'register' },
   {
-    path: 'taches/ajouter',
+    path: 'tasks/new',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
+  },
+  {
+    path: 'tasks/:id/edit',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/shell/shell.component').then((m) => m.ShellComponent),
+  },
+  {
+    path: 'tasks/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/shell/shell.component').then((m) => m.ShellComponent),
+  },
+  { path: 'taches/ajouter', pathMatch: 'full', redirectTo: 'tasks/new' },
+  {
+    path: 'taches/:id/modifier',
+    pathMatch: 'full',
+    redirectTo: ({ params }) => `/tasks/${params['id']}/edit`,
   },
   {
     path: 'taches/:id',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/shell/shell.component').then((m) => m.ShellComponent),
-  },
-  {
-    path: 'taches/:id/modifier',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/shell/shell.component').then((m) => m.ShellComponent),
+    pathMatch: 'full',
+    redirectTo: ({ params }) => `/tasks/${params['id']}`,
   },
   {
     path: 'treeyear',
@@ -59,10 +72,11 @@ export const routes: Routes = [
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
   },
   {
-    path: 'treeyear/arene',
+    path: 'treeyear/arena',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
   },
+  { path: 'treeyear/arene', pathMatch: 'full', redirectTo: 'treeyear/arena' },
   { path: '**', redirectTo: 'dashboard' },
 ];

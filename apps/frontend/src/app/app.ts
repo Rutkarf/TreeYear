@@ -1,5 +1,6 @@
-import { Component, ElementRef, inject, signal } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { AuthService } from './core/services/auth.service';
 import { SpatialBus } from './core/services/spatial-bus.service';
 import {
   SpatialNode,
@@ -23,9 +24,28 @@ export class App {
   private readonly spatial = inject(SpatialBus);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly age = inject(AgeGateService);
+  private readonly auth = inject(AuthService);
   readonly ovni = inject(OvniEntryService);
   readonly preface = inject(PrefaceEntryService);
   readonly centerSpace = signal(false);
+  /** Continue déverrouille le carrousel même sans session. */
+  private readonly ovniReleased = signal(false);
+
+  constructor() {
+    if (this.age.active()) this.preface.showBeside();
+    effect(() => {
+      const callUp = this.age.active();
+      const beside = this.preface.beside();
+      if (!callUp && !beside) return;
+      // L’appel reste le premier plan. Le carrousel ne monte qu’une fois la séquence terminée.
+      if (callUp) {
+        this.ovni.showSmoked();
+        return;
+      }
+      if (this.auth.isLoggedIn() || this.ovniReleased()) this.ovni.unlock();
+      else this.ovni.showSmoked();
+    });
+  }
 
   onSpatialSelect(node: SpatialNode) {
     this.spatial.select(node);
@@ -46,9 +66,19 @@ export class App {
     this.host.nativeElement.classList.remove('ty-center-space');
   }
 
-  /** Préface ToDoList → O.V.N.I. : l’une repart dans la profondeur pendant que l’autre arrive. */
+  /** Session ouverte ou Continue : le carrousel O.V.N.I. devient sélectionnable. */
   onPrefaceProceed(): void {
-    this.preface.close();
+    this.ovniReleased.set(true);
+    if (this.age.active()) {
+      this.ovni.showSmoked();
+      return;
+    }
+    if (this.preface.beside()) {
+      this.ovni.unlock();
+      return;
+    }
+    this.preface.parkAsCover();
+    this.ovni.unlock();
     this.ovni.reveal();
     this.ovni.arrive();
   }

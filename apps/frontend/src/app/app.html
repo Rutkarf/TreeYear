@@ -2,11 +2,14 @@
 <app-todolist-preface
   [show]="preface.open()"
   [phase]="preface.phase()"
+  [cover]="preface.cover()"
+  [beside]="preface.beside()"
   (proceed)="onPrefaceProceed()"
 />
 <app-organism-select-drawer
   [show]="ovni.open()"
   [phase]="ovni.phase()"
+  [smoked]="ovni.smoked()"
   (choisi)="onChimeraChosen($event)"
   (ferme)="onChimeraClosed()"
 />
@@ -38,7 +41,7 @@
   class="ty-swap-ground"
   [class.is-on]="centerSpace()"
   (click)="toggleSpace()"
-  [attr.aria-label]="centerSpace() ? 'Revenir à la first view' : 'Mode spatial — fond constellation Trident'"
+  [attr.aria-label]="centerSpace() ? 'Back to first view' : 'Spatial mode — Trident constellation backdrop'"
 ></button>
 
 <div

@@ -48,7 +48,7 @@ class TreeYearController extends BaseApiController
         $model = new SlotBlockModel();
         $slot = $model->find($id);
         if (! $slot || (int) $slot['user_id'] !== $uid) {
-            return $this->fail('Slot introuvable', 404, 'NOT_FOUND');
+            return $this->fail('Slot not found', 404, 'NOT_FOUND');
         }
         return $this->ok(['slot' => $slot]);
     }
@@ -59,14 +59,14 @@ class TreeYearController extends BaseApiController
         $model = new SlotBlockModel();
         $slot = $model->find($id);
         if (! $slot || (int) $slot['user_id'] !== $uid) {
-            return $this->fail('Slot non autorisé', 403, 'FORBIDDEN');
+            return $this->fail('Slot not allowed', 403, 'FORBIDDEN');
         }
         $body = $this->jsonBody();
         $data = ['updated_at' => date('Y-m-d H:i:s')];
         foreach (['status', 'apply_state', 'theme_code', 'objective', 'task_id', 'priority'] as $k) {
             if (array_key_exists($k, $body)) {
                 if ($k === 'status' && ! in_array($body[$k], SlotBlockModel::STATUSES, true)) {
-                    return $this->fail('Statut slot invalide', 422, 'VALIDATION');
+                    return $this->fail('Invalid slot status', 422, 'VALIDATION');
                 }
                 $data[$k] = $body[$k];
             }
@@ -77,7 +77,7 @@ class TreeYearController extends BaseApiController
 
     public function apply($id = null)
     {
-        return $this->transition($id, ['todo'], ['apply_state' => 'armed', 'status' => 'todo'], 'Apply armé');
+        return $this->transition($id, ['todo'], ['apply_state' => 'armed', 'status' => 'todo'], 'Apply armed');
     }
 
     public function start($id = null)
@@ -86,7 +86,7 @@ class TreeYearController extends BaseApiController
             'status' => 'doing',
             'apply_state' => 'armed',
             'work_starts_at' => date('Y-m-d H:i:s'),
-        ], 'Slot en cours');
+        ], 'Slot in progress');
     }
 
     public function complete($id = null)
@@ -95,7 +95,7 @@ class TreeYearController extends BaseApiController
             'status' => 'done',
             'work_ends_at' => date('Y-m-d H:i:s'),
             'pause_ends_at' => date('Y-m-d H:i:s', time() + 60),
-        ], 'Slot terminé — claim disponible', true);
+        ], 'Slot done — claim available', true);
     }
 
     public function skip($id = null)
@@ -143,7 +143,7 @@ class TreeYearController extends BaseApiController
         $model = new SlotBlockModel();
         $slot = $model->find($id);
         if (! $slot || (int) $slot['user_id'] !== $uid) {
-            return $this->fail('Slot non autorisé', 403, 'FORBIDDEN');
+            return $this->fail('Slot not allowed', 403, 'FORBIDDEN');
         }
 
         $target = $data['status'] ?? null;
@@ -153,7 +153,7 @@ class TreeYearController extends BaseApiController
 
         if (! in_array($slot['status'], $allowedFrom, true)) {
             return $this->fail(
-                sprintf('Transition refusée : status=%s (attendu: %s)', $slot['status'], implode('|', $allowedFrom)),
+                sprintf('Transition refused: status=%s (expected: %s)', $slot['status'], implode('|', $allowedFrom)),
                 422,
                 'INVALID_TRANSITION'
             );
@@ -162,7 +162,7 @@ class TreeYearController extends BaseApiController
         if ($requireFiveMinutes) {
             $started = $slot['work_starts_at'] ?? null;
             if (! $started) {
-                return $this->fail('Complete nécessite un start préalable.', 422, 'NOT_STARTED');
+                return $this->fail('Complete requires a prior start.', 422, 'NOT_STARTED');
             }
             $elapsed = time() - strtotime((string) $started);
             // Prod: 300s. Development: 5s so the rituel stays testable without waiting.
@@ -215,7 +215,7 @@ class TreeYearController extends BaseApiController
             (int) ($body['duration_h'] ?? 24),
         );
         if (! $result['ok']) {
-            return $this->fail($result['error'] ?? 'Challenge impossible', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
+            return $this->fail($result['error'] ?? 'Challenge failed', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
         }
 
         return $this->ok($result['payload'], 201);
@@ -225,7 +225,7 @@ class TreeYearController extends BaseApiController
     {
         $result = (new WagerService())->accept($this->currentUserId(), (int) $id);
         if (! $result['ok']) {
-            return $this->fail($result['error'] ?? 'Accept impossible', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
+            return $this->fail($result['error'] ?? 'Accept failed', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
         }
 
         return $this->ok($result['payload']);
@@ -235,7 +235,7 @@ class TreeYearController extends BaseApiController
     {
         $result = (new WagerService())->resolve($this->currentUserId(), (int) $id);
         if (! $result['ok']) {
-            return $this->fail($result['error'] ?? 'Resolve impossible', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
+            return $this->fail($result['error'] ?? 'Resolve failed', $result['status'] ?? 500, $result['code'] ?? 'ERROR');
         }
 
         return $this->ok($result['payload']);
@@ -260,7 +260,7 @@ class TreeYearController extends BaseApiController
         $a = $users->where('pseudo', $pseudoA)->first();
         $b = $users->where('pseudo', $pseudoB)->first();
         if (! $a || ! $b) {
-            return $this->fail('Pseudos introuvables', 404, 'NOT_FOUND');
+            return $this->fail('Usernames not found', 404, 'NOT_FOUND');
         }
         $db = db_connect();
         $stats = static function (int $id) use ($db) {

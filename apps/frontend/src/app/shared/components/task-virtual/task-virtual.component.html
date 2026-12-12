@@ -19,19 +19,19 @@
   <div class="offcanvas-header">
     <div class="min-w-0">
       <h2 id="pillz-tasks-title" class="offcanvas-title h6 mb-0 text-uppercase">Tasks · CRUD perso</h2>
-      <p class="meta mb-0">PillzBot · 5 dernières minutes</p>
+      <p class="meta mb-0">PillzBot · last 5 minutes</p>
     </div>
-    <button type="button" class="btn-close btn-close-white" (click)="open.set(false)" aria-label="Fermer le CRUD perso"></button>
+    <button type="button" class="btn-close btn-close-white" (click)="open.set(false)" aria-label="Close personal tasks"></button>
   </div>
   <div class="offcanvas-body">
     @if (ty.currentSlot(); as slot) {
-      <p class="meta mb-2">Atome {{ slot.hour }}h · {{ slot.status }} · récompense {{ slot.reward_m4t3r }}</p>
+      <p class="meta mb-2">Atome {{ slot.hour }}h · {{ slot.status }} · reward {{ slot.reward_m4t3r }}</p>
     }
 
-    <form class="row g-1 mb-2" (submit)="$event.preventDefault(); createTask()" aria-label="Créer une tâche">
+    <form class="row g-1 mb-2" (submit)="$event.preventDefault(); createTask()" aria-label="Create a task">
       <div class="col-12">
         <label class="form-label meta mb-1" for="vt-task-title">LIB_TITLE <span class="text-danger">*</span></label>
-        <input id="vt-task-title" name="vt-title" class="form-control field" placeholder="Titre tâche…" maxlength="120" [(ngModel)]="title" required />
+        <input id="vt-task-title" name="vt-title" class="form-control field" placeholder="Task title…" maxlength="120" [(ngModel)]="title" required />
       </div>
       <div class="col-6">
         <label class="form-label meta mb-1" for="vt-task-status">COD_STATUS *</label>
@@ -54,7 +54,7 @@
         <input id="vt-task-due" name="vt-due" type="date" class="form-control field form-control-sm" [(ngModel)]="due_date" />
       </div>
       <div class="col-5 d-flex align-items-end">
-        <button type="submit" class="btn btn-sm btn-gold w-100">Créer</button>
+        <button type="submit" class="btn btn-sm btn-gold w-100">Create</button>
       </div>
     </form>
 
@@ -71,16 +71,16 @@
     </div>
 
     @if (!auth.isLoggedIn()) {
-      <p class="meta mb-2">Connectez-vous pour gérer vos tâches.</p>
-      <button type="button" class="btn btn-sm btn-ghost" (click)="askAuth()">Ouvrir auth</button>
+      <p class="meta mb-2">Sign in to manage your tasks.</p>
+      <button type="button" class="btn btn-sm btn-ghost" (click)="askAuth()">Open auth</button>
     } @else if (tasks.filtered().length === 0) {
-      <p class="meta mb-0">Aucune tâche — créez la première.</p>
+      <p class="meta mb-0">No tasks yet — create the first one.</p>
     } @else {
       <ul class="list-unstyled mb-0">
         @for (t of tasks.filtered(); track t.id) {
           <li>
             @if (editing() === t.id) {
-              <form class="d-grid gap-1 mb-2" (submit)="$event.preventDefault(); saveEdit(t)" [attr.aria-label]="'Modifier ' + t.title">
+              <form class="d-grid gap-1 mb-2" (submit)="$event.preventDefault(); saveEdit(t)" [attr.aria-label]="'Edit ' + t.title">
                 <label class="visually-hidden" [attr.for]="'vt-edit-title-' + t.id">Titre</label>
                 <input [id]="'vt-edit-title-' + t.id" class="form-control field form-control-sm" name="edit-title" maxlength="120" [(ngModel)]="editTitle" required />
                 <label class="visually-hidden" [attr.for]="'vt-edit-status-' + t.id">Statut</label>
@@ -89,17 +89,17 @@
                   <option value="EN_COURS">EN_COURS</option>
                   <option value="TERMINE">TERMINE</option>
                 </select>
-                <label class="visually-hidden" [attr.for]="'vt-edit-priority-' + t.id">Priorité</label>
+                <label class="visually-hidden" [attr.for]="'vt-edit-priority-' + t.id">Priority</label>
                 <select [id]="'vt-edit-priority-' + t.id" class="form-select field form-select-sm" name="edit-priority" [(ngModel)]="editPriority">
                   <option value="BASSE">BASSE</option>
                   <option value="MOYENNE">MOYENNE</option>
                   <option value="HAUTE">HAUTE</option>
                 </select>
-                <label class="visually-hidden" [attr.for]="'vt-edit-due-' + t.id">Échéance</label>
+                <label class="visually-hidden" [attr.for]="'vt-edit-due-' + t.id">Due</label>
                 <input [id]="'vt-edit-due-' + t.id" class="form-control field form-control-sm" name="edit-due" type="date" [(ngModel)]="editDue" />
                 <div class="d-flex gap-1">
                   <button type="submit" class="btn btn-sm btn-gold">Sauver</button>
-                  <button type="button" class="btn btn-sm btn-ghost" (click)="editing.set(null)">Annuler</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="editing.set(null)">Cancel</button>
                 </div>
               </form>
             } @else {
@@ -111,14 +111,14 @@
                   <h3 class="title h6 mb-0 text-truncate">{{ t.title }}</h3>
                   <p class="meta mb-0 text-truncate">
                     <span class="code-chip">{{ t.status }}</span>
-                    @if (tasks.isOverdue(t)) { · échéance dépassée }
+                    @if (tasks.isOverdue(t)) { · overdue }
                     @else if (t.due_date) { · {{ t.due_date }} }
                   </p>
                 </div>
                 <div class="d-flex gap-1 flex-shrink-0">
-                  <button type="button" class="btn btn-sm btn-ghost" (click)="toggleDetail(t)" [attr.aria-label]="'Voir ' + t.title">👁</button>
-                  <button type="button" class="btn btn-sm btn-ghost" (click)="startEdit(t)" [attr.aria-label]="'Modifier ' + t.title">✎</button>
-                  <button type="button" class="btn btn-sm btn-ghost" (click)="deleteTask(t)" [attr.aria-label]="'Supprimer ' + t.title">✕</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="toggleDetail(t)" [attr.aria-label]="'View ' + t.title">👁</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="startEdit(t)" [attr.aria-label]="'Edit ' + t.title">✎</button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="deleteTask(t)" [attr.aria-label]="'Delete ' + t.title">✕</button>
                 </div>
                 @if (detail() === t.id) {
                   <p class="desc mb-0">{{ t.description || 'Sans description.' }}</p>
