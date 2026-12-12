@@ -88,6 +88,10 @@
   pointer-events: none;
 }
 
+:host(.ty-world) .stairs-canvas__bot-stick {
+  z-index: 27;
+}
+
 :host(.ty-world) .stairs-canvas__nav {
   position: fixed;
   z-index: 25;
@@ -344,7 +348,78 @@
   }
 }
 
-/* —— Dual sticks centered (R4V3chain MOVE / VIEW dock) —— */
+/* —— Mini MOVE stick on PillzBot (R4V3chain walk/run boost) —— */
+.stairs-canvas__bot-stick {
+  position: absolute;
+  z-index: 5;
+  width: 52px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  transition: opacity 0.15s ease;
+}
+
+.stairs-canvas__bot-stick.is-hidden {
+  opacity: 0;
+  pointer-events: none !important;
+  visibility: hidden;
+}
+
+.stairs-canvas__bot-stick .joy-stick-slot--bot {
+  pointer-events: auto;
+  width: 48px;
+  height: 48px;
+  touch-action: none;
+}
+
+.stairs-canvas__bot-stick .joy-stick-slot--bot app-virtual-joystick {
+  --vj-size: 48px;
+  --vj-face-inset: 2px;
+  --vj-knob-size: 36%;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+.bot-stick-label {
+  font: 700 0.55rem/1 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(217, 179, 64, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+}
+
+.stairs-canvas__bot-stick.is-boost .bot-stick-label {
+  color: rgba(255, 140, 90, 0.98);
+  animation: ty-boost-label 0.55s ease-in-out infinite;
+}
+
+.stairs-canvas__bot-stick.is-boost .joy-stick-slot--bot app-virtual-joystick {
+  filter: drop-shadow(0 0 8px rgba(255, 96, 64, 0.65));
+}
+
+@keyframes ty-boost-label {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.stairs-canvas--compact .stairs-canvas__bot-stick .joy-stick-slot--bot {
+  width: 42px;
+  height: 42px;
+}
+
+.stairs-canvas--compact .stairs-canvas__bot-stick .joy-stick-slot--bot app-virtual-joystick {
+  --vj-size: 42px;
+}
+
+/* —— VIEW stick dock (MOVE lives on PillzBot) —— */
 .stairs-canvas__sticks {
   position: absolute;
   left: 50%;

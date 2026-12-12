@@ -32,13 +32,21 @@ export interface JoystickVector {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #zone class="vj-zone" [attr.aria-label]="ariaLabel" role="application">
-      <div class="vj-base" [class.vj-base-walk-run]="walkRunRings">
+      <div
+        class="vj-base"
+        [class.vj-base-walk-run]="walkRunRings"
+        [class.vj-base-boost]="walkRunRings && boostActive"
+      >
         @if (walkRunRings) {
-          <div class="vj-ring vj-ring-run" aria-hidden="true"></div>
+          <div
+            class="vj-ring vj-ring-run"
+            [class.vj-ring-run--boost]="boostActive"
+            aria-hidden="true"
+          ></div>
           <div class="vj-ring vj-ring-walk" aria-hidden="true"></div>
         }
       </div>
-      <div #knob class="vj-knob"></div>
+      <div #knob class="vj-knob" [class.vj-knob--boost]="boostActive"></div>
     </div>
   `,
   styles: [
@@ -92,7 +100,26 @@ export interface JoystickVector {
       }
       .vj-ring-run {
         inset: 4%;
-        border: 1px dashed rgba(217, 179, 64, 0.75);
+        border: 1px dashed rgba(217, 179, 64, 0.55);
+        transition:
+          border-color 0.12s ease,
+          box-shadow 0.12s ease,
+          opacity 0.12s ease;
+      }
+      /* R4V3chain boost: outer dashed ring lights up past walkRing */
+      .vj-ring-run--boost {
+        border-color: rgba(255, 96, 64, 0.95);
+        border-style: solid;
+        box-shadow:
+          0 0 8px rgba(255, 96, 64, 0.65),
+          0 0 16px rgba(217, 179, 64, 0.45);
+        animation: vj-boost-pulse 0.55s ease-in-out infinite;
+      }
+      .vj-base-boost {
+        border-color: rgba(255, 120, 72, 0.75);
+        box-shadow:
+          inset 0 0 12px rgba(255, 96, 64, 0.22),
+          0 0 10px rgba(217, 179, 64, 0.35);
       }
       .vj-knob {
         position: absolute;
@@ -113,6 +140,28 @@ export interface JoystickVector {
         will-change: transform;
         transform: translate(0px, 0px);
       }
+      .vj-knob--boost {
+        background: radial-gradient(
+          circle at 30% 25%,
+          rgba(255, 236, 180, 1),
+          rgba(255, 96, 64, 0.85) 72%
+        );
+        border-color: rgba(255, 140, 80, 0.9);
+        box-shadow:
+          0 0 10px rgba(255, 96, 64, 0.55),
+          0 1px 4px rgba(10, 18, 32, 0.35);
+      }
+      @keyframes vj-boost-pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.78;
+          transform: scale(1.04);
+        }
+      }
     `,
   ],
 })
@@ -120,7 +169,10 @@ export class VirtualJoystickComponent implements AfterViewInit, OnDestroy {
   @ViewChild('zone', { static: true }) zoneRef!: ElementRef<HTMLElement>;
   @ViewChild('knob', { static: true }) knobRef!: ElementRef<HTMLElement>;
   @Input() ariaLabel = 'Joystick';
+  /** R4V3chain MOVE: inner walk ring + outer run/boost ring. */
   @Input() walkRunRings = false;
+  /** True while stick magnitude ≥ walkRing (boost gait active). */
+  @Input() boostActive = false;
   @Output() readonly vectorChange = new EventEmitter<JoystickVector>();
 
   private readonly zone = inject(NgZone);

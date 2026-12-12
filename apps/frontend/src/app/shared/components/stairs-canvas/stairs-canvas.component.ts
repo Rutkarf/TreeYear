@@ -51,12 +51,18 @@ type BuildPiece = 'floor' | 'wall' | 'stair' | 'pyramid';
 const BUILD_PIECES: BuildPiece[] = ['floor', 'wall', 'stair', 'pyramid'];
 const GRID = 0.74;
 const PLACE_COOLDOWN_S = 0.12;
-const MOVE_DEAD = 0.12;
-const RUN_SPEED = 3.4;
+const MOVE_DEAD = 0.08; // R4V3chain MOVE_JOYSTICK_CONFIG.deadZone
+/** R4V3chain walkRing — past this magnitude = boost/run gait. */
+const WALK_RING = 0.62;
+const RUN_MULTIPLIER = 3; // R4V3chain MOVE_JOYSTICK_CONFIG.runMultiplier
 const WALK_SPEED = 1.55;
+const RUN_SPEED = WALK_SPEED * RUN_MULTIPLIER;
 const FOOT_Y = 0.58;
 const JUMP_SPEED = 5.4;
 const GRAVITY = 18;
+/** Mini stick offset from PillzBot projected head (px). */
+const BOT_STICK_OFFSET_X = 36;
+const BOT_STICK_OFFSET_Y = 28;
 
 @Component({
   selector: 'app-stairs-canvas',
@@ -76,7 +82,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   readonly selected = signal<SpatialNode | null>(null);
   readonly hint = signal(
-    'Sticks · C incarnate · * clavier · Espace saute · WASD / pad · B build',
+    'Mini stick sur PillzBot · boost · C incarnate · * clavier · Espace saute',
   );
   readonly modifyMode = signal(false);
   readonly autoOrbit = signal(false);
@@ -85,8 +91,15 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   readonly history = signal<BlockHistory | null>(null);
   readonly slotHud = signal('Slot · —');
   readonly buildPiece = signal<BuildPiece>('floor');
+  /** Mini MOVE stick projected onto PillzBot. */
+  readonly botStickX = signal(0);
+  readonly botStickY = signal(0);
+  readonly botStickVisible = signal(false);
+  /** R4V3chain boost: stick past walkRing. */
+  readonly boostActive = signal(false);
 
   private readonly joysticks = viewChildren(VirtualJoystickComponent);
+  private readonly botStickNdc = new THREE.Vector3();
 
   private raf = 0;
   private renderer?: THREE.WebGLRenderer;
@@ -304,6 +317,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   onMoveStick(vector: JoystickVector) {
     this.stickMove = mapMoveJoystickVector(vector);
+    const boosting =
+      this.stickMove.active && this.stickMove.magnitude >= WALK_RING;
+    this.boostActive.set(boosting);
     if (this.stickMove.active) this.clearMoveTarget();
   }
 
@@ -723,10 +739,18 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.updateGhost(t);
       this.r4v3Tokens.tick(dt);
       this.applyIncarnateChaseCam(dt);
+      this.updateBotStickAnchor();
+      const boosting =
+        this.moveInput.active && this.moveInput.magnitude >= WALK_RING;
+      if (this.boostActive() !== boosting) this.boostActive.set(boosting);
 
       if (this.mino && this.glow) {
         this.glow.position.copy(this.mino.position);
-        this.glow.intensity = 1.4 + Math.sin(t * 3.1) * 0.4;
+        // R4V3chain-style boost glow when past walkRing
+        this.glow.intensity = boosting
+          ? 3.2 + Math.sin(t * 14) * 0.85
+          : 1.4 + Math.sin(t * 3.1) * 0.4;
+        this.glow.color.setHex(boosting ? 0xff6040 : this.NOW);
       }
       if (this.ring && this.steps[this.current]) {
         const base = this.steps[this.current];
@@ -738,10 +762,18 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
           this.ring.position.z = THREE.MathUtils.lerp(this.ring.position.z, this.mino.position.z, 0.12);
         }
         this.ring.position.y = (this.mino?.position.y ?? base.position.y) - 0.4;
-        this.ring.rotation.z = t * 0.7;
-        this.ring.scale.setScalar(1 + Math.sin(t * 2.1) * 0.05);
+        this.ring.rotation.z = t * (boosting ? 2.4 : 0.7);
         const rm = this.ring.material as THREE.MeshStandardMaterial;
-        rm.emissiveIntensity = 0.28 + Math.sin(t * 2.4) * 0.18;
+        if (boosting) {
+          // Active boost ring (R4V3chain run gait feedback)
+          this.ring.scale.setScalar(1.18 + Math.sin(t * 10) * 0.1);
+          rm.emissiveIntensity = 0.9 + Math.sin(t * 12) * 0.35;
+          rm.emissive.setHex(0xff6040);
+        } else {
+          this.ring.scale.setScalar(1 + Math.sin(t * 2.1) * 0.05);
+          rm.emissiveIntensity = 0.28 + Math.sin(t * 2.4) * 0.18;
+          rm.emissive.setHex(this.NOW);
+        }
       }
       for (let i = 0; i < this.steps.length; i++) {
         const step = this.steps[i];
@@ -1504,9 +1536,50 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   private syncJoystickVisuals(mx: number, my: number, vx: number, vy: number) {
     const sticks = this.joysticks();
-    // Template order: MOVE then VIEW
+    // Template order: bot MOVE, then VIEW
     sticks[0]?.setKnobVisual(mx, my);
     sticks[1]?.setKnobVisual(vx, vy);
+    const mag = Math.hypot(mx, my);
+    this.boostActive.set(mag >= WALK_RING);
+  }
+
+  /** Project PillzBot head → screen so the mini MOVE stick rides on the avatar. */
+  private updateBotStickAnchor() {
+    if (!this.mino || !this.camera || !this.canvasRef) {
+      this.botStickVisible.set(false);
+      return;
+    }
+    const canvas = this.canvasRef.nativeElement;
+    const host = canvas.parentElement;
+    if (!host) {
+      this.botStickVisible.set(false);
+      return;
+    }
+    this.botStickNdc.set(
+      this.mino.position.x,
+      this.mino.position.y + 0.72,
+      this.mino.position.z,
+    );
+    this.botStickNdc.project(this.camera);
+    const inFront = this.botStickNdc.z > -1 && this.botStickNdc.z < 1;
+    const onScreen =
+      this.botStickNdc.x > -1.15 &&
+      this.botStickNdc.x < 1.15 &&
+      this.botStickNdc.y > -1.2 &&
+      this.botStickNdc.y < 1.2;
+    if (!inFront || !onScreen) {
+      this.botStickVisible.set(false);
+      return;
+    }
+    const hostRect = host.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    const sx = (this.botStickNdc.x * 0.5 + 0.5) * canvasRect.width;
+    const sy = (-this.botStickNdc.y * 0.5 + 0.5) * canvasRect.height;
+    const x = sx + (canvasRect.left - hostRect.left) + BOT_STICK_OFFSET_X;
+    const y = sy + (canvasRect.top - hostRect.top) + BOT_STICK_OFFSET_Y;
+    this.botStickX.set(x);
+    this.botStickY.set(y);
+    this.botStickVisible.set(true);
   }
 
   private probeGamepads() {
@@ -1924,7 +1997,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.camFwd.normalize();
     this.camRight.set(this.camFwd.z, 0, -this.camFwd.x);
 
-    const speed = move.magnitude > 0.72 ? RUN_SPEED : WALK_SPEED;
+    // R4V3chain gait: past walkRing → runMultiplier boost
+    const speed = move.magnitude >= WALK_RING ? RUN_SPEED : WALK_SPEED;
     this.moveTmp
       .set(0, 0, 0)
       .addScaledVector(this.camRight, move.x)

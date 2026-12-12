@@ -7,7 +7,7 @@
     [attr.aria-label]="
       'Espace TreeYear immersif. ' +
       (selected()?.label || 'Aucune sélection') +
-      '. Joysticks centraux MOVE/VIEW. Étoile * active le contrôle clavier des joysticks. Espace pour sauter. Clic positionne PillzBot. WASD, pad et souris. Molette zoom, B construction, O orbit, R reset.'
+      '. Mini joystick MOVE sur PillzBot avec boost R4V3chain. Stick VIEW en bas. Étoile * clavier. Espace saute. Clic ou C incarnate. WASD, pad, souris. B build, O orbit, R reset.'
     "
   ></canvas>
 
@@ -38,31 +38,39 @@
     }
   </div>
 
-  <!-- Dual sticks R4V3chain centrés — MOVE + VIEW (* = contrôle clavier) -->
+  <!-- Mini MOVE stick ancré sur PillzBot (R4V3chain walk/run boost) -->
+  <div
+    class="stairs-canvas__bot-stick"
+    [class.is-boost]="boostActive()"
+    [class.is-hidden]="!botStickVisible()"
+    [style.left.px]="botStickX()"
+    [style.top.px]="botStickY()"
+    data-testid="joystick-move-bot"
+    role="group"
+    [attr.aria-label]="
+      boostActive()
+        ? 'Joystick PillzBot · boost actif'
+        : 'Joystick PillzBot · walk / run'
+    "
+  >
+    <div class="joy-stick-slot joy-stick-slot--bot">
+      <app-virtual-joystick
+        [ariaLabel]="'Déplacer PillzBot'"
+        [walkRunRings]="true"
+        [boostActive]="boostActive()"
+        (vectorChange)="onMoveStick($event)"
+      />
+    </div>
+    <span class="bot-stick-label" aria-hidden="true">{{ boostActive() ? 'BOOST' : 'MOVE' }}</span>
+  </div>
+
+  <!-- VIEW stick centré (* = contrôle clavier) -->
   <div
     class="stairs-canvas__sticks"
     [class.is-star]="starJoystick()"
     role="group"
-    [attr.aria-label]="starJoystick() ? 'Joysticks pilotés au clavier (* actif)' : 'Joysticks PillzBot au centre'"
+    [attr.aria-label]="starJoystick() ? 'Joysticks pilotés au clavier (* actif)' : 'Stick VIEW caméra'"
   >
-    <div class="joy-zone joy-zone--move" data-testid="joystick-move">
-      <div class="joy-stick-slot">
-        <app-virtual-joystick
-          [ariaLabel]="'Déplacer PillzBot'"
-          [walkRunRings]="true"
-          (vectorChange)="onMoveStick($event)"
-        />
-      </div>
-      <svg class="joy-arc" viewBox="0 0 78 28" aria-hidden="true">
-        <defs>
-          <path id="ty-joy-arc-move" d="M 10 6 A 30 14 0 0 0 68 6" />
-        </defs>
-        <text>
-          <textPath href="#ty-joy-arc-move" startOffset="50%" text-anchor="middle">MOVE</textPath>
-        </text>
-      </svg>
-    </div>
-
     <div class="joy-zone joy-zone--view" data-testid="joystick-view">
       <div class="joy-stick-slot">
         <app-virtual-joystick
