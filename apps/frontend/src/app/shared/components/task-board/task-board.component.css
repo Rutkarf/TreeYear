@@ -377,3 +377,8 @@
   color: var(--fog-3, #8896a3);
   font-size: 0.85rem;
 }
+
+/* Liste tactile : le scroll vertical reste libre, le swipe horizontal est capté. */
+.task-board .task-item {
+  touch-action: pan-y;
+}

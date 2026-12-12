@@ -58,6 +58,21 @@ export class App {
     void this.router.navigateByUrl('/dashboard');
   }
 
+  /**
+   * Raccourci global N : nouvelle tâche (route gardée → formulaire drawer
+   * via syncRouteDrawer, ou login si anonyme). Hors champs de saisie.
+   */
+  @HostListener('window:keydown', ['$event'])
+  onShortcutKeydown(event: KeyboardEvent): void {
+    if (this.age.active()) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if ((event.key === 'n' || event.key === 'N') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      void this.router.navigateByUrl('/tasks/new');
+    }
+  }
+
   /** Bouton retour navigateur : referme le laboratoire plutôt que de quitter l'app. */
   @HostListener('window:popstate')
   onPopState(): void {

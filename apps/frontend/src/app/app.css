@@ -379,3 +379,8 @@
     max-width: calc(100vw - 1rem);
   }
 }
+
+.ty-home-action:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}

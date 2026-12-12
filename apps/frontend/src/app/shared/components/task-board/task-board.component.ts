@@ -1,4 +1,4 @@
-import { Component, effect, inject, output, signal } from '@angular/core';
+import { Component, HostListener, effect, inject, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DrawerService } from '../../../core/services/drawer.service';
@@ -33,6 +33,99 @@ export class TaskBoardComponent {
   readonly tasks = inject(TasksService);
   private readonly spatial = inject(SpatialBus);
   private readonly drawer = inject(DrawerService);
+
+  // ── Interactions liste (touch/clavier complètent les boutons existants) ──
+  private pressTimer: ReturnType<typeof setTimeout> | null = null;
+  private swipe: { id: number; x: number; y: number; dx: number; el: HTMLElement } | null = null;
+
+  private vibrate(ms: number): void {
+    try {
+      navigator.vibrate?.(ms);
+    } catch {
+      /* non supporté */
+    }
+  }
+
+  /** Long-press (600ms) = éditer ; swipe horizontal >80px = basculer terminé. */
+  onItemPointerDown(event: PointerEvent, task: Task): void {
+    if ((event.target as HTMLElement).closest('button, input, a, select, textarea')) return;
+    const el = event.currentTarget as HTMLElement;
+    this.swipe = { id: task.id, x: event.clientX, y: event.clientY, dx: 0, el };
+    this.clearPressTimer();
+    this.pressTimer = setTimeout(() => {
+      this.vibrate(15);
+      this.askEdit(task, event);
+    }, 600);
+  }
+
+  onItemPointerMove(event: PointerEvent): void {
+    if (!this.swipe) return;
+    const dx = event.clientX - this.swipe.x;
+    const dy = event.clientY - this.swipe.y;
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+      this.cancelSwipe();
+      return;
+    }
+    if (Math.abs(dx) > 8) this.clearPressTimer();
+    this.swipe.dx = Math.max(-120, Math.min(120, dx));
+    this.swipe.el.style.transition = 'none';
+    this.swipe.el.style.transform = `translateX(${this.swipe.dx}px)`;
+  }
+
+  onItemPointerUp(event: PointerEvent, task: Task): void {
+    this.clearPressTimer();
+    const sw = this.swipe;
+    this.swipe = null;
+    if (!sw) return;
+    sw.el.style.transition = '';
+    sw.el.style.transform = '';
+    if (Math.abs(sw.dx) > 80) {
+      const next = task.status === 'TERMINE' ? 'A_FAIRE' : 'TERMINE';
+      this.vibrate(20);
+      this.tasks.update(task.id, { status: next }).subscribe((res) => {
+        if (!res) this.tasks.load().subscribe();
+      });
+    }
+  }
+
+  onItemPointerCancel(): void {
+    this.cancelSwipe();
+  }
+
+  private cancelSwipe(): void {
+    this.clearPressTimer();
+    if (this.swipe) {
+      this.swipe.el.style.transition = '';
+      this.swipe.el.style.transform = '';
+      this.swipe = null;
+    }
+  }
+
+  private clearPressTimer(): void {
+    if (this.pressTimer) {
+      clearTimeout(this.pressTimer);
+      this.pressTimer = null;
+    }
+  }
+
+  /** Clic droit / appui long navigateur : ouvrir le détail (les boutons restent l'alternative). */
+  onItemContextMenu(event: Event, task: Task): void {
+    event.preventDefault();
+    this.askOpen(task, event);
+  }
+
+  /** Raccourcis : N = nouvelle tâche, Échap = vider la sélection (hors champs de saisie). */
+  @HostListener('window:keydown', ['$event'])
+  onBoardKeydown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if ((event.key === 'n' || event.key === 'N') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      this.createTask();
+    } else if (event.key === 'Escape' && this.selected().length) {
+      this.clearSelection();
+    }
+  }
 
   /** État vide : CTA première tâche (formulaire en drawer, comme le shell). */
   createTask(): void {

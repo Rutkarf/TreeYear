@@ -1,5 +1,6 @@
 <div class="task-board">
   <div class="task-board__toolbar">
+    <button type="button" class="btn btn-sm btn-gold" (click)="createTask()" title="Nouvelle tâche (raccourci clavier N)">+ Tâche</button>
     <div class="task-board__models" role="group" aria-label="Task view">
       <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='liste'" [attr.aria-pressed]="view()==='liste'" (click)="setView('liste')">List</button>
       <button type="button" class="btn btn-sm btn-ghost" [class.active]="view()==='tableau'" [attr.aria-pressed]="view()==='tableau'" (click)="setView('tableau')">Table</button>
@@ -59,7 +60,19 @@
     <ul class="list-unstyled mb-0 task-board__list">
       @for (t of tasks.filtered(); track t.id) {
         <li>
-          <article class="task-item" [class.overdue]="tasks.isOverdue(t)" [class.done]="t.status==='TERMINE'" [class.is-selected]="isSelected(t.id)">
+          <article
+            class="task-item"
+            [class.overdue]="tasks.isOverdue(t)"
+            [class.done]="t.status==='TERMINE'"
+            [class.is-selected]="isSelected(t.id)"
+            [attr.title]="'/appui long : éditer · glisser : terminer/rouvrir · double-clic : ouvrir'"
+            (pointerdown)="onItemPointerDown($event, t)"
+            (pointermove)="onItemPointerMove($event)"
+            (pointerup)="onItemPointerUp($event, t)"
+            (pointercancel)="onItemPointerCancel()"
+            (contextmenu)="onItemContextMenu($event, t)"
+            (dblclick)="askOpen(t, $event)"
+          >
             <input type="checkbox" [checked]="isSelected(t.id)" (change)="toggle(t.id)" [attr.aria-label]="'Select ' + t.title" />
             <span class="badge-soft" [ngClass]="priorityClass(t.priority)">{{ t.status === 'TERMINE' ? 'TERMINE' : t.priority }}</span>
             <div class="min-w-0">

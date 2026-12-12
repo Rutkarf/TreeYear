@@ -798,3 +798,9 @@
     flex: 0 0 auto;
   }
 }
+
+/* Survol cartes (complète les boutons déjà états hover du thème). */
+.ty-plan:hover,
+.ty-tile:hover {
+  border-color: var(--stroke-gold, rgba(217, 179, 64, 0.55));
+}
