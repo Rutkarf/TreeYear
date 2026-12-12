@@ -72,16 +72,13 @@
   max-height: 100%;
 }
 
-/* Spatial: clear first-view flex so global Baltic-ring slots apply */
+/* Spatial: clear first-view flex only — width/height come from global ring slots */
 :host-context(app-root.ty-center-space) > app-bg-shell[data-bg-slot='north'],
 :host-context(app-root.ty-center-space) > app-bg-shell[data-bg-slot='dock'],
 :host-context(app-root.ty-center-space) app-bg-shell {
-  flex: unset !important;
-  height: unset !important;
-  max-height: unset !important;
-  min-height: 0 !important;
-  width: unset !important;
+  flex: 0 0 auto !important;
   align-self: auto !important;
+  min-height: 0 !important;
 }
 
 /* Panels inside shells keep readable content */
@@ -259,13 +256,13 @@
   }
 
   .desktop-main > .band-top.row-band {
-    flex: 3.4 1 0 !important;
+    flex: 4.6 1 0 !important;
     min-height: 0;
     overflow: hidden;
   }
 
   .desktop-main > .band-mid.row-band {
-    flex: 6.6 1 0 !important;
+    flex: 5.4 1 0 !important;
     min-height: 0;
     overflow: hidden;
   }

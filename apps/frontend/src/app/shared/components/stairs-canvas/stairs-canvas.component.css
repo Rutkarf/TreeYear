@@ -39,6 +39,27 @@
   border-radius: 0;
 }
 
+/*
+  Spatial: clip WebGL to the single spawn circle so the WHITE external
+  ring (ty-baltic-backdrop) shows around it — PillzBot floor only in hole.
+*/
+:host(.ty-world--center) .stairs-canvas {
+  background: transparent !important;
+}
+
+:host(.ty-world--center) .stairs-canvas__webgl {
+  -webkit-mask-image: radial-gradient(
+    ellipse 46% 40% at 50% 48%,
+    #000 0 99.5%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 46% 40% at 50% 48%,
+    #000 0 99.5%,
+    transparent 100%
+  );
+}
+
 :host(.ty-world) .stairs-canvas__orbit {
   position: fixed;
   z-index: 25;

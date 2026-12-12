@@ -716,6 +716,39 @@ app-root.ty-center-space app-mobile {
   z-index: 4;
 }
 
+/* Auth pages stay clickable above the WebGL plane */
+app-login,
+app-register {
+  position: relative;
+  z-index: 6;
+  pointer-events: auto !important;
+}
+
+app-root.ty-center-space app-login,
+app-root.ty-center-space app-register {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  translate: -50% -50%;
+  width: min(420px, 92vw) !important;
+  height: auto !important;
+  max-height: min(78vh, 36rem) !important;
+  margin: 0 !important;
+  z-index: 6 !important;
+  pointer-events: auto !important;
+  overflow: auto !important;
+}
+
+app-root.ty-center-space app-login .auth-page,
+app-root.ty-center-space app-register .auth-page {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  display: block;
+}
+
 app-root.ty-center-space .mobile-page,
 app-root.ty-center-space .phone,
 app-root.ty-center-space .desktop-main,
@@ -788,17 +821,23 @@ app-root.ty-center-space app-bg-shell {
   --ty-shell-pitch: 8deg;
   --ty-shell-depth: -28px;
   position: fixed !important;
-  z-index: 2 !important;
+  z-index: 5 !important;
   display: flex !important;
   flex-direction: column !important;
   flex: 0 0 auto !important;
   pointer-events: auto !important;
   margin: 0 !important;
-  inset: auto !important;
+  /* Do NOT use inset:!important — it kills per-slot left/top/right/bottom */
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
   min-width: 0;
   min-height: 0;
-  overflow: visible !important;
-  opacity: 0.94 !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  opacity: 0.96 !important;
   visibility: visible !important;
   transform-style: preserve-3d;
   transform-origin: 50% 80%;
@@ -806,7 +845,7 @@ app-root.ty-center-space app-bg-shell {
     translate3d(0, 0, var(--ty-shell-depth))
     rotateY(var(--ty-shell-yaw))
     rotateX(var(--ty-shell-pitch));
-  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.4));
   transition:
     opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
@@ -899,112 +938,112 @@ app-root.ty-center-space app-bg-shell .ty-bg-shell__body > * {
 }
 
 /*
-  Arc positions around spawn (50% / 48%).
-  Yaw faces the panel toward the arena center — upright LED wall.
+  Arc positions around spawn (50% / 48%) — !important required so slot
+  coords win over host flex / Bootstrap leftovers.
 */
 app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
   --ty-shell-yaw: 0deg;
-  --ty-shell-pitch: 14deg;
-  --ty-shell-depth: -56px;
-  top: max(0.35rem, env(safe-area-inset-top, 0px));
-  left: 50%;
-  right: auto;
-  bottom: auto;
+  --ty-shell-pitch: 12deg;
+  --ty-shell-depth: -48px;
+  top: max(0.35rem, env(safe-area-inset-top, 0px)) !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
   translate: -50% 0;
-  width: min(58vw, 36rem);
-  height: clamp(3.25rem, 9vh, 4.75rem);
+  width: min(58vw, 36rem) !important;
+  height: clamp(3.25rem, 9vh, 4.75rem) !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='west'] {
-  --ty-shell-yaw: 48deg;
+  --ty-shell-yaw: 42deg;
   --ty-shell-pitch: 6deg;
-  --ty-shell-depth: -36px;
-  top: 30%;
-  left: max(0.35rem, env(safe-area-inset-left, 0px));
-  right: auto;
-  bottom: auto;
+  --ty-shell-depth: -32px;
+  top: 28% !important;
+  left: max(0.4rem, env(safe-area-inset-left, 0px)) !important;
+  right: auto !important;
+  bottom: auto !important;
   translate: 0 0;
-  width: min(19vw, 14.5rem);
-  height: min(38vh, 21rem);
+  width: min(19vw, 14.5rem) !important;
+  height: min(28vh, 16rem) !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
-  --ty-shell-yaw: -48deg;
+  --ty-shell-yaw: -42deg;
   --ty-shell-pitch: 6deg;
-  --ty-shell-depth: -36px;
-  top: 30%;
-  right: max(0.35rem, env(safe-area-inset-right, 0px));
-  left: auto;
-  bottom: auto;
+  --ty-shell-depth: -32px;
+  top: 28% !important;
+  right: max(0.4rem, env(safe-area-inset-right, 0px)) !important;
+  left: auto !important;
+  bottom: auto !important;
   translate: 0 0;
-  width: min(19vw, 14.5rem);
-  height: min(38vh, 21rem);
+  width: min(19vw, 14.5rem) !important;
+  height: min(28vh, 16rem) !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
-  --ty-shell-yaw: -28deg;
+  --ty-shell-yaw: -26deg;
   --ty-shell-pitch: 10deg;
-  --ty-shell-depth: -44px;
-  top: max(0.5rem, env(safe-area-inset-top, 0px));
-  right: max(0.5rem, env(safe-area-inset-right, 0px));
-  left: auto;
-  bottom: auto;
+  --ty-shell-depth: -40px;
+  top: max(5.2rem, calc(env(safe-area-inset-top, 0px) + 4.8rem)) !important;
+  right: max(0.5rem, env(safe-area-inset-right, 0px)) !important;
+  left: auto !important;
+  bottom: auto !important;
   translate: 0 0;
-  width: min(17vw, 12.5rem);
-  height: min(17vh, 10rem);
+  width: min(17vw, 12.5rem) !important;
+  height: min(12vh, 7.5rem) !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='nw'] {
-  --ty-shell-yaw: 28deg;
+  --ty-shell-yaw: 26deg;
   --ty-shell-pitch: 10deg;
-  --ty-shell-depth: -44px;
-  top: max(0.5rem, env(safe-area-inset-top, 0px));
-  left: max(0.5rem, env(safe-area-inset-left, 0px));
-  right: auto;
-  bottom: auto;
+  --ty-shell-depth: -40px;
+  top: max(5.2rem, calc(env(safe-area-inset-top, 0px) + 4.8rem)) !important;
+  left: max(0.5rem, env(safe-area-inset-left, 0px)) !important;
+  right: auto !important;
+  bottom: auto !important;
   translate: 0 0;
-  width: min(17vw, 12.5rem);
-  height: min(17vh, 10rem);
+  width: min(18vw, 13rem) !important;
+  height: min(20vh, 11rem) !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] {
-  --ty-shell-yaw: 34deg;
+  --ty-shell-yaw: 32deg;
   --ty-shell-pitch: 4deg;
-  --ty-shell-depth: -22px;
-  top: auto;
-  bottom: max(8.2rem, calc(env(safe-area-inset-bottom, 0px) + 7.4rem));
-  left: max(0.45rem, env(safe-area-inset-left, 0px));
-  right: auto;
+  --ty-shell-depth: -20px;
+  top: auto !important;
+  bottom: max(9.2rem, calc(env(safe-area-inset-bottom, 0px) + 8.4rem)) !important;
+  left: max(0.45rem, env(safe-area-inset-left, 0px)) !important;
+  right: auto !important;
   translate: 0 0;
-  width: min(21vw, 15.5rem);
-  height: min(26vh, 14.5rem);
+  width: min(21vw, 15rem) !important;
+  height: min(20vh, 11.5rem) !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
-  --ty-shell-yaw: -34deg;
+  --ty-shell-yaw: -32deg;
   --ty-shell-pitch: 4deg;
-  --ty-shell-depth: -22px;
-  top: auto;
-  bottom: max(8.2rem, calc(env(safe-area-inset-bottom, 0px) + 7.4rem));
-  right: max(0.45rem, env(safe-area-inset-right, 0px));
-  left: auto;
+  --ty-shell-depth: -20px;
+  top: auto !important;
+  bottom: max(9.2rem, calc(env(safe-area-inset-bottom, 0px) + 8.4rem)) !important;
+  right: max(0.45rem, env(safe-area-inset-right, 0px)) !important;
+  left: auto !important;
   translate: 0 0;
-  width: min(21vw, 15.5rem);
-  height: min(26vh, 14.5rem);
+  width: min(21vw, 15rem) !important;
+  height: min(20vh, 11.5rem) !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='south'],
 app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
   --ty-shell-yaw: 0deg;
   --ty-shell-pitch: 2deg;
-  --ty-shell-depth: -12px;
-  top: auto;
-  bottom: max(7.4rem, calc(env(safe-area-inset-bottom, 0px) + 6.6rem));
-  left: 50%;
-  right: auto;
+  --ty-shell-depth: -10px;
+  top: auto !important;
+  bottom: max(7.5rem, calc(env(safe-area-inset-bottom, 0px) + 6.8rem)) !important;
+  left: 50% !important;
+  right: auto !important;
   translate: -50% 0;
-  width: min(50vw, 32rem);
-  height: clamp(3rem, 8vh, 4.5rem);
+  width: min(52vw, 34rem) !important;
+  height: clamp(3rem, 8vh, 4.5rem) !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='flow'] {
@@ -1013,33 +1052,34 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='flow'] {
 
 @media (max-width: 767.98px) {
   app-root.ty-center-space app-bg-shell[data-bg-slot='west'] {
-    --ty-shell-yaw: 38deg;
-    width: min(38vw, 10rem);
-    height: min(26vh, 12.5rem);
-    top: 28%;
+    --ty-shell-yaw: 34deg;
+    width: min(38vw, 10rem) !important;
+    height: min(26vh, 12.5rem) !important;
+    top: 28% !important;
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
-    --ty-shell-yaw: -38deg;
-    width: min(38vw, 10rem);
-    height: min(26vh, 12.5rem);
-    top: 28%;
+    --ty-shell-yaw: -34deg;
+    width: min(38vw, 10rem) !important;
+    height: min(26vh, 12.5rem) !important;
+    top: 28% !important;
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='sw'],
   app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
-    width: min(40vw, 10.5rem);
-    height: min(18vh, 9.5rem);
+    width: min(40vw, 10.5rem) !important;
+    height: min(18vh, 9.5rem) !important;
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
-    width: min(90vw, 24rem);
-    height: clamp(3rem, 8.5vh, 4.5rem);
+    width: min(90vw, 24rem) !important;
+    height: clamp(3rem, 8.5vh, 4.5rem) !important;
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='nw'],
   app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
-    width: min(38vw, 9.5rem);
-    height: min(13vh, 7.5rem);
+    width: min(38vw, 9.5rem) !important;
+    height: min(13vh, 7.5rem) !important;
+    top: max(4.6rem, calc(env(safe-area-inset-top, 0px) + 4.2rem)) !important;
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
-    width: min(86vw, 26rem);
+    width: min(86vw, 26rem) !important;
   }
 }
 

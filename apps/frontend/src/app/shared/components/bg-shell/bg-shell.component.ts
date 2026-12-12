@@ -75,6 +75,14 @@ export type BgShellSlot =
         max-height: 100%;
       }
 
+      /* Spatial ring: size comes from global slot rules, not 100% grid fill */
+      :host-context(app-root.ty-center-space) {
+        flex: 0 0 auto !important;
+        height: auto;
+        max-height: none;
+        width: auto;
+      }
+
       .ty-bg-shell {
         position: relative;
         display: flex;

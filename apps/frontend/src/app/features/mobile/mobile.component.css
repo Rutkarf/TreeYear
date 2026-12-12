@@ -108,11 +108,9 @@
 }
 
 :host-context(app-root.ty-center-space) app-bg-shell {
-  flex: unset !important;
-  height: unset !important;
-  max-height: unset !important;
-  width: unset !important;
+  flex: 0 0 auto !important;
   align-self: auto !important;
+  min-height: 0 !important;
 }
 
 :host-context(app-root.ty-center-space) .panel--in-shell {
