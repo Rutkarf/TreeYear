@@ -59,10 +59,10 @@
 }
 
 .age-call__wallpaper {
-  /* Couloir central : la séquence d’appel se lit avant le carrousel. La plaque à droite reste claire. */
+  /* Fondu dans le background global : halo central doux, aucune couture. */
   background:
-    radial-gradient(ellipse 22% 72% at 46% 48%, rgba(5, 8, 12, 0.58) 0%, rgba(5, 8, 12, 0.2) 52%, transparent 72%),
-    linear-gradient(90deg, rgba(10, 18, 32, 0.22) 0%, rgba(10, 18, 32, 0.06) 16%, transparent 34%);
+    radial-gradient(ellipse 26% 74% at 48% 48%, rgba(5, 8, 12, 0.3) 0%, rgba(5, 8, 12, 0.1) 52%, transparent 74%),
+    linear-gradient(90deg, rgba(10, 18, 32, 0.1) 0%, rgba(10, 18, 32, 0.03) 16%, transparent 36%);
 }
 
 .age-call__shade {
@@ -76,19 +76,12 @@
   width: min(var(--ty-beside-corridor, 280px), 100vw);
   transform: translateX(-50%);
   z-index: 1;
-  /* Même fond que les panneaux inclinés beside (--ty-beside-bg, styles.css) :
-     un seul dégradé continu centre / gauche / droite. */
-  background: var(
-    --ty-beside-bg,
-    linear-gradient(
-      180deg,
-      rgba(8, 16, 28, 0.92) 0%,
-      rgba(8, 16, 28, 0.5) 14%,
-      rgba(8, 16, 28, 0.28) 48%,
-      rgba(8, 16, 28, 0.55) 86%,
-      rgba(8, 16, 28, 0.92) 100%
-    )
-  );
+  /* Fusionne imperceptiblement dans le background global : voile radial
+     centre doux, masque horizontal qui s'efface aux bords du couloir —
+     plus de colonne sombre visible entre les panneaux beside. */
+  background: radial-gradient(ellipse 62% 58% at 50% 46%, rgba(8, 16, 28, 0.34) 0%, rgba(8, 16, 28, 0.16) 52%, transparent 78%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%);
 }
 
 .age-call__top,
@@ -130,7 +123,10 @@
   overflow: visible;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
-  background: linear-gradient(180deg, rgba(8, 16, 28, 0.82), rgba(8, 16, 28, 0));
+  /* Bandeau haut fondu lui aussi : degrade adouci + masque lateral. */
+  background: linear-gradient(180deg, rgba(8, 16, 28, 0.6), rgba(8, 16, 28, 0));
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
   border-radius: 0 0 12px 12px;
 }
 
@@ -1142,14 +1138,8 @@
 /* Phone : voile du couloir allégé — il passe devant la carte préface. */
 @media (max-width: 767.98px) {
   .age-call__shade {
-    background: linear-gradient(
-      180deg,
-      rgba(8, 16, 28, 0.55) 0%,
-      rgba(8, 16, 28, 0.18) 14%,
-      rgba(8, 16, 28, 0.12) 48%,
-      rgba(8, 16, 28, 0.3) 86%,
-      rgba(8, 16, 28, 0.55) 100%
-    );
+    /* Meme fondu que le desktop, voile allege (masque lateral herite). */
+    background: radial-gradient(ellipse 62% 58% at 50% 46%, rgba(8, 16, 28, 0.2) 0%, rgba(8, 16, 28, 0.08) 52%, transparent 78%);
   }
 
   .age-call__wallpaper {

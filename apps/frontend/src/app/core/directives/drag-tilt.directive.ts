@@ -116,8 +116,10 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     const tiltHandle = target.closest('[data-tilt-handle]');
     const dragHandle = target.closest('[data-drag-handle]');
     if (!tiltHandle && !dragHandle) return;
-    // Les autres boutons de la poignée (ex. CTA) restent cliquables.
-    if (!tiltHandle && target.closest('button, a, input, select, textarea, label')) return;
+    // Les autres boutons de la poignée (ex. CTA) restent cliquables — sauf un
+    // bouton qui EST la poignée de drag ([data-drag-handle] sur le bouton).
+    const interactive = target.closest('button, a, input, select, textarea, label');
+    if (!tiltHandle && interactive && interactive !== dragHandle) return;
 
     this.mode = tiltHandle ? 'tilt' : 'move';
     this.active = false;

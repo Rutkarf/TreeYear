@@ -12,10 +12,10 @@
   overflow: hidden;
   margin: 0;
   padding: 0;
-  /* Ciel sombre ENG (.app-game-background #0a1220) : sans lui, les étoiles
-     additives se lavent sur la scène stairs claire derrière l'appel. */
-  background:
-    radial-gradient(ellipse 90% 70% at 50% 45%, #0d1830 0%, #0a1220 55%, #05080f 100%);
+  /* Fond bleu paysage supprime : les etoiles se fondent dans le background
+     global (Trident + scene stairs), plus de rectangle radial derriere
+     l'appel ni derriere les panneaux beside. */
+  background: transparent;
   pointer-events: none;
 }
 

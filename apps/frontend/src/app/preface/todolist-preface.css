@@ -89,6 +89,14 @@
   flex: 0 0 auto;
 }
 
+/* Coin supérieur gauche : inclinaison d'angle + drag & drop du panneau. */
+.ty-preface__corner-controls {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
 .ty-preface__brand {
   font-family: var(--font-fraktur, 'UnifrakturMaguntia', serif);
   font-size: clamp(2.4rem, 6vw, 3.8rem);
@@ -600,6 +608,22 @@
 
   .ty-preface--beside .ty-preface__hero {
     flex: 0 0 auto;
+  }
+
+  /* Coin supérieur gauche en overlay (padding du stage) : les boutons ne
+     poussent pas le hero — seul le kicker se décale à leur droite, le bas
+     des modules reste entier malgré le stage overflow:hidden. */
+  .ty-preface--beside .ty-preface__corner-controls {
+    position: absolute;
+    top: 0.55rem;
+    left: 0.85rem;
+    z-index: 7;
+    margin: 0;
+  }
+
+  .ty-preface--beside .ty-preface__kicker {
+    padding-left: 6.4rem;
+    padding-top: 0.65rem;
   }
 
   /* Annule le width:100% du palier commun pour le hero uniquement. */

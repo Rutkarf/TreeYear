@@ -49,6 +49,15 @@
   flex-shrink: 0;
 }
 
+/* Coin supérieur droit : inclinaison d'angle + drag & drop du panneau. */
+.bandeau-actions {
+  grid-column: 3;
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+  align-items: center;
+}
+
 .titre-bloc {
   grid-column: 2;
   text-align: center;
