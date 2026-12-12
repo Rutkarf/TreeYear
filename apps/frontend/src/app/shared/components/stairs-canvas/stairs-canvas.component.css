@@ -70,7 +70,7 @@
   writing-mode: vertical-rl;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: rgba(217, 179, 64, 0.92);
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
@@ -150,7 +150,7 @@
 
 :host(.ty-world):not(.ty-world--center) .stairs-canvas__chip {
   padding: 0.12rem 0.15rem;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   gap: 0.15rem 0.25rem;
 }
 
@@ -260,7 +260,7 @@
 :host(.ty-world--center) .stairs-canvas__chip {
   max-width: 100%;
   padding: 0.15rem 0.35rem;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 :host(.ty-world--center) .stairs-canvas__chip-meta {
@@ -275,7 +275,7 @@
   max-height: 1.7rem;
   overflow: hidden;
   padding: 0.12rem 0.3rem;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
 }
 
 :host(.ty-world--center) .stairs-canvas__minutes li {
@@ -346,7 +346,7 @@
 
 .stairs-canvas__hint {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: rgba(232, 238, 245, 0.55);
@@ -390,7 +390,7 @@
   background: rgba(10, 16, 24, 0.82);
   border: 1px solid rgba(217, 179, 64, 0.28);
   color: #e8eef5;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .stairs-canvas__minutes li {
@@ -404,7 +404,7 @@
 }
 
 .stairs-canvas__chip-kind {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ty-or, #d9b340);
@@ -513,7 +513,7 @@
 }
 
 .stairs-canvas--compact .stairs-canvas__hint {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
 }
 
 .stairs-canvas--compact .stairs-canvas__chip {

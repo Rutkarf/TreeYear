@@ -5,6 +5,7 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   {
     path: 'dashboard',
+    title: 'TreeYear · Tâches',
     loadComponent: () =>
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
   },
@@ -20,11 +21,13 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    title: 'Connexion · TreeYear',
     loadComponent: () =>
       import('./features/auth/login.component').then((m) => m.LoginComponent),
   },
   {
     path: 'register',
+    title: 'Inscription · TreeYear',
     loadComponent: () =>
       import('./features/auth/register.component').then((m) => m.RegisterComponent),
   },
@@ -32,18 +35,21 @@ export const routes: Routes = [
   { path: 'inscription', redirectTo: 'register' },
   {
     path: 'tasks/new',
+    title: 'Nouvelle tâche · TreeYear',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
   },
   {
     path: 'tasks/:id/edit',
+    title: 'Modifier la tâche · TreeYear',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
   },
   {
     path: 'tasks/:id',
+    title: 'Tâche · TreeYear',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
@@ -61,18 +67,21 @@ export const routes: Routes = [
   },
   {
     path: 'treeyear',
+    title: 'TreeYear · Année',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
   },
   {
     path: 'treeyear/skuad',
+    title: 'TreeYear · Skuad',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
   },
   {
     path: 'treeyear/arena',
+    title: 'TreeYear · Arène',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
@@ -80,6 +89,7 @@ export const routes: Routes = [
   { path: 'treeyear/arene', pathMatch: 'full', redirectTo: 'treeyear/arena' },
   {
     path: '**',
+    title: 'Page introuvable · TreeYear',
     loadComponent: () =>
       import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
   },

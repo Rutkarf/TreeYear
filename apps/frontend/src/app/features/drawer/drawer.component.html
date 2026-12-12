@@ -334,7 +334,7 @@
               <div class="shell-input">
                 <label class="visually-hidden" for="drawer-shell-in">Commande Merise</label>
                 <span class="cmd" aria-hidden="true">$</span>
-                <input id="drawer-shell-in" name="shell" type="text" placeholder="inspect SLOT_BLOCK…" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" />
+                <input id="drawer-shell-in" name="shell" type="text" placeholder="inspect SLOT_BLOCK… ou « Jarvis, bilan »" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" />
               </div>
             </div>
             @if (ty.minotorPrefs(); as pref) {

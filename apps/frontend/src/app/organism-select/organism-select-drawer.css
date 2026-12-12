@@ -82,7 +82,7 @@
 
 .acronym {
   margin: 0.2rem 0 0;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: var(--muted);
   line-height: 1.25;
@@ -148,7 +148,7 @@
 }
 
 .cherche-cell span {
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   line-height: 1.15;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -166,7 +166,7 @@
   background: transparent;
   color: #f5f5f2;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   outline: none;
 }
 
@@ -259,7 +259,7 @@
 .cherche-propositions button small {
   grid-row: 1 / span 2;
   align-self: center;
-  font-size: 0.56rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -282,7 +282,7 @@
 }
 
 .cherche-propositions button span {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   color: #bdbdb6;
   white-space: nowrap;
   overflow: hidden;
@@ -304,7 +304,7 @@
 .lede-sub {
   display: block;
   margin-top: 0.12rem;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -367,7 +367,7 @@
 }
 
 .comp-k {
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -504,7 +504,7 @@
 .lane-title {
   margin: 0;
   font-family: var(--display);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-align: center;
@@ -520,7 +520,7 @@
 }
 
 .lane-badge {
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 0.22rem 0.5rem;
@@ -560,7 +560,7 @@
 }
 
 .rank-grid.ranks-10 .col-rank {
-  font-size: 0.38rem;
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
@@ -569,18 +569,18 @@
 }
 
 .rank-grid.ranks-10 .col-n {
-  font-size: 0.48rem;
+  font-size: 0.75rem;
 }
 
 .rank-grid.ranks-10 .search-wrap input,
 .rank-grid.ranks-10 .search-wrap input::placeholder {
-  font-size: 0.4rem;
+  font-size: 0.75rem;
   padding: 0.14rem 0.08rem;
 }
 
 .rank-grid.ranks-10 .ok-btn,
 .rank-grid.ranks-10 .erase-btn {
-  font-size: 0.34rem;
+  font-size: 0.75rem;
   padding: 0.12rem 0.04rem;
   letter-spacing: 0.02em;
 }
@@ -609,7 +609,7 @@
   border: 1px solid rgba(245, 245, 242, 0.18);
   background: rgba(0, 0, 0, 0.35);
   color: #c8c8c0;
-  font-size: 0.42rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -667,14 +667,14 @@
   border: 1px solid rgba(245, 245, 242, 0.12);
   background: rgba(0, 0, 0, 0.55);
   color: var(--blanc);
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-family: var(--font-ui, inherit);
   outline: none;
 }
 
 .search-wrap input::placeholder {
   color: #5e5e5a;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
 }
 
 .search-wrap input:focus {
@@ -724,7 +724,7 @@
   background: transparent;
   color: #d8d8d0;
   font: inherit;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -736,7 +736,7 @@
 
 .suggest .empty {
   padding: 0.5rem;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -767,7 +767,7 @@
   border: 1px solid rgba(31, 170, 86, 0.35);
   background: rgba(0, 122, 61, 0.18);
   color: var(--vert-clair);
-  font-size: 0.48rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -802,7 +802,7 @@
   width: auto;
   margin: 0;
   padding: 0 0.75rem;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .random-pick {
@@ -891,11 +891,11 @@
 
 .chaines .fil[data-axis='motif'] .fil-chip small,
 .chaines .fil[data-axis='brain'] .fil-chip small {
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .chaines .fil[data-axis='motif'] .fil-saisie input,
 .chaines .fil[data-axis='brain'] .fil-saisie input {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   height: 0.88rem;
 }

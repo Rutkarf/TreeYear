@@ -259,7 +259,7 @@
 /* Desktop intermédiaire (1600–1823) : une ligne, mais resserrée pour tenir. */
 @media (min-width: 1600px) and (max-width: 1823.98px) {
   .fond.fond--beside .chaines .fil-chip small {
-    font-size: 0.58rem;
+    font-size: 0.75rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -272,7 +272,7 @@
 
   .fond.fond--beside .fil-valider {
     padding: 0.32rem 0.45rem;
-    font-size: 0.55rem;
+    font-size: 0.75rem;
     margin-left: 0.15rem;
   }
 }
@@ -319,8 +319,8 @@
     width: auto;
     /* D1 all-time : rangée plus haute — les chaînes ne sont plus coupées
        en pleine ligne, le corps scrolle avec un fondu bas visible. */
-    height: calc(54dvh - 5rem);
-    max-height: calc(54dvh - 5rem);
+    height: calc(58dvh - 4.5rem);
+    max-height: calc(58dvh - 4.5rem);
     transform-origin: left top;
   }
 
@@ -381,11 +381,11 @@
   }
 
   .fond.fond--beside .cherche-cell span {
-    font-size: 0.48rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .cherche-cell input {
-    font-size: 0.62rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .composition {
@@ -397,11 +397,11 @@
   }
 
   .fond.fond--beside .comp-pod strong {
-    font-size: 0.62rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .comp-pod small {
-    font-size: 0.48rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .chaines {
@@ -433,11 +433,11 @@
   }
 
   .fond.fond--beside .chaines .fil-chip small {
-    font-size: 0.55rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .fil-saisie input {
-    font-size: 0.62rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .fil-mini {
@@ -447,7 +447,7 @@
 
   .fond.fond--beside .fil-valider {
     padding: 0.25rem 0.5rem;
-    font-size: 0.55rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .stage-wrap,
@@ -465,12 +465,12 @@
   }
 
   .fond.fond--beside .fiche-sci {
-    font-size: 0.58rem;
+    font-size: 0.75rem;
     margin-top: 0.05rem;
   }
 
   .fond.fond--beside .fiche-tag {
-    font-size: 0.58rem;
+    font-size: 0.75rem;
     margin-top: 0.08rem;
   }
 
@@ -786,7 +786,7 @@
     flex: 0 0 auto;
     margin-left: 0.15rem;
     padding: 0.28rem 0.45rem;
-    font-size: 0.58rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .fil-random,
@@ -861,12 +861,12 @@
 
   .fond.fond--beside .comp-pod strong,
   .fond.fond--smoked .comp-pod strong {
-    font-size: 0.6rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .chaines .fil-chip small,
   .fond.fond--smoked .chaines .fil-chip small {
-    font-size: 0.55rem;
+    font-size: 0.75rem;
   }
 
   .fond.fond--beside .fil-mini,
@@ -920,4 +920,29 @@
   .fond.fond--smoked .fiche-tag {
     display: none;
   }
+}
+
+/* AUD-03 : cibles de chaînes ≥24px (plancher tactile/clavier). */
+.fil-mini {
+  min-height: 24px;
+  min-width: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* AUD-05 (tablette paysage) : le stage garde une hauteur lisible,
+   la fiche et Enter restent atteignables par le scroll du corps. */
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
+  .fond.fond--beside .stage-wrap,
+  .fond.fond--smoked .stage-wrap {
+    flex: 0 0 clamp(7rem, 24dvh, 11rem);
+  }
+}
+
+/* AUD-14 : fond du stage = dégradé scène (plus de noir plat). */
+.fond .stage-wrap {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 40%, rgba(26, 89, 140, 0.25), transparent 65%),
+    linear-gradient(180deg, #0b141f 0%, #05080c 100%);
 }

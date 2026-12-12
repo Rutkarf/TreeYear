@@ -26,6 +26,9 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
     $routes->get('auth/me', 'Api\AuthController::me');
     $routes->patch('auth/me', 'Api\AuthController::patchMe', ['filter' => 'auth']);
 
+    // Entonnoir anonymisé (A5) : réception sendBeacon, zéro donnée personnelle.
+    $routes->post('analytics/collect', 'Api\AnalyticsController::collect');
+
     // Age-gate access control (called before sign-in, no CSRF-sensible body)
     $routes->get('access/status', 'Api\AccessController::status');
     $routes->post('access/age-decline', 'Api\AccessController::ageDecline');

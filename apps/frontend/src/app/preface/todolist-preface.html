@@ -105,7 +105,7 @@
                   }
                   <label class="form-label meta" for="preface-email">E-mail</label>
                   <input
-                    id="preface-email"
+                    id="preface-email" placeholder="toi@exemple.fr"
                     name="email"
                     class="form-control field mb-2"
                     type="email"
@@ -118,7 +118,7 @@
                   </label>
                   <div class="input-group mb-3">
                     <input
-                      id="preface-password"
+                      id="preface-password" placeholder="••••••••"
                       name="password"
                       class="form-control field"
                       [type]="showPwd() ? 'text' : 'password'"
@@ -143,13 +143,6 @@
                     {{ mode() === 'login' ? 'Sign in' : 'Create my ' + profile().label + ' space' }}
                   </button>
                 </form>
-                <button
-                    type="button"
-                    class="btn btn-sm btn-ghost w-100"
-                    (click)="fillDemoAccount()"
-                  >
-                    Use demo account
-                  </button>
               }
             </div>
           </div>

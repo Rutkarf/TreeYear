@@ -166,8 +166,8 @@
                   />
                 </span>
                 <span class="fil-actions">
-                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearFrom(r)">✕</button>
-                  <button type="button" class="fil-mini ok" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitRankSearch(r)">OK</button>
+                  <button type="button" class="fil-mini annule" tabindex="-1" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearFrom(r)">✕</button>
+                  <button type="button" class="fil-mini ok" tabindex="-1" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitRankSearch(r)">OK</button>
                 </span>
                 @if (openSuggestRank() === r && rankSuggestions().length) {
                   <ul class="fil-suggest" role="listbox">
@@ -284,8 +284,8 @@
                   />
                 </span>
                 <span class="fil-actions">
-                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearMotifField(field.id)">✕</button>
-                  <button type="button" class="fil-mini ok" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitMotifSearch()">OK</button>
+                  <button type="button" class="fil-mini annule" tabindex="-1" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearMotifField(field.id)">✕</button>
+                  <button type="button" class="fil-mini ok" tabindex="-1" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitMotifSearch()">OK</button>
                 </span>
                 @if (openSuggestList() === 'motif' && searchMotifSlot() === field.id && motifSuggestions().length) {
                   <ul class="fil-suggest" role="listbox">
@@ -402,8 +402,8 @@
                   />
                 </span>
                 <span class="fil-actions">
-                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearBrainField(field.id)">✕</button>
-                  <button type="button" class="fil-mini ok" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitBrainSearch()">OK</button>
+                  <button type="button" class="fil-mini annule" tabindex="-1" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearBrainField(field.id)">✕</button>
+                  <button type="button" class="fil-mini ok" tabindex="-1" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitBrainSearch()">OK</button>
                 </span>
                 @if (openSuggestList() === 'brain' && searchBrainSlot() === field.id && brainSuggestions().length) {
                   <ul class="fil-suggest" role="listbox">

@@ -328,7 +328,7 @@
   border-radius: 50%;
   background: linear-gradient(180deg, var(--gold-2), var(--gold));
   color: var(--ink-0);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 900;
   display: grid;
   place-items: center;
@@ -525,7 +525,7 @@
 
 @media (max-width: 359.98px) {
   .panel-title {
-    font-size: 0.5rem !important;
+    font-size: 0.75rem !important;
   }
   .dock-btn {
     font-size: 0.72rem;

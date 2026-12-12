@@ -11,7 +11,7 @@ import { DrawerService } from '../../core/services/drawer.service';
   standalone: true,
   imports: [CommonModule, DesktopComponent, MobileComponent],
   template: `
-    <h1 class="visually-hidden">TreeYear · Resurgence</h1>
+    <p class="visually-hidden">TreeYear · Resurgence</p>
     @if (isMobile()) {
       <app-mobile />
     } @else {

@@ -159,8 +159,8 @@
     */
     @media (min-width: 768px) and (max-width: 1199.98px) {
       :root {
-        --ty-beside-yaw: 14deg;
-        --ty-beside-pitch: 4deg;
+        --ty-beside-yaw: 6deg;
+        --ty-beside-pitch: 2deg;
       }
     }
 

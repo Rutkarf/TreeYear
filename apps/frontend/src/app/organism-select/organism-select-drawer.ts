@@ -289,19 +289,19 @@ export class OrganismSelectDrawer implements OnDestroy {
     {
       part: 0,
       label: 'Taxonomy',
-      placeholder: 'species, kingdom…',
+      placeholder: '',
       aria: 'Taxonomy, first term of the O.V.N.I.',
     },
     {
       part: 1,
       label: 'Motif ROI LIF',
-      placeholder: 'circuit, sommeil…',
+      placeholder: '',
       aria: 'ROI LIF motif, second term of the O.V.N.I.',
     },
     {
       part: 2,
       label: 'Brain atlas',
-      placeholder: 'FlyWire, Yeo…',
+      placeholder: '',
       aria: 'Brain atlas, third term of the O.V.N.I.',
     },
   ] as const;

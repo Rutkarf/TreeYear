@@ -62,12 +62,6 @@ export class TodolistPreface {
   }
 
   /** Axe PhD 90 : compte demo explicite, plus d'identifiants en clair dans l'UI. */
-  fillDemoAccount(): void {
-    this.email = 'demo@resurgences.local';
-    this.password = 'DemoResurgences2027!';
-    this.mode.set('login');
-  }
-
   setMode(mode: 'login' | 'register'): void {
     this.mode.set(mode);
     this.auth.error.set(null);

@@ -92,6 +92,10 @@ export class App {
   }
 
   constructor() {
+    // Télémétrie d'erreurs minimale (AUD-29) : message tronqué, aucune donnée perso.
+    window.addEventListener('error', (ev) => {
+      this.analytics.track('client_error', { msg: String(ev.message ?? 'error').slice(0, 80) });
+    });
     if (this.age.active()) this.preface.showBeside();
     effect(() => {
       const callUp = this.age.active();
