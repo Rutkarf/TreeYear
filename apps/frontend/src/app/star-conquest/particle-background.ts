@@ -27,6 +27,7 @@ import {
   type StarConquestGpuQuality,
 } from './star-conquest-scale';
 import { starConquestRenderSize } from './star-conquest-viewport.util';
+import { StarConquestJarvisService } from './star-conquest-jarvis.service';
 
 /**
  * Fond plein écran Star Conquest — composant `particle-background` de
@@ -50,7 +51,10 @@ import { starConquestRenderSize } from './star-conquest-viewport.util';
  *   du graphe reste vide, comme avant le premier `syncKnowledgeGraph` source ;
  * - monté à la racine (app.html) sous les panneaux inclinés, actif pendant
  *   la scène du jeton (appel + beside), détruit à l'entrée du laboratoire
- *   pour ne pas cumuler un contexte WebGL plein écran avec la scène stairs.
+ *   pour ne pas cumuler un contexte WebGL plein écran avec la scène stairs ;
+ * - Jarvis (`star-conquest-jarvis.service`, Alt+J / « Jarvis, … ») pilote
+ *   focus, univers, modes et conquêtes via les API publiques du graphe —
+ *   aucun changement visuel, la galaxie reste celle ci-dessus au repos.
  */
 @Component({
   selector: 'app-particle-background',
@@ -61,6 +65,7 @@ import { starConquestRenderSize } from './star-conquest-viewport.util';
 })
 export class ParticleBackgroundComponent implements OnDestroy {
   private readonly zone = inject(NgZone);
+  private readonly jarvis = inject(StarConquestJarvisService);
   @ViewChild('scCanvas') private readonly canvasRef?: ElementRef<HTMLCanvasElement>;
 
   private renderer?: THREE.WebGLRenderer;
@@ -85,6 +90,7 @@ export class ParticleBackgroundComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.jarvis.detach();
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
     cancelAnimationFrame(this.resizeRafId);
@@ -158,6 +164,34 @@ export class ParticleBackgroundComponent implements OnDestroy {
       this.graph.setVisualizationMode('hybrid');
       this.graph.setGpuQuality(gpuQuality);
       this.graph.setUniverse(starConquestUniverseTheme(DEFAULT_STAR_CONQUEST_UNIVERSE));
+
+      // Jarvis : logique seule sur l'API publique du graphe existant —
+      // aucun visuel (shader, layout, thème par défaut) n'est modifié.
+      this.jarvis.attach({
+        quests: () => this.quests,
+        focusQuest: (id) => {
+          this.graph?.setFocus(id);
+          if (id) this.graph?.pulseFocus();
+        },
+        setUniverse: (id) => this.graph?.setUniverse(starConquestUniverseTheme(id)),
+        setVisualizationMode: (mode) => this.graph?.setVisualizationMode(mode),
+        resetView: () => this.world?.resetView(false),
+        completeQuest: (id) => {
+          const quest = this.quests.find((q) => q.id === id);
+          if (!quest) return 'missing';
+          if (quest.status === 'completed') return 'already-claimed';
+          if (quest.status === 'locked') return 'locked';
+          if (quest.status === 'future') return 'future';
+          quest.status = 'completed';
+          this.graph?.applyQuestStatuses(this.quests);
+          return 'ok';
+        },
+        currentUniverseId: () =>
+          this.graph?.getUniverse().id ?? DEFAULT_STAR_CONQUEST_UNIVERSE,
+        currentVizMode: () => this.graph?.getVisualizationMode() ?? 'hybrid',
+        currentQuestId: () => this.graph?.getFocusId() ?? null,
+      });
+      this.jarvis.bindToggleKey();
       this.relayout();
       requestAnimationFrame(() => {
         if (this.disposed) return;

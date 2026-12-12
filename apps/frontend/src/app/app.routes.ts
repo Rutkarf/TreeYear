@@ -78,5 +78,9 @@ export const routes: Routes = [
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
   },
   { path: 'treeyear/arene', pathMatch: 'full', redirectTo: 'treeyear/arena' },
-  { path: '**', redirectTo: 'dashboard' },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
 ];

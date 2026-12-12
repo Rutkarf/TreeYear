@@ -459,45 +459,6 @@
   column-gap: 0;
 }
 
-/* Vérification d'âge réelle : champ date + erreur, lisibles sur fond global. */
-.age-call__birth {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 10px;
-  color: #23272e;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-align: left;
-}
-
-.age-call__birth input {
-  min-height: 44px;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid rgba(26, 32, 40, 0.45);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.82);
-  color: #14181d;
-  font: inherit;
-  color-scheme: light;
-}
-
-.age-call__birth input:focus-visible {
-  outline: 3px solid #1a598c;
-  outline-offset: 1px;
-}
-
-.age-call__age-error {
-  grid-column: 1 / -1;
-  margin: 0 0 8px;
-  color: #8f0c1a;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-align: left;
-}
-
 .age-call__refused {
   grid-column: 1 / -1;
   padding: 14px 16px;

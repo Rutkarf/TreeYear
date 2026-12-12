@@ -136,10 +136,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
   protected readonly answerPressed = signal(false);
   /** Survol / touch armé → animation pré-décrochage dès le contact. */
   protected readonly answerHover = signal(false);
-  /** Date de naissance saisie (vérifiée par AgeGateService.isOldEnough). */
-  protected birthDate = '';
-  /** Erreur de saisie affichée sous le champ date. */
-  protected readonly ageError = signal('');
   /** Refus poli (moins de 21 ans et 3 mois) — panneau explicatif, aucune sanction. */
   protected readonly refused = signal(false);
   /** Pointer capturé sur le vert — answer au pointerup (1er geste fiable). */
@@ -343,18 +339,8 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     event?.preventDefault();
     event?.stopPropagation();
     if (this.accepting || !this.visible()) return;
-    // Vérification d'âge réelle : sans date valide, pas d'entrée ;
-    // moins de 21 ans et 3 mois = refus poli expliqué, jamais de sanction.
-    if (!this.birthDate || Number.isNaN(Date.parse(`${this.birthDate}T12:00:00`))) {
-      this.ageError.set('Indique ta date de naissance pour continuer.');
-      return;
-    }
-    if (!this.age.isOldEnough(this.birthDate)) {
-      this.refused.set(true);
-      this.ageError.set('');
-      return;
-    }
-    this.ageError.set('');
+    // Principe de confiance : Answer = auto-déclaration 21 ans et 3 mois
+    // (aucun champ date). Decline affiche le refus poli, sans sanction.
     this.accepting = true;
     this.ringing.set(false);
     if (this.controls) {
@@ -596,7 +582,6 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     event?.stopPropagation();
     if (this.accepting || !this.visible()) return;
     this.ringing.set(false);
-    this.ageError.set('');
     this.refused.set(true);
   }
 

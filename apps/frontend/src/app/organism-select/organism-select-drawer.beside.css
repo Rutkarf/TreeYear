@@ -266,7 +266,7 @@
   }
 
   .fond.fond--beside .fil-mini {
-    font-size: 0.44rem;
+    font-size: 0.75rem;
     padding: 0.12rem 0.04rem;
   }
 
@@ -356,7 +356,7 @@
   }
 
   .fond.fond--beside .acronym {
-    font-size: 0.5rem;
+    font-size: 0.75rem;
     margin-top: 0.1rem;
   }
 
@@ -439,7 +439,7 @@
   }
 
   .fond.fond--beside .fil-mini {
-    font-size: 0.46rem;
+    font-size: 0.75rem;
     padding: 0.1rem 0.06rem;
   }
 
@@ -869,14 +869,14 @@
 
   .fond.fond--beside .fil-mini,
   .fond.fond--smoked .fil-mini {
-    font-size: 0.44rem;
+    font-size: 0.75rem;
     padding-left: 0.02rem;
     padding-right: 0.02rem;
   }
 
   .fond.fond--beside .fil-valider,
   .fond.fond--smoked .fil-valider {
-    font-size: 0.5rem;
+    font-size: 0.75rem;
     padding: 0.25rem 0.35rem;
   }
 }

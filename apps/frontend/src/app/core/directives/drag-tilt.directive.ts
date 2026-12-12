@@ -46,6 +46,7 @@ export class DragTiltDirective implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.endPointer();
     this.el.removeEventListener('pointerdown', this.onPointerDown);
+    this.el.removeEventListener('click', this.onResetClick);
     this.el.removeEventListener('dblclick', this.onDblClick);
     this.el.removeEventListener('keydown', this.onKeyDown);
   }
@@ -93,6 +94,23 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     } catch {
       /* ignore */
     }
+  }
+
+  /** Borne le déplacement : toujours ≥120px du panneau visibles dans le viewport. */
+  private clampMove(nx: number, ny: number): { x: number; y: number } {
+    const rect = this.el.getBoundingClientRect();
+    const curX = this.state.x ?? 0;
+    const curY = this.state.y ?? 0;
+    let x = nx;
+    let y = ny;
+    const keep = 120;
+    const newLeft = rect.left + (x - curX);
+    const newTop = rect.top + (y - curY);
+    if (newLeft > window.innerWidth - keep) x -= newLeft - (window.innerWidth - keep);
+    if (newLeft < -(rect.width - keep)) x -= newLeft + (rect.width - keep);
+    if (newTop > window.innerHeight - keep) y -= newTop - (window.innerHeight - keep);
+    if (newTop < -(rect.height - keep)) y -= newTop + (rect.height - keep);
+    return { x: Math.round(x), y: Math.round(y) };
   }
 
   private resetAll(): void {
@@ -151,8 +169,9 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     this.active = true;
     ev.preventDefault();
     if (this.mode === 'move') {
-      this.state.x = Math.round(this.baseX + dx);
-      this.state.y = Math.round(this.baseY + dy);
+      const clamped = this.clampMove(this.baseX + dx, this.baseY + dy);
+      this.state.x = clamped.x;
+      this.state.y = clamped.y;
     } else {
       // Vrai reglage d'angle : yaw borne a +-75° max (panneau jamais ferme
       // a plat — charniere au bord navigateur toujours visible), pitch +-60°.
@@ -191,6 +210,12 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     window.removeEventListener('pointercancel', this.onUp);
   }
 
+  /** Bouton visible [data-reset-view] : recentre position + inclinaison. */
+  private readonly onResetClick = (ev: MouseEvent): void => {
+    const target = ev.target as HTMLElement | null;
+    if (target?.closest('[data-reset-view]')) this.resetAll();
+  };
+
   private readonly onDblClick = (ev: MouseEvent): void => {
     const target = ev.target as HTMLElement | null;
     if (target?.closest('[data-tilt-handle], [data-drag-handle]')) this.resetAll();
@@ -210,11 +235,16 @@ export class DragTiltDirective implements OnInit, OnDestroy {
       else return;
     } else if (target.closest('[data-drag-handle]')) {
       const move = step * 4;
-      if (ev.key === 'ArrowRight') this.state.x = (this.state.x ?? 0) + move;
-      else if (ev.key === 'ArrowLeft') this.state.x = (this.state.x ?? 0) - move;
-      else if (ev.key === 'ArrowDown') this.state.y = (this.state.y ?? 0) + move;
-      else if (ev.key === 'ArrowUp') this.state.y = (this.state.y ?? 0) - move;
+      let nx = this.state.x ?? 0;
+      let ny = this.state.y ?? 0;
+      if (ev.key === 'ArrowRight') nx += move;
+      else if (ev.key === 'ArrowLeft') nx -= move;
+      else if (ev.key === 'ArrowDown') ny += move;
+      else if (ev.key === 'ArrowUp') ny -= move;
       else return;
+      const clamped = this.clampMove(nx, ny);
+      this.state.x = clamped.x;
+      this.state.y = clamped.y;
     } else {
       return;
     }
@@ -227,6 +257,7 @@ export class DragTiltDirective implements OnInit, OnDestroy {
   // déclaratifs indisponibles pour les directives sans template).
   constructor() {
     this.el.addEventListener('pointerdown', this.onPointerDown);
+    this.el.addEventListener('click', this.onResetClick);
     this.el.addEventListener('dblclick', this.onDblClick);
     this.el.addEventListener('keydown', this.onKeyDown);
   }

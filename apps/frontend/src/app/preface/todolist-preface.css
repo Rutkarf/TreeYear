@@ -1,6 +1,7 @@
 :host {
-  display: contents;
-  pointer-events: auto !important;
+  /* display:block (pas contents) : les enfants projetés ne sont plus
+     perdus par Chrome et l'ordre DOM reste l'ordre visuel (A11Y-05). */
+  display: block;
 }
 
 .ty-preface {
@@ -483,7 +484,7 @@
   }
 
   .ty-preface--beside .ty-plan__badge {
-    font-size: 0.5rem;
+    font-size: 0.75rem;
     white-space: nowrap;
   }
 
@@ -622,7 +623,7 @@
   }
 
   .ty-preface--beside .ty-preface__kicker {
-    padding-left: 6.4rem;
+    padding-left: 10rem;
     padding-top: 0.65rem;
   }
 
@@ -781,6 +782,6 @@
   }
 
   .ty-preface--beside .ty-plan__badge {
-    font-size: 0.5rem;
+    font-size: 0.75rem;
   }
 }

@@ -36,19 +36,6 @@
           <button type="button" class="age-call__refused-btn" (click)="retryGate()">J’ai fait une erreur — retenter</button>
         </div>
       } @else {
-      <label class="age-call__birth">
-        <span>Date de naissance</span>
-        <input
-          type="date"
-          [value]="birthDate"
-          (input)="birthDate = $any($event.target).value"
-          autocomplete="bday"
-          aria-describedby="age-call-age-error"
-        />
-      </label>
-      @if (ageError()) {
-        <p id="age-call-age-error" class="age-call__age-error" role="alert">{{ ageError() }}</p>
-      }
       <button
  type="button"
  class="age-call__btn age-call__btn--decline"

@@ -30,6 +30,7 @@
         <div class="bandeau-actions">
           <button type="button" class="ty-tilthandle" data-tilt-handle aria-label="Drag to tilt this panel · arrow keys adjust · double-click resets" title="Drag to tilt · arrow keys · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
           <button type="button" class="ty-tilthandle ty-dragbtn" data-drag-handle aria-label="Drag to move this panel · arrow keys adjust · double-click resets" title="Drag &amp; drop — move this panel · arrow keys · double-click = reset"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+          <button type="button" class="ty-tilthandle" data-reset-view aria-label="Reset panel position and tilt" title="Reset view — position + tilt"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
         </div>
       </header>
 
@@ -162,7 +163,7 @@
                   />
                 </span>
                 <span class="fil-actions">
-                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearFrom(r)">cancel</button>
+                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearFrom(r)">✕</button>
                   <button type="button" class="fil-mini ok" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitRankSearch(r)">OK</button>
                 </span>
                 @if (openSuggestRank() === r && rankSuggestions().length) {
@@ -282,7 +283,7 @@
                   />
                 </span>
                 <span class="fil-actions">
-                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearMotifField(field.id)">cancel</button>
+                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearMotifField(field.id)">✕</button>
                   <button type="button" class="fil-mini ok" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitMotifSearch()">OK</button>
                 </span>
                 @if (openSuggestList() === 'motif' && searchMotifSlot() === field.id && motifSuggestions().length) {
@@ -402,7 +403,7 @@
                   />
                 </span>
                 <span class="fil-actions">
-                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearBrainField(field.id)">cancel</button>
+                  <button type="button" class="fil-mini annule" aria-label="Cancel this cell" (mousedown)="$event.preventDefault()" (click)="clearBrainField(field.id)">✕</button>
                   <button type="button" class="fil-mini ok" aria-label="Confirm this cell" (mousedown)="$event.preventDefault()" (click)="commitBrainSearch()">OK</button>
                 </span>
                 @if (openSuggestList() === 'brain' && searchBrainSlot() === field.id && brainSuggestions().length) {
