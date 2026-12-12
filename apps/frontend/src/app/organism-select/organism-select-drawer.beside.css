@@ -961,3 +961,76 @@
     display: none;
   }
 }
+
+/* Téléphones (SE 375x667, S10 360x740, S10+ 412x915) : flux naturel,
+   aucun scroll interne, contenu resserré sans troncature. */
+@media (max-width: 767.98px) {
+  .fond.fond--beside,
+  .fond.fond--smoked {
+    position: relative;
+    inset: auto;
+    height: auto;
+    overflow: visible;
+    display: block;
+    padding: 0.5rem 0 0;
+  }
+
+  .fond:not(.fond--beside):not(.fond--smoked) {
+    position: relative;
+    inset: auto;
+    height: auto;
+    overflow: visible;
+    display: block;
+    padding: 0.5rem;
+  }
+
+  .fond.fond--beside .tiroir,
+  .fond.fond--smoked .tiroir,
+  .fond:not(.fond--beside):not(.fond--smoked) .tiroir {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0 0.5rem 0.75rem;
+  }
+
+  .fond .corps {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .fond.fond--beside .bandeau,
+  .fond.fond--smoked .bandeau {
+    padding-top: 0.5rem;
+  }
+
+  .fond.fond--beside .acronym,
+  .fond.fond--beside .lede {
+    display: none;
+  }
+
+  /* Une seule chaîne visible à la fois (celle de l'axe actif) : la hauteur
+     du panneau tient sans scroll interne ni coupe en pleine rangée. */
+  .fond .corps:has(.stage-wrap[data-axis='taxon']) .fil[data-axis='motif'],
+  .fond .corps:has(.stage-wrap[data-axis='taxon']) .fil[data-axis='brain'],
+  .fond .corps:has(.stage-wrap[data-axis='motif']) .fil[data-axis='taxon'],
+  .fond .corps:has(.stage-wrap[data-axis='motif']) .fil[data-axis='brain'],
+  .fond .corps:has(.stage-wrap[data-axis='brain']) .fil[data-axis='taxon'],
+  .fond .corps:has(.stage-wrap[data-axis='brain']) .fil[data-axis='motif'] {
+    display: none;
+  }
+
+  .fond.fond--beside .stage-wrap,
+  .fond.fond--smoked .stage-wrap,
+  .fond .stage-wrap {
+    flex: none;
+    height: 10.5rem;
+    min-height: 10.5rem;
+    overflow: visible;
+  }
+}

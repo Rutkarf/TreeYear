@@ -1566,3 +1566,50 @@ app-root:not(.ty-center-space) .stairs-canvas__webgl {
 app-root:has(.age-call):not(.ty-center-space) .stairs-canvas__webgl {
   opacity: 0.16;
 }
+
+/* Téléphones (iPhone SE, Galaxy S10/S10+) : la page défile UNE fois,
+   les panneaux beside sont en flux naturel — aucun scroll interne,
+   aucune troncature. L'ordre visuel : OVNI d'abord, préface ensuite. */
+@media (max-width: 767.98px) {
+  html,
+  body {
+    overflow-y: auto;
+  }
+
+  body {
+    height: auto;
+  }
+
+  app-root {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  app-root > app-organism-select-drawer {
+    position: static;
+    height: auto;
+    order: 1;
+  }
+
+  app-root > app-todolist-preface {
+    order: 2;
+  }
+}
+
+/* Tactile intégral : en pointeur grossier, toute cible fait ≥44px
+   (boutons, champs, sélecteurs) — le clavier et la souris gardent leurs densités. */
+@media (pointer: coarse) {
+  button,
+  .btn,
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  a[href] {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}

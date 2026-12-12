@@ -1239,6 +1239,19 @@ export class OrganismSelectDrawer implements OnDestroy {
   }
 
   /** Pousse le chevron dans son sens, assez court pour rester lisible. */
+  /** Clavier sur le canvas : ←/→ changent d'élément (même chemin que les chevrons). */
+  onStageKey(ev: KeyboardEvent): void {
+    if (ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      this.playChevron('next');
+      this.next();
+    } else if (ev.key === 'ArrowLeft') {
+      ev.preventDefault();
+      this.playChevron('prev');
+      this.prev();
+    }
+  }
+
   playChevron(which: 'prev' | 'next'): void {
     this.chevronTap.set(null);
     window.clearTimeout(this.chevronTapTimer);

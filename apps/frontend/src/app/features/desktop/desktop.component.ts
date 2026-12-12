@@ -78,6 +78,11 @@ export class DesktopComponent {
   };
 
   constructor() {
+    // Login post-mount (préface beside) : recharger les tâches quand la
+    // session s'ouvre, sinon le board reste vide jusqu'au rechargement.
+    effect(() => {
+      if (this.auth.isLoggedIn()) this.tasks.load().subscribe();
+    });
     effect(() => {
       const tick = this.spatial.selectTick();
       if (!tick || tick.seq === this.seenSelect) return;

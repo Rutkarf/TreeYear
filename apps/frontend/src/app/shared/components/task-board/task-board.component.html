@@ -62,9 +62,11 @@
         <li>
           <article
             class="task-item"
+            tabindex="0"
             [class.overdue]="tasks.isOverdue(t)"
             [class.done]="t.status==='TERMINE'"
             [class.is-selected]="isSelected(t.id)"
+            (keydown.enter)="askOpen(t, $event)"
             [attr.title]="'/appui long : éditer · glisser : terminer/rouvrir · double-clic : ouvrir'"
             (pointerdown)="onItemPointerDown($event, t)"
             (pointermove)="onItemPointerMove($event)"
@@ -84,9 +86,9 @@
               </p>
             </div>
             <div class="d-flex gap-1 flex-shrink-0">
-              <button type="button" class="btn btn-sm btn-ghost" (click)="askOpen(t, $event)" [attr.aria-label]="'View ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="askEdit(t, $event)" [attr.aria-label]="'Edit ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
-              <button type="button" class="btn btn-sm btn-ghost" (click)="askRemove(t, $event)" [attr.aria-label]="'Delete ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="askOpen(t, $event)" [attr.aria-label]="'Voir ' + t.title" [title]="'Voir ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="askEdit(t, $event)" [attr.aria-label]="'Modifier ' + t.title" [title]="'Modifier ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+              <button type="button" class="btn btn-sm btn-ghost" (click)="askRemove(t, $event)" [attr.aria-label]="'Supprimer ' + t.title" [title]="'Supprimer ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
             </div>
           </article>
         </li>
@@ -131,9 +133,9 @@
               <td class="meta" data-label="Due">{{ tasks.isOverdue(t) ? 'overdue' : (t.due_date || '—') }}</td>
               <td>
                 <div class="d-flex gap-1">
-                  <button type="button" class="btn btn-sm btn-ghost" (click)="askOpen(t, $event)" [attr.aria-label]="'View ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-                  <button type="button" class="btn btn-sm btn-ghost" (click)="askEdit(t, $event)" [attr.aria-label]="'Edit ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
-                  <button type="button" class="btn btn-sm btn-ghost" (click)="askRemove(t, $event)" [attr.aria-label]="'Delete ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="askOpen(t, $event)" [attr.aria-label]="'Voir ' + t.title" [title]="'Voir ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="askEdit(t, $event)" [attr.aria-label]="'Modifier ' + t.title" [title]="'Modifier ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="askRemove(t, $event)" [attr.aria-label]="'Supprimer ' + t.title" [title]="'Supprimer ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                 </div>
               </td>
             </tr>
@@ -222,9 +224,9 @@
                 @else { {{ t.due_date || 'no due date' }} }
               </p>
               <div class="d-flex gap-1 mt-1">
-                <button type="button" class="btn btn-sm btn-ghost" (click)="askOpen(t, $event)" [attr.aria-label]="'View ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="askEdit(t, $event)" [attr.aria-label]="'Edit ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
-                <button type="button" class="btn btn-sm btn-ghost" (click)="askRemove(t, $event)" [attr.aria-label]="'Delete ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="askOpen(t, $event)" [attr.aria-label]="'Voir ' + t.title" [title]="'Voir ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="askEdit(t, $event)" [attr.aria-label]="'Modifier ' + t.title" [title]="'Modifier ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="askRemove(t, $event)" [attr.aria-label]="'Supprimer ' + t.title" [title]="'Supprimer ' + t.title"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
               </div>
             </article>
           }

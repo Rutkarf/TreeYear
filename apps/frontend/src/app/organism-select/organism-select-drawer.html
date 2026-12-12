@@ -512,10 +512,13 @@
           <canvas
             #stage
             class="stage"
+            tabindex="0"
             (pointerdown)="onPointerDown($event)"
             (click)="onCanvasClick($event)"
             (dblclick)="onCanvasDblClick()"
-            aria-label="O.V.N.I. 3D selection space"
+            (keydown)="onStageKey($event)"
+            aria-label="Espace de sélection O.V.N.I. 3D — flèches gauche et droite pour changer d'élément"
+            title="3D selection space — arrow keys change item, drag to orbit"
           ></canvas>
           <button
             type="button"

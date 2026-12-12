@@ -300,14 +300,32 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     this.jarvis.activateFromClick();
   };
 
+  /** Clavier sur le jeton : ←/→ le font tourner, Entrée/Espace active Jarvis. */
+  private readonly onTokenKeyDown = (ev: KeyboardEvent): void => {
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      if (this.tokenPivot) this.tokenPivot.rotation.y += ev.key === 'ArrowRight' ? 0.25 : -0.25;
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      this.jarvis.activateFromClick();
+    }
+  };
+
   private bindTokenJarvisTap(): void {
     const host = this.tokenRef?.nativeElement;
     if (!host || this.tokenJarvisBound) return;
     host.addEventListener('pointerdown', this.onTokenPointerDown);
     host.addEventListener('pointerup', this.onTokenPointerUp);
+    host.addEventListener('keydown', this.onTokenKeyDown);
     host.style.cursor = 'pointer';
     host.setAttribute('data-jarvis-token', 'true');
-    host.setAttribute('title', 'Jarvis — cliquer pour activer');
+    host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'button');
+    host.setAttribute(
+      'aria-label',
+      'Jeton R4V3 Jarvis — Entrée pour activer, flèches gauche et droite pour le faire tourner',
+    );
+    host.setAttribute('title', 'Jarvis — cliquer pour activer · flèches pour tourner le jeton');
     this.tokenJarvisBound = true;
   }
 
@@ -316,6 +334,7 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
     if (host) {
       host.removeEventListener('pointerdown', this.onTokenPointerDown);
       host.removeEventListener('pointerup', this.onTokenPointerUp);
+      host.removeEventListener('keydown', this.onTokenKeyDown);
     }
     this.tokenJarvisBound = false;
     this.tokenTapStart = null;
@@ -763,8 +782,18 @@ export class AgeCallGate implements OnInit, AfterViewInit, OnDestroy {
         controls.update();
         this.controls = controls;
       });
-    } catch {
-      /* slot canvas conservé — pas de collapse layout */
+    } catch (err) {
+      // Repli visible : si WebGL ou le STL échoue (ex. Firefox sans contexte),
+      // le centre ne doit jamais rester vide — hexagone de secours + trace console.
+      console.warn('[age-call] Token 3D indisponible, repli visuel affiché.', err);
+      const h = this.tokenRef?.nativeElement;
+      if (h && !h.querySelector('.age-call__token-fallback')) {
+        const fallback = document.createElement('span');
+        fallback.className = 'age-call__token-fallback';
+        fallback.setAttribute('aria-hidden', 'true');
+        fallback.textContent = '⬢';
+        h.appendChild(fallback);
+      }
     } finally {
       this.mounting = false;
     }

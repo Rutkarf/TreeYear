@@ -259,12 +259,21 @@ export class TaskBoardComponent {
   }
 
   private dropStatus(x: number, y: number): TaskStatus | null {
-    const stack = document.elementsFromPoint(x, y);
-    for (const el of stack) {
-      const status = el.closest('[data-drop-status]')?.getAttribute('data-drop-status');
-      if (status === 'A_FAIRE' || status === 'EN_COURS' || status === 'TERMINE') return status;
+    // Sous les panneaux spatiaux en perspective, elementsFromPoint rate
+    // les colonnes (le centre du rect projeté tombe hors du quad peint).
+    // Test géométrique sur les rects visuels, plus petite surface gagnante.
+    let best: string | null = null;
+    let bestArea = Infinity;
+    for (const el of Array.from(document.querySelectorAll('[data-drop-status]'))) {
+      const r = el.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      const area = r.width * r.height;
+      if (area < bestArea) {
+        bestArea = area;
+        best = el.getAttribute('data-drop-status');
+      }
     }
-    return null;
+    return best === 'A_FAIRE' || best === 'EN_COURS' || best === 'TERMINE' ? best : null;
   }
 
   onCardPointerCancel() {

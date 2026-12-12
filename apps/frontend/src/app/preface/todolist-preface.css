@@ -804,3 +804,35 @@
 .ty-tile:hover {
   border-color: var(--stroke-gold, rgba(217, 179, 64, 0.55));
 }
+
+/* Téléphones (SE / S10 / S10+) : flux naturel sous l'OVNI, aucun scroll
+   interne ; contenu secondaire resserré (modules et listes de plans
+   masqués, le prix + l'action restent visibles sans troncature). */
+@media (max-width: 767.98px) {
+  .ty-preface.ty-preface--beside {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0 0.5rem 1rem;
+    overflow: visible;
+    padding-bottom: 5.5rem;
+  }
+
+  .ty-preface--beside .ty-preface__stage {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .ty-preface--beside .ty-preface__modules {
+    display: none;
+  }
+
+  .ty-preface--beside .ty-plan__list {
+    display: none;
+  }
+}

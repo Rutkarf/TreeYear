@@ -72,7 +72,14 @@ const SLOT_INSPECT: Record<
           (dblclick)="resetToSlot($event)"
           [attr.title]="chromeTitle"
         >
-          <span class="ty-bg-shell__grip" aria-hidden="true" title="Move">
+          <span
+            class="ty-bg-shell__grip"
+            tabindex="0"
+            role="button"
+            aria-label="Déplacer ce panneau — flèches pour déplacer, Maj + flèches = déplacement rapide"
+            title="Move panel — drag or arrow keys (Shift = fast)"
+            (keydown)="onGripKey($event)"
+          >
             <i></i><i></i><i></i>
           </span>
           <h2 class="ty-bg-shell__title">{{ title }}</h2>
@@ -571,6 +578,43 @@ export class BgShellComponent implements OnInit, OnDestroy {
       window.addEventListener('pointerup', this.onUp);
       window.addEventListener('pointercancel', this.onUp);
     });
+  }
+
+  /** Clavier sur la poignée : flèches déplacent le panneau (spatial = vars libres, grille = translate). */
+  onGripKey(ev: KeyboardEvent): void {
+    const step = ev.shiftKey ? 24 : 8;
+    let dx = 0;
+    let dy = 0;
+    switch (ev.key) {
+      case 'ArrowLeft': dx = -step; break;
+      case 'ArrowRight': dx = step; break;
+      case 'ArrowUp': dy = -step; break;
+      case 'ArrowDown': dy = step; break;
+      default: return;
+    }
+    ev.preventDefault();
+    if (this.isSpatialMode()) {
+      if (!this.free) {
+        const box = this.measureBox();
+        this.width = box.width;
+        this.height = box.height;
+        this.originLeft = box.left;
+        this.originTop = box.top;
+        this.zone.run(() => {
+          this.free = true;
+          this.cdr.markForCheck();
+        });
+      }
+      this.originLeft += dx;
+      this.originTop += dy;
+      this.clampToViewport();
+      this.applyFreeCssVars();
+    } else {
+      this.translateX = Math.round(this.translateX + dx);
+      this.translateY = Math.round(this.translateY + dy);
+      this.applyTranslate();
+      this.persistTranslate();
+    }
   }
 
   resetToSlot(ev?: Event): void {

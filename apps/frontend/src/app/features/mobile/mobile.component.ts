@@ -30,6 +30,10 @@ export class MobileComponent implements AfterViewInit {
   readonly framed = signal(false);
 
   constructor() {
+    // Login post-mount (préface beside) : recharger les tâches à l'ouverture de session.
+    effect(() => {
+      if (this.auth.isLoggedIn()) this.tasks.load().subscribe();
+    });
     effect(() => {
       const tick = this.spatial.openTick();
       if (!tick || tick.seq === this.seenOpen) return;
