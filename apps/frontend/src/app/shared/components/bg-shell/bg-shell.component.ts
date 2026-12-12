@@ -76,6 +76,7 @@ export type BgShellSlot =
       }
 
       .ty-bg-shell {
+        position: relative;
         display: flex;
         flex-direction: column;
         flex: 1 1 auto;
@@ -97,6 +98,7 @@ export type BgShellSlot =
           inset 0 1px 0 rgba(255, 255, 255, 0.06);
         overflow: hidden;
         color: var(--fog-1, #e8eef5);
+        transform-style: preserve-3d;
       }
 
       :host([data-bg-slot='north']) .ty-bg-shell,

@@ -621,7 +621,7 @@
    10% on each edge is the PillzBit gutter: the staircase stays bare for the gesture. */
 router-outlet + * { display:flex; flex-direction:column; flex:1; min-height:0; }
 
-app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
+app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(.ty-led-arc) {
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
@@ -649,14 +649,15 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
 /*
   Spatial browsing PLAN
   ----------------------
-  Layer 0  ty-baltic-backdrop  → fond Baltique #1A598C (rear plane, hole = arena)
-  Layer 1  app-stairs-canvas   → WebGL sol / PillzBot (only visible in the ellipse)
-  Layer 2  app-bg-shell slots  → each component standalone on the Baltic RING
-  Layer 3  ty-arena-halo       → rim Or/Baltique
+  Layer 0  ty-baltic-backdrop  → fond Baltique (deepest rear plane, hole = arena)
+  Layer 1  ty-led-arc          → LED rings around spawn (standing circle frame)
+  Layer 2  app-stairs-canvas   → WebGL sol / PillzBot (ellipse hole only)
+  Layer 3  app-bg-shell        → STANDING 3D LED screens on outer arc (not flat)
+  Layer 4  ty-arena-halo       → soft Or/Baltique rim
   Never paint UI on the 3D floor or inside the round hole.
 */
-app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
-  z-index: 2;
+app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(.ty-led-arc) {
+  z-index: 3;
   width: 100vw;
   max-width: 100vw;
   height: 100dvh;
@@ -672,13 +673,15 @@ app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-sw
   transition: none !important;
   -webkit-mask-image: none;
   mask-image: none;
+  perspective: 1400px;
+  perspective-origin: 50% 48%;
 }
 
 /* Soft gold/baltic rim of the arrondi — background plane, not floor */
 app-root.ty-center-space > .ty-arena-halo {
   position: fixed;
   inset: 0;
-  z-index: 3;
+  z-index: 4;
   pointer-events: none;
   opacity: 1;
   background:
@@ -776,11 +779,14 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='se'] .stage3d-canvas {
 }
 
 /*
-  Independent bg-shell slots ON the Baltic RING only
-  (outside ellipse 46%×40% @ 50%/48% — never over the arena hole / 3D floor).
-  z-index 2 = same plane as rear UI chrome, above backdrop, below sticks.
+  Standing LED screens on the OUTER ARC around spawn
+  (ellipse 46%×40% @ 50%/48% = hole). Each shell = upright panel
+  facing inward, deeper in the visual stack than the arena floor.
 */
 app-root.ty-center-space app-bg-shell {
+  --ty-shell-yaw: 0deg;
+  --ty-shell-pitch: 8deg;
+  --ty-shell-depth: -28px;
   position: fixed !important;
   z-index: 2 !important;
   display: flex !important;
@@ -791,12 +797,19 @@ app-root.ty-center-space app-bg-shell {
   inset: auto !important;
   min-width: 0;
   min-height: 0;
-  overflow: hidden !important;
-  opacity: 0.88 !important;
+  overflow: visible !important;
+  opacity: 0.94 !important;
   visibility: visible !important;
-  transform: none;
+  transform-style: preserve-3d;
+  transform-origin: 50% 80%;
+  transform:
+    translate3d(0, 0, var(--ty-shell-depth))
+    rotateY(var(--ty-shell-yaw))
+    rotateX(var(--ty-shell-pitch));
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
   transition:
     opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
     top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
     left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
     right 0.55s cubic-bezier(0.22, 1, 0.36, 1),
@@ -813,12 +826,61 @@ app-root.ty-center-space app-bg-shell .ty-bg-shell {
   max-height: 100% !important;
   opacity: 1 !important;
   visibility: visible !important;
+  border-radius: 0.35rem 0.35rem 0.15rem 0.15rem !important;
+  border: 1px solid color-mix(in srgb, var(--ty-or, #d9b340) 55%, transparent) !important;
   background:
     linear-gradient(
+      180deg,
+      color-mix(in srgb, #4ba3e3 18%, transparent) 0%,
+      transparent 18%
+    ),
+    linear-gradient(
       165deg,
-      color-mix(in srgb, var(--ty-baltic, #1a598c) 72%, #070b10) 0%,
-      color-mix(in srgb, #070b10 70%, var(--ty-baltic, #1a598c)) 100%
+      color-mix(in srgb, var(--ty-baltic, #1a598c) 78%, #070b10) 0%,
+      color-mix(in srgb, #070b10 68%, var(--ty-baltic, #1a598c)) 100%
     ) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ty-or, #d9b340) 35%, transparent),
+    0 0 22px color-mix(in srgb, #4ba3e3 42%, transparent),
+    0 0 48px color-mix(in srgb, var(--ty-baltic, #1a598c) 35%, transparent),
+    inset 0 0 32px color-mix(in srgb, var(--ty-baltic, #1a598c) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 22px 40px rgba(0, 0, 0, 0.5) !important;
+  transform: translateZ(12px);
+  transform-style: preserve-3d;
+}
+
+/* LED bezel glow edge */
+app-root.ty-center-space app-bg-shell .ty-bg-shell::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ty-or, #d9b340) 70%, transparent),
+    transparent 35%,
+    transparent 65%,
+    color-mix(in srgb, #4ba3e3 65%, transparent)
+  );
+  opacity: 0.55;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  padding: 2px;
+}
+
+app-root.ty-center-space app-bg-shell .ty-bg-shell__chrome,
+app-root.ty-center-space app-bg-shell .ty-bg-shell__body {
+  position: relative;
+  z-index: 1;
 }
 
 app-root.ty-center-space app-bg-shell .ty-bg-shell__body {
@@ -836,87 +898,112 @@ app-root.ty-center-space app-bg-shell .ty-bg-shell__body > * {
   max-height: 100% !important;
 }
 
-/* Top strip — above the ellipse (~ y < 28%) */
+/*
+  Arc positions around spawn (50% / 48%).
+  Yaw faces the panel toward the arena center — upright LED wall.
+*/
 app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
-  top: max(0.4rem, env(safe-area-inset-top, 0px));
+  --ty-shell-yaw: 0deg;
+  --ty-shell-pitch: 14deg;
+  --ty-shell-depth: -56px;
+  top: max(0.35rem, env(safe-area-inset-top, 0px));
   left: 50%;
   right: auto;
   bottom: auto;
-  transform: translateX(-50%);
-  width: min(62vw, 40rem);
+  translate: -50% 0;
+  width: min(58vw, 36rem);
   height: clamp(3.25rem, 9vh, 4.75rem);
 }
 
-/* Side columns — outside horizontal 27%–73% hole */
 app-root.ty-center-space app-bg-shell[data-bg-slot='west'] {
-  top: 28vh;
-  left: max(0.4rem, env(safe-area-inset-left, 0px));
+  --ty-shell-yaw: 48deg;
+  --ty-shell-pitch: 6deg;
+  --ty-shell-depth: -36px;
+  top: 30%;
+  left: max(0.35rem, env(safe-area-inset-left, 0px));
   right: auto;
   bottom: auto;
-  transform: none;
-  width: min(20vw, 15.5rem);
-  height: min(36vh, 20rem);
+  translate: 0 0;
+  width: min(19vw, 14.5rem);
+  height: min(38vh, 21rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
-  top: 28vh;
-  right: max(0.4rem, env(safe-area-inset-right, 0px));
+  --ty-shell-yaw: -48deg;
+  --ty-shell-pitch: 6deg;
+  --ty-shell-depth: -36px;
+  top: 30%;
+  right: max(0.35rem, env(safe-area-inset-right, 0px));
   left: auto;
   bottom: auto;
-  transform: none;
-  width: min(20vw, 15.5rem);
-  height: min(36vh, 20rem);
+  translate: 0 0;
+  width: min(19vw, 14.5rem);
+  height: min(38vh, 21rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
-  top: max(0.4rem, env(safe-area-inset-top, 0px));
-  right: max(0.4rem, env(safe-area-inset-right, 0px));
+  --ty-shell-yaw: -28deg;
+  --ty-shell-pitch: 10deg;
+  --ty-shell-depth: -44px;
+  top: max(0.5rem, env(safe-area-inset-top, 0px));
+  right: max(0.5rem, env(safe-area-inset-right, 0px));
   left: auto;
   bottom: auto;
-  transform: none;
-  width: min(18vw, 13.5rem);
-  height: min(18vh, 10.5rem);
+  translate: 0 0;
+  width: min(17vw, 12.5rem);
+  height: min(17vh, 10rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='nw'] {
-  top: max(0.4rem, env(safe-area-inset-top, 0px));
-  left: max(0.4rem, env(safe-area-inset-left, 0px));
+  --ty-shell-yaw: 28deg;
+  --ty-shell-pitch: 10deg;
+  --ty-shell-depth: -44px;
+  top: max(0.5rem, env(safe-area-inset-top, 0px));
+  left: max(0.5rem, env(safe-area-inset-left, 0px));
   right: auto;
   bottom: auto;
-  transform: none;
-  width: min(18vw, 13.5rem);
-  height: min(18vh, 10.5rem);
+  translate: 0 0;
+  width: min(17vw, 12.5rem);
+  height: min(17vh, 10rem);
 }
 
-/* Bottom corners — above joystick dock, below ellipse (~ y > 70%) */
 app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] {
+  --ty-shell-yaw: 34deg;
+  --ty-shell-pitch: 4deg;
+  --ty-shell-depth: -22px;
   top: auto;
   bottom: max(8.2rem, calc(env(safe-area-inset-bottom, 0px) + 7.4rem));
-  left: max(0.4rem, env(safe-area-inset-left, 0px));
+  left: max(0.45rem, env(safe-area-inset-left, 0px));
   right: auto;
-  transform: none;
-  width: min(22vw, 16rem);
+  translate: 0 0;
+  width: min(21vw, 15.5rem);
   height: min(26vh, 14.5rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
+  --ty-shell-yaw: -34deg;
+  --ty-shell-pitch: 4deg;
+  --ty-shell-depth: -22px;
   top: auto;
   bottom: max(8.2rem, calc(env(safe-area-inset-bottom, 0px) + 7.4rem));
-  right: max(0.4rem, env(safe-area-inset-right, 0px));
+  right: max(0.45rem, env(safe-area-inset-right, 0px));
   left: auto;
-  transform: none;
-  width: min(22vw, 16rem);
+  translate: 0 0;
+  width: min(21vw, 15.5rem);
   height: min(26vh, 14.5rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='south'],
 app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
+  --ty-shell-yaw: 0deg;
+  --ty-shell-pitch: 2deg;
+  --ty-shell-depth: -12px;
   top: auto;
   bottom: max(7.4rem, calc(env(safe-area-inset-bottom, 0px) + 6.6rem));
   left: 50%;
   right: auto;
-  transform: translateX(-50%);
-  width: min(52vw, 34rem);
+  translate: -50% 0;
+  width: min(50vw, 32rem);
   height: clamp(3rem, 8vh, 4.5rem);
 }
 
@@ -925,36 +1012,47 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='flow'] {
 }
 
 @media (max-width: 767.98px) {
-  app-root.ty-center-space app-bg-shell[data-bg-slot='west'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='west'] {
+    --ty-shell-yaw: 38deg;
+    width: min(38vw, 10rem);
+    height: min(26vh, 12.5rem);
+    top: 28%;
+  }
   app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
-    width: min(40vw, 10.5rem);
-    height: min(26vh, 13rem);
-    top: 26vh;
+    --ty-shell-yaw: -38deg;
+    width: min(38vw, 10rem);
+    height: min(26vh, 12.5rem);
+    top: 28%;
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='sw'],
   app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
-    width: min(42vw, 11rem);
-    height: min(20vh, 10rem);
+    width: min(40vw, 10.5rem);
+    height: min(18vh, 9.5rem);
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
-    width: min(92vw, 26rem);
+    width: min(90vw, 24rem);
     height: clamp(3rem, 8.5vh, 4.5rem);
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='nw'],
   app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
-    width: min(40vw, 10rem);
-    height: min(14vh, 8rem);
+    width: min(38vw, 9.5rem);
+    height: min(13vh, 7.5rem);
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
-    width: min(88vw, 28rem);
+    width: min(86vw, 26rem);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo),
-  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(.ty-led-arc),
+  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(app-task-virtual):not(.ty-arena-halo):not(.ty-led-arc) {
     transition: none !important;
-    transform: none !important;
+  }
+  app-root.ty-center-space app-bg-shell {
+    --ty-shell-yaw: 0deg !important;
+    --ty-shell-pitch: 0deg !important;
+    --ty-shell-depth: 0px !important;
+    filter: none;
   }
 }
 

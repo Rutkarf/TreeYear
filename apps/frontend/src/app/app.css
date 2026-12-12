@@ -6,7 +6,7 @@
   background: transparent;
 }
 
-/* Final rear plane — Baltique #1A598C (not the 3D ground, not inside the ellipse) */
+/* Deepest rear plane — Baltique */
 .ty-baltic-backdrop {
   position: fixed;
   inset: 0;
@@ -16,14 +16,11 @@
     radial-gradient(ellipse 70% 55% at 50% 42%, rgba(26, 89, 140, 0.55), transparent 70%),
     linear-gradient(180deg, #0c2740 0%, #1a598c 42%, #0a1624 100%);
   opacity: 0.42;
-  transition:
-    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ty-baltic-backdrop.is-on {
   opacity: 1;
-  /* Hole: only the arena circle shows WebGL; ring stays Baltic fond for shells */
   -webkit-mask-image: radial-gradient(
     ellipse 46% 40% at 50% 48%,
     transparent 0 99%,
@@ -45,11 +42,9 @@
   border: 0;
   pointer-events: none;
   background: transparent;
-  transition: background 1.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ty-swap-ground.is-on {
-  /* Outer ring clickable to exit; center hole passes events to WebGL */
   pointer-events: auto;
   cursor: pointer;
   background: transparent;
@@ -65,10 +60,117 @@
   );
 }
 
+/* LED circle arc around spawn — standing ring in deep background */
+.ty-led-arc {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  perspective: 1600px;
+  perspective-origin: 50% 48%;
+}
+
+.ty-led-arc.is-on {
+  display: block;
+}
+
+.ty-led-arc__ring {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border-style: solid;
+  border-color: transparent;
+  box-sizing: border-box;
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) translateZ(-40px);
+}
+
+.ty-led-arc__ring--outer {
+  width: min(92vw, 58rem);
+  height: min(72vh, 42rem);
+  border-width: 3px;
+  border-color: color-mix(in srgb, var(--ty-or, #d9b340) 55%, transparent);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--ty-or, #d9b340) 45%, transparent),
+    0 0 48px color-mix(in srgb, var(--ty-baltic, #1a598c) 40%, transparent),
+    inset 0 0 24px color-mix(in srgb, var(--ty-baltic, #1a598c) 35%, transparent);
+  animation: ty-led-spin 18s linear infinite;
+}
+
+.ty-led-arc__ring--mid {
+  width: min(78vw, 48rem);
+  height: min(60vh, 34rem);
+  border-width: 2px;
+  border-color: color-mix(in srgb, #4ba3e3 65%, transparent);
+  box-shadow:
+    0 0 14px color-mix(in srgb, #4ba3e3 50%, transparent),
+    inset 0 0 18px color-mix(in srgb, #4ba3e3 25%, transparent);
+  animation: ty-led-spin 12s linear infinite reverse;
+}
+
+.ty-led-arc__ring--inner {
+  width: min(52vw, 32rem);
+  height: min(42vh, 24rem);
+  border-width: 2px;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--ty-or, #d9b340) 40%, transparent);
+  opacity: 0.75;
+  animation: ty-led-pulse 2.8s ease-in-out infinite;
+}
+
+.ty-led-arc__floor {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: min(48vw, 30rem);
+  height: min(38vh, 22rem);
+  translate: -50% -50%;
+  border-radius: 50%;
+  transform: rotateX(58deg) translateZ(-48px);
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--ty-baltic, #1a598c) 35%, transparent) 0%,
+    transparent 70%
+  );
+  filter: blur(2px);
+}
+
+@keyframes ty-led-spin {
+  from {
+    filter: hue-rotate(0deg) brightness(1);
+  }
+  to {
+    filter: hue-rotate(28deg) brightness(1.08);
+  }
+}
+
+@keyframes ty-led-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    box-shadow: 0 0 8px color-mix(in srgb, var(--ty-or, #d9b340) 30%, transparent);
+  }
+  50% {
+    opacity: 0.9;
+    box-shadow: 0 0 22px color-mix(in srgb, var(--ty-or, #d9b340) 55%, transparent);
+  }
+}
+
 .ty-arena-halo {
   display: none;
 }
 
 .ty-arena-halo.is-on {
   display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ty-led-arc__ring--outer,
+  .ty-led-arc__ring--mid,
+  .ty-led-arc__ring--inner {
+    animation: none;
+  }
 }
