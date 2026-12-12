@@ -46,6 +46,9 @@ const PLACE_COOLDOWN_S = 0.12;
 const MOVE_DEAD = 0.12;
 const RUN_SPEED = 3.4;
 const WALK_SPEED = 1.55;
+const FOOT_Y = 0.58;
+const JUMP_SPEED = 5.4;
+const GRAVITY = 18;
 
 @Component({
   selector: 'app-stairs-canvas',
@@ -65,7 +68,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   readonly selected = signal<SpatialNode | null>(null);
   readonly hint = signal(
-    'Sticks centre · clic pose PillzBot · WASD / pad / souris · B build',
+    'Sticks centre · Espace saute · clic pose · WASD / pad · B build',
   );
   readonly modifyMode = signal(false);
   readonly autoOrbit = signal(false);
@@ -124,6 +127,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private readonly groundHit = new THREE.Vector3();
   private minoFree = false;
   private stairCarry = 0;
+  private jumpVel = 0;
+  private grounded = true;
 
   /** Click / pad / key destination with ripple marker */
   private moveTarget: THREE.Vector3 | null = null;
@@ -532,7 +537,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     mino.name = 'minotor';
     this.mino = mino;
     const cur = this.steps[this.current];
-    mino.position.set(cur.position.x, cur.position.y + 0.58, cur.position.z);
+    mino.position.set(cur.position.x, cur.position.y + FOOT_Y, cur.position.z);
     scene.add(mino);
     this.spawnGhost(scene);
     this.spawnPosMarker(scene);
@@ -654,6 +659,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.applyViewStick(dt);
       this.applyMoveStick(dt, t);
       this.applyMoveTarget(dt, t);
+      this.applyJump(dt, t);
       this.updatePosMarker(t);
       this.updateGhost(t);
 
@@ -1020,7 +1026,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.toggleOrbit();
     } else if (k === 'q' || k === 'Q') {
       if (this.modifyMode()) this.cycleBuildPiece();
-    } else if (k === ' ' || k === 'f' || k === 'F') {
+    } else if (k === ' ') {
+      ev.preventDefault();
+      if (!ev.repeat) this.triggerJump();
+    } else if (k === 'f' || k === 'F') {
       if (this.modifyMode()) {
         ev.preventDefault();
         this.placeBuildBlock();
@@ -1364,7 +1373,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         vx = pad.view.yaw;
         vy = pad.view.pitch;
       }
-      if (pad.place && this.modifyMode() && this.placeCooldown <= 0) this.placeBuildBlock();
+      if (pad.place) {
+        if (this.modifyMode()) {
+          if (this.placeCooldown <= 0) this.placeBuildBlock();
+        } else {
+          this.triggerJump();
+        }
+      }
       if (pad.break && this.modifyMode()) this.breakBuildBlock();
       if (pad.cycle && this.modifyMode()) this.cycleBuildPiece();
     }
@@ -1566,17 +1581,15 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (dist < 0.08) {
       this.mino.position.x = target.x;
       this.mino.position.z = target.z;
-      this.mino.position.y = this.groundYAt(target.x, target.z) + 0.58 + Math.sin(t * 2.2) * 0.04;
       this.clearMoveTarget();
-      this.snapToNearestStepIfClose();
-      this.hint.set('Position atteinte · sticks / WASD / pad');
+      if (this.grounded) this.snapToNearestStepIfClose();
+      this.hint.set('Position atteinte · sticks / WASD / pad · Espace saute');
       return;
     }
     const speed = dist > 1.5 ? RUN_SPEED : WALK_SPEED * 1.15;
     const step = Math.min(dist, speed * dt);
     this.mino.position.x += (dx / dist) * step;
     this.mino.position.z += (dz / dist) * step;
-    this.mino.position.y = this.groundYAt(this.mino.position.x, this.mino.position.z) + 0.58;
     this.mino.rotation.y = Math.atan2(dx, dz);
     this.aimYaw = this.mino.rotation.y;
   }
@@ -1645,6 +1658,38 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.aimYaw = this.viewSpherical.theta;
   }
 
+  private triggerJump() {
+    if (!this.mino || !this.grounded) return;
+    this.grounded = false;
+    this.jumpVel = JUMP_SPEED;
+    this.minoFree = true;
+    this.hint.set('Saut · PillzBot');
+  }
+
+  /** Vertical jump + gravity; call after horizontal move each frame. */
+  private applyJump(dt: number, t: number) {
+    if (!this.mino) return;
+    const floor = this.groundYAt(this.mino.position.x, this.mino.position.z) + FOOT_Y;
+
+    if (!this.grounded) {
+      this.jumpVel -= GRAVITY * dt;
+      this.mino.position.y += this.jumpVel * dt;
+      // squash/stretch feel
+      this.mino.scale.set(1, Math.max(0.82, 1 + this.jumpVel * 0.02), 1);
+      if (this.mino.position.y <= floor) {
+        this.mino.position.y = floor;
+        this.jumpVel = 0;
+        this.grounded = true;
+        this.mino.scale.set(1, 1, 1);
+      }
+      return;
+    }
+
+    this.mino.scale.set(1, 1, 1);
+    const bob = Math.sin(t * 2.2) * (this.moveInput.active ? 0.04 : 0.06);
+    this.mino.position.y = floor + bob;
+  }
+
   private applyMoveStick(dt: number, t: number) {
     if (!this.mino || !this.camera || !this.steps[this.current]) return;
     const base = this.steps[this.current];
@@ -1658,11 +1703,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       if (!this.minoFree) {
         this.mino.position.x = THREE.MathUtils.lerp(this.mino.position.x, base.position.x, 0.1);
         this.mino.position.z = THREE.MathUtils.lerp(this.mino.position.z, base.position.z, 0.1);
-        this.mino.position.y = base.position.y + 0.58 + Math.sin(t * 2.2) * 0.06;
-        this.mino.rotation.y = Math.sin(t * 0.9) * 0.22;
-      } else {
-        this.mino.position.y =
-          this.groundYAt(this.mino.position.x, this.mino.position.z) + 0.58 + Math.sin(t * 2.2) * 0.04;
+        if (this.grounded) {
+          this.mino.rotation.y = Math.sin(t * 0.9) * 0.22;
+        }
+      } else if (this.grounded) {
         this.snapToNearestStepIfClose();
       }
       this.stairCarry = 0;
@@ -1684,7 +1728,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       .multiplyScalar(speed * dt);
     this.mino.position.x += this.moveTmp.x;
     this.mino.position.z += this.moveTmp.z;
-    this.mino.position.y = this.groundYAt(this.mino.position.x, this.mino.position.z) + 0.58;
     if (this.moveTmp.lengthSq() > 1e-8) {
       this.mino.rotation.y = Math.atan2(this.moveTmp.x, this.moveTmp.z);
       this.aimYaw = this.mino.rotation.y;
