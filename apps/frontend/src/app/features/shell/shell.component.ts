@@ -30,6 +30,16 @@ import { DrawerService } from '../../core/services/drawer.service';
         height: calc(100dvh - 20vh);
         margin: 10vh 10vw;
         overflow: hidden;
+        transition:
+          margin 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+          width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+          height 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      /* Spatial browsing: expand so the UI ring can wrap the arena arrondi */
+      :host-context(app-root.ty-center-space) {
+        width: 100%;
+        height: 100%;
+        margin: 0;
       }
     `,
   ],

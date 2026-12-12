@@ -4,8 +4,13 @@
   class="ty-swap-ground"
   [class.is-on]="centerSpace()"
   (click)="toggleSpace()"
-  [attr.aria-label]="centerSpace() ? 'Rendre le fond à PillzBit' : 'Ouvrir l’espace central'"
+  [attr.aria-label]="centerSpace() ? 'Revenir à la first view' : 'Mode spatial browsing — cadre autour de l’arène'"
 ></button>
+<div
+  class="ty-arena-halo"
+  [class.is-on]="centerSpace()"
+  aria-hidden="true"
+></div>
 <app-stairs-canvas
   class="ty-world"
   [class.ty-world--center]="centerSpace()"

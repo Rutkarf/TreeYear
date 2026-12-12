@@ -15,11 +15,36 @@
   border: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 42%, rgba(26, 89, 140, 0.42), transparent 58%),
+    radial-gradient(ellipse 46% 40% at 50% 48%, rgba(26, 89, 140, 0.28), transparent 62%),
     #070b10;
+  transition: background 1.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ty-swap-ground.is-on {
+  /* Outer ring stays clickable to exit spatial mode; center hole is for WebGL */
   pointer-events: auto;
   cursor: pointer;
+  background:
+    radial-gradient(ellipse 46% 40% at 50% 48%, transparent 0 58%, rgba(7, 11, 16, 0.35) 72%, #070b10 100%),
+    radial-gradient(ellipse 46% 40% at 50% 48%, rgba(26, 89, 140, 0.18), transparent 62%),
+    #070b10;
+  /* Punch a transparent hit-target hole so orbit/click reach the canvas */
+  -webkit-mask-image: radial-gradient(
+    ellipse 46% 40% at 50% 48%,
+    transparent 0 99%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 46% 40% at 50% 48%,
+    transparent 0 99%,
+    #000 100%
+  );
+}
+
+.ty-arena-halo {
+  display: none;
+}
+
+.ty-arena-halo.is-on {
+  display: block;
 }

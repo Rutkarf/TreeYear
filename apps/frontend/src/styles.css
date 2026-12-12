@@ -620,7 +620,7 @@
    Global (not emulated) so the routed shell stacks above the WebGL canvas.
    10% on each edge is the PillzBit gutter: the staircase stays bare for the gesture. */
 router-outlet + * { display:flex; flex-direction:column; flex:1; min-height:0; }
-app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual) {
+app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual):not(.ty-arena-halo) {
   position: relative;
   z-index: 1;
   flex: 0 0 auto;
@@ -634,12 +634,73 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(a
   min-width: 0;
   pointer-events: none;
   overflow: hidden;
+  transition:
+    opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    height 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+  Spatial browsing: first-view UI becomes a rounded BACKGROUND FRAME around the
+  circular ground (arrondi) — never painted on the 3D floor. Transparent hole
+  in the center lets PillzBit / stairs occupy the arena; chrome lives in the
+  ring as 2nd-plane atmosphere.
+*/
+app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual):not(.ty-arena-halo) {
+  /* Above WebGL so the ring reads; hole is transparent → stairs show through.
+     Still “background”: muted, non-interactive, not coplanar with the 3D floor. */
+  z-index: 2;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  opacity: 0.58;
+  transform: scale(1.015);
+  filter: saturate(0.78) brightness(0.72);
+  pointer-events: none;
+  /* Ellipse aligned with CircleGeometry ground (camera ~50% / 48%) */
+  -webkit-mask-image: radial-gradient(
+    ellipse 46% 40% at 50% 48%,
+    transparent 0 99.2%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 46% 40% at 50% 48%,
+    transparent 0 99.2%,
+    #000 100%
+  );
+}
+
+/* Soft gold/baltic rim of the arrondi — background plane, not floor */
+app-root.ty-center-space > .ty-arena-halo {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 1;
+  background:
+    radial-gradient(
+      ellipse 46% 40% at 50% 48%,
+      transparent 0 97.5%,
+      color-mix(in srgb, var(--gold, #d9b340) 55%, transparent) 98.6%,
+      color-mix(in srgb, var(--baltic, #1a598c) 40%, transparent) 99.4%,
+      transparent 100%
+    );
   transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual) {
-  opacity: 0;
-  pointer-events: none;
+@media (prefers-reduced-motion: reduce) {
+  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual):not(.ty-arena-halo),
+  app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(app-task-virtual):not(.ty-arena-halo) {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 /* Spatial background: chrome lets the scene receive the gesture.
