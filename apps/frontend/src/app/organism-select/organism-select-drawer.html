@@ -1,9 +1,9 @@
 @if (show()) {
-  <div class="fond" role="presentation" [attr.data-phase]="phase()" [class.is-browsed]="browsed()" [class.fond--smoked]="smoked()">
+  <div class="fond" role="presentation" [attr.data-phase]="phase()" [class.is-browsed]="browsed()" [class.fond--smoked]="smoked()" [class.fond--beside]="beside()">
     <aside
       class="tiroir"
-      [attr.inert]="smoked() || phase() !== 'settled' ? '' : null"
-      [attr.role]="smoked() ? 'presentation' : 'dialog'"
+      [attr.inert]="phase() !== 'settled' ? '' : null"
+      [attr.role]="smoked() ? (beside() ? 'region' : 'presentation') : 'dialog'"
       [attr.aria-modal]="smoked() ? null : 'true'"
       aria-labelledby="org-select-titre"
       (click)="$event.stopPropagation()"
@@ -547,8 +547,8 @@
           type="button"
           class="random-pick"
           [class.tap]="enterTap()"
-          [disabled]="!chainsLocked()"
-          [title]="chainsLocked() ? 'Cross the three locked rows' : 'Lock all three chains to enter'"
+          [disabled]="!chainsLocked() || smoked()"
+          [title]="!chainsLocked() ? 'Lock all three chains to enter' : smoked() ? 'Answer the call or continue to enter' : 'Cross the three locked rows'"
           (click)="playEnter()"
         >
           Enter the laboratory

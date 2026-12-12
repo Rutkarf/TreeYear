@@ -34,7 +34,7 @@ interface ConstellationPoint {
   readonly v: number;
 }
 
-interface StarConstellation {
+export interface StarConstellation {
   readonly id: string;
   readonly halfW: number;
   readonly halfH: number;
@@ -53,7 +53,7 @@ const FAMILY = {
 } as const;
 
 /** Cinq silhouettes, points et arêtes copiés tels quels. */
-const STAR_CONSTELLATIONS: readonly StarConstellation[] = [
+export const STAR_CONSTELLATIONS: readonly StarConstellation[] = [
   {
     id: 'libra',
     halfW: 0.18,
@@ -183,6 +183,17 @@ const SOURCE_DEPTH = 14;
 const SOURCE_CAMERA_Z = 108;
 /** Aurore du thème zodiac-constellation. */
 const AURORA = [0.5, 0.45, 0.85] as const;
+/** Poussière neuronale — même vocabulaire que le fond Star Conquest. */
+const DUST_COUNT = 220;
+const DUST_ROT_PER_SEC = 0.02;
+const DUST_COLORS = [
+  [0.93, 0.9, 0.85],
+  [0.31, 0.88, 0.93],
+  [0.72, 0.58, 1],
+  [0.91, 0.72, 0.43],
+  [0.34, 0.86, 0.66],
+  [0.91, 0.35, 0.61],
+] as const;
 
 interface HoopRuntime extends StarConquestHoop {
   phase: number;
@@ -201,6 +212,8 @@ interface HoopRuntime extends StarConquestHoop {
   readonly textures: CanvasTexture[];
   readonly materials: Material[];
   readonly geometries: { dispose(): void }[];
+  readonly dustGroup?: Group;
+  readonly nebulaMaterial?: InstanceType<ThreeNS['SpriteMaterial']>;
 }
 
 export function createStarConquestHoop(
@@ -284,9 +297,9 @@ export function createStarConquestHoop(
   haloAttr.setUsage(THREE.DynamicDrawUsage);
   bloomAttr.setUsage(THREE.DynamicDrawUsage);
 
-  const bloomMat = starPointMaterial(THREE, { map: bloomTex, size: pxToSize(22), opacity: 0.16 });
-  const haloMat = starPointMaterial(THREE, { map: disc, size: pxToSize(14), opacity: 0.28 });
-  const coreMat = starPointMaterial(THREE, { map: coreTex, size: pxToSize(6.5), opacity: 0.95 });
+  const bloomMat = starPointMaterial(THREE, { map: bloomTex, size: pxToSize(26), opacity: 0.22 });
+  const haloMat = starPointMaterial(THREE, { map: disc, size: pxToSize(16), opacity: 0.34 });
+  const coreMat = starPointMaterial(THREE, { map: coreTex, size: pxToSize(6.5), opacity: 1 });
 
   const bloom = makeStarPoints(THREE, bloomAttr, haloCol, bloomMat);
   bloom.name = 'star-conquest-bloom';
@@ -318,9 +331,77 @@ export function createStarConquestHoop(
   guides.frustumCulled = false;
   guides.renderOrder = 1;
 
+  const curveDepth = SOURCE_DEPTH * (options.cameraZ / SOURCE_CAMERA_Z);
+  const halfView = Math.tan((options.fovDeg * Math.PI) / 360) * options.cameraZ;
+
+  /* Poussière neuronale — champ dense derrière le jeton, comme le fond SC. */
+  const dustPos = new Float32Array(DUST_COUNT * 3);
+  const dustCol = new Float32Array(DUST_COUNT * 3);
+  for (let i = 0; i < DUST_COUNT; i += 1) {
+    const angle = Math.random() * Math.PI * 2;
+    const radial = halfView * (0.45 + Math.random() * 0.7);
+    const i3 = i * 3;
+    dustPos[i3] = Math.cos(angle) * radial;
+    dustPos[i3 + 1] = Math.sin(angle) * radial;
+    dustPos[i3 + 2] = -curveDepth * (0.2 + Math.random() * 1.6);
+    const rgb = DUST_COLORS[(Math.random() * DUST_COLORS.length) | 0];
+    const bright = 0.35 + Math.random() * 0.65;
+    dustCol[i3] = rgb[0] * bright;
+    dustCol[i3 + 1] = rgb[1] * bright;
+    dustCol[i3 + 2] = rgb[2] * bright;
+  }
+  const dustGeom = new THREE.BufferGeometry();
+  dustGeom.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  dustGeom.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
+  const dustMat = new THREE.PointsMaterial({
+    size: pxToSize(2.4),
+    map: disc,
+    color: 0xede7d9,
+    transparent: true,
+    opacity: 0.42,
+    vertexColors: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    depthTest: true,
+    sizeAttenuation: true,
+  });
+  const dust = new THREE.Points(dustGeom, dustMat);
+  dust.name = 'star-conquest-dust';
+  dust.frustumCulled = false;
+  dust.raycast = () => {};
+  dust.renderOrder = 0;
+  const dustGroup = new THREE.Group();
+  dustGroup.name = 'star-conquest-dust-field';
+  dustGroup.add(dust);
+
+  /* Nébuleuse aurore — le halo de fond du thème zodiac-constellation. */
+  const nebulaTex = createRadialDiscTexture(THREE, 128, [
+    [0, 'rgba(143, 123, 255, 0.32)'],
+    [0.32, 'rgba(98, 86, 210, 0.18)'],
+    [0.62, 'rgba(50, 60, 150, 0.07)'],
+    [1, 'rgba(0, 0, 0, 0)'],
+  ]);
+  const nebulaZ = -curveDepth * 0.75;
+  const nebulaMat = new THREE.SpriteMaterial({
+    map: nebulaTex,
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.62,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    depthTest: true,
+  });
+  const nebula = new THREE.Sprite(nebulaMat);
+  nebula.name = 'star-conquest-nebula';
+  nebula.position.set(0, 0, nebulaZ);
+  nebula.scale.setScalar(
+    Math.tan((options.fovDeg * Math.PI) / 360) * (options.cameraZ - nebulaZ) * 2.2,
+  );
+  nebula.renderOrder = -1;
+
   const group = new THREE.Group();
   group.name = 'star-conquest-zodiac-hoop';
-  group.add(bloom, halo, guides, core);
+  group.add(nebula, dustGroup, bloom, halo, guides, core);
 
   const hoop: HoopRuntime = {
     group,
@@ -331,21 +412,29 @@ export function createStarConquestHoop(
     cameraZ: options.cameraZ,
     radiusPx,
     figurePx,
-    depth: SOURCE_DEPTH * (options.cameraZ / SOURCE_CAMERA_Z),
+    depth: curveDepth,
     pos,
     guidePos,
     posAttrs: [coreAttr, haloAttr, bloomAttr],
     guideAttr,
     edgeA,
     edgeB,
-    textures: [disc, coreTex, bloomTex],
-    materials: [bloomMat, haloMat, coreMat, guideMat],
-    geometries: [bloom.geometry, halo.geometry, core.geometry, guideGeom],
+    dustGroup,
+    nebulaMaterial: nebulaMat,
+    textures: [disc, coreTex, bloomTex, nebulaTex],
+    materials: [bloomMat, haloMat, coreMat, guideMat, dustMat, nebulaMat],
+    geometries: [bloom.geometry, halo.geometry, core.geometry, guideGeom, dustGeom],
     tick(dt: number): void {
       const reduce =
         typeof matchMedia !== 'undefined' &&
         matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!reduce) this.phase -= Math.min(0.05, dt) * HOOP_RAD_PER_SEC;
+      if (!reduce) {
+        this.phase -= Math.min(0.05, dt) * HOOP_RAD_PER_SEC;
+        this.dustGroup?.rotateZ(-Math.min(0.05, dt) * DUST_ROT_PER_SEC);
+        if (this.nebulaMaterial) {
+          this.nebulaMaterial.opacity = 0.56 + Math.sin(this.phase * 0.8) * 0.08;
+        }
+      }
       writeHoop(this);
     },
     dispose(): void {

@@ -219,8 +219,10 @@ function suggestFrom(list: string[], query: string, limit = 8): string[] {
 export class OrganismSelectDrawer implements OnDestroy {
   readonly show = input(false);
   readonly phase = input<'staged' | 'arriving' | 'settled' | 'leaving'>('settled');
-  /** Backdrop fumé : pas le carrousel sélectionnable. */
+  /** Entrée verrouillée : panneau net et navigable, « Enter » désactivé jusqu’à la fin de la séquence d’appel. */
   readonly smoked = input(false);
+  /** Panneau spatial à gauche du jeton (accueil), en miroir de la préface `--beside`. */
+  readonly beside = input(false);
   readonly choisi = output<string>();
   readonly ferme = output<void>();
 
@@ -920,7 +922,7 @@ export class OrganismSelectDrawer implements OnDestroy {
 
   /** Joue le sursaut, puis ouvre le laboratoire. */
   playEnter(): void {
-    if (!this.chainsLocked() || this.entering) return;
+    if (!this.chainsLocked() || this.entering || this.smoked()) return;
     this.entering = true;
     this.enterTap.set(false);
     window.clearTimeout(this.enterTapTimer);

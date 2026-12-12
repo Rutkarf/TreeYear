@@ -1780,17 +1780,24 @@
 /*
  * Navigation spatiale depuis le jeton R4V3 : même grammaire que les shells
  * (yaw / pitch / profondeur sous perspective), pas de coupe franche.
+ * Repos : biais diagonale (bord gauche proche utilisateur, bord droit / côté centre plus profond).
  */
 .fond {
-  perspective: 1500px;
-  perspective-origin: 50% 42%;
+  /* Même perspective que la préface `--beside` : variable partagée (styles.css),
+     origine en miroir. Inclinaison de repos = variable commune douce (12° xl /
+     8° lg / 6° <lg / 0° si reduced-motion) ; les 24°/12° ci-dessous restent
+     réservés au vol d’entrée (staged), pas à la lecture. */
+  perspective: var(--ty-beside-perspective, 1400px);
+  perspective-origin: 0% 42%;
   --ty-ovni-yaw: 24deg;
   --ty-ovni-pitch: 12deg;
   --ty-ovni-depth: -1250px;
   --ty-ovni-scale: 0.8;
+  --ty-ovni-rest-yaw: var(--ty-beside-yaw, 12deg);
+  --ty-ovni-rest-pitch: var(--ty-beside-pitch, 3deg);
 }
 
-/* Verre fumé pendant l’init : visible, pas encore le choix. */
+/* Entrée verrouillée pendant l’init : panneau net et navigable, seul « Enter » attend la fin de la séquence. */
 .fond.fond--smoked {
   background: transparent;
   backdrop-filter: none;
@@ -1799,14 +1806,70 @@
   animation: none;
 }
 
-.fond.fond--smoked .tiroir {
-  opacity: 0.58;
+/*
+ * Navigation spatiale (accueil + après le bouton vert) : panneau à gauche du
+ * couloir du jeton, en miroir de la préface `--beside` à droite. Zone libre
+ * entre le bord écran (inset partagé) et le couloir central
+ * (--ty-beside-corridor), inclinaison de repos partagée douce, bord gauche
+ * proche. Le bord interne s'arrête au couloir — pas d'allongement en clamp()
+ * qui chevauchait l'autre panneau une fois le tiroir déverrouillé.
+ * Net et accessible dès l'accueil (ni grisé ni inerte) ; smoked ne verrouille
+ * que le bouton « Enter the laboratory ».
+ * `beside` (et non plus seulement `smoked`) porte l'emplacement : après le
+ * décroché, smoked tombe mais la préface reste `beside`, le panneau doit
+ * donc rester à gauche au lieu de retomber en modale centrée 74rem par-dessus
+ * la préface.
+ */
+.fond.fond--beside {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   pointer-events: none;
   animation: none;
-  box-shadow: none;
+}
+
+.fond.fond--smoked .tiroir,
+.fond.fond--beside .tiroir {
+  position: absolute;
+  top: var(--ty-beside-inset, 0.75rem);
+  bottom: var(--ty-beside-inset, 0.75rem);
+  left: var(--ty-beside-inset, 0.75rem);
+  right: calc(50% + var(--ty-beside-corridor, 280px) / 2);
+  width: auto;
+  height: auto;
+  opacity: 1;
+  pointer-events: auto;
+  animation: none;
+  box-shadow: 22px 28px 48px rgba(0, 0, 0, 0.34);
   transform-style: preserve-3d;
   transform-origin: left center;
-  transform: translate3d(0, 2%, -480px) rotateX(6deg) rotateY(14deg) scale(0.62);
+  transform: rotateY(var(--ty-ovni-rest-yaw)) rotateX(var(--ty-ovni-rest-pitch));
+}
+
+/* < lg (Bootstrap) : carte haut-gauche ; la préface `--beside` est bas-droite. */
+@media (max-width: 991.98px) {
+  .fond.fond--smoked .tiroir,
+  .fond.fond--beside .tiroir {
+    top: 0.5rem;
+    bottom: auto;
+    left: 0.5rem;
+    right: auto;
+    width: min(22rem, calc(100% - 1rem));
+    max-height: min(40dvh, 24rem);
+    transform-origin: left top;
+  }
+
+  /* Carte étroite : les chaînes taxon/motif/atlas passent à la ligne
+     (le bouton Confirm reste visible au lieu de scroller hors cadre). */
+  .fond.fond--beside .chaines .fil {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .fond.fond--beside .chaines .fil-chip {
+    flex: 1 1 7rem;
+    max-width: none;
+  }
 }
 
 .fond.is-browsed,
@@ -1837,7 +1900,7 @@
     scale(var(--ty-ovni-scale));
 }
 
-.fond[data-phase='arriving'] {
+.fond:not(.fond--beside)[data-phase='arriving'] {
   background: rgba(6, 6, 6, 0.82);
   transition: background 0.7s ease, backdrop-filter 0.7s ease;
 }
@@ -1852,11 +1915,31 @@
 .fond[data-phase='arriving'] .tiroir {
   opacity: 1;
   filter: none;
-  transform: translate3d(0, 0, 0) rotateX(0) rotateY(0) scale(1);
+  transform: rotateY(var(--ty-ovni-rest-yaw)) rotateX(var(--ty-ovni-rest-pitch));
   transition:
     transform 0.98s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.55s ease-out,
     filter 0.8s ease-out;
+}
+
+/* Repos : même diagonale que ToDoList, mais en miroir (panneau à gauche du centre). */
+.fond[data-phase='settled'] .tiroir {
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transform: rotateY(var(--ty-ovni-rest-yaw)) rotateX(var(--ty-ovni-rest-pitch));
+  box-shadow: 22px 28px 48px rgba(0, 0, 0, 0.34);
+}
+
+/*
+ * Hors mode beside (modale centrée de choix, après « Continue ») : retour
+ * face utilisateur, plat comme la préface modale — l'inclinaison ne sert
+ * qu'aux panneaux qui flanquent le jeton. Le vol d'entrée arrive donc
+ * en zoom face-on, lisible dès l'atterrissage.
+ */
+.fond:not(.fond--beside):not(.fond--smoked)[data-phase='arriving'] .tiroir,
+.fond:not(.fond--beside):not(.fond--smoked)[data-phase='settled'] .tiroir {
+  transform: none;
+  transform-origin: center center;
 }
 
 .fond[data-phase='leaving'] .tiroir {
@@ -1872,6 +1955,14 @@
   .fond[data-phase] .tiroir,
   .fond[data-phase] {
     transition-duration: 0.01ms !important;
+  }
+
+  /* Repos plat : seule la phase staged garde sa profondeur d'entrée. */
+  .fond.fond--beside .tiroir,
+  .fond.fond--smoked .tiroir,
+  .fond[data-phase='settled'] .tiroir,
+  .fond[data-phase='arriving'] .tiroir {
+    transform: none;
   }
 }
 

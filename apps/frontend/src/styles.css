@@ -93,6 +93,45 @@
       --dur-2: 240ms;
       --dur-3: 420ms;
       --dur-4: 700ms;
+
+      /*
+        Scène « beside » (après le bouton vert) — source unique d’emplacement
+        des deux panneaux qui flanquent le jeton : O.V.N.I. à gauche du
+        couloir central, préface ToDoList à droite. Les deux composants
+        consomment ces variables, aucun calc(50% ±148px) dupliqué ailleurs.
+        Couloir = colonne du jeton (.age-call__shade, 280px centrée).
+        Inclinaison repos volontairement douce (lecture d’un tableau dense) :
+        12°/3° en xl, moins en dessous — jamais les 22°/7° transitoires des
+        vols d’entrée (staged/leaving, ceux-là restent dramatiques).
+      */
+      --ty-beside-corridor: 280px;
+      --ty-beside-inset: 0.75rem;
+      --ty-beside-perspective: 1400px;
+      --ty-beside-yaw: 12deg;
+      --ty-beside-pitch: 3deg;
+    }
+
+    /* lg (992–1199.98) : panneaux plus étroits, inclinaison réduite. */
+    @media (max-width: 1199.98px) {
+      :root {
+        --ty-beside-yaw: 8deg;
+        --ty-beside-pitch: 2deg;
+      }
+    }
+
+    /* < lg : cartes empilées (O.V.N.I. haut-gauche, préface bas-droite), quasi planes. */
+    @media (max-width: 991.98px) {
+      :root {
+        --ty-beside-yaw: 6deg;
+        --ty-beside-pitch: 2deg;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        --ty-beside-yaw: 0deg;
+        --ty-beside-pitch: 0deg;
+      }
     }
 
     * { box-sizing: border-box; }
@@ -711,33 +750,54 @@ app-root:has(.age-call) app-organism-select-drawer .fond {
   padding-left: 1.25rem;
 }
 
+/*
+  Miroir spatial de la préface `--beside` (à droite), pendant l’appel :
+  même zone (bord écran → couloir du jeton), mêmes variables partagées
+  (--ty-beside-*) que le composant O.V.N.I. et la préface — bord gauche
+  proche, bord droit en recul de perspective. Le bord interne s’arrête au
+  couloir : plus d’allongement en clamp() qui mordait sur le jeton.
+  Panneau net et accessible dès l’accueil (ni grisé ni inerte) ; seul
+  « Enter the laboratory » reste verrouillé tant que la séquence d’appel
+  n’est pas terminée. Après l’appel, .fond--beside (composant) prend le
+  relais avec les mêmes variables.
+*/
 app-root:has(.age-call) app-organism-select-drawer .tiroir {
-  width: min(44vw, max(16rem, calc(50vw - 12rem)));
-  max-width: max(16rem, calc(50vw - 12rem));
-  height: min(74vh, 42rem);
-  max-height: min(74vh, 42rem);
-  opacity: 0.5;
-  pointer-events: none !important;
+  position: absolute;
+  top: var(--ty-beside-inset);
+  bottom: var(--ty-beside-inset);
+  left: var(--ty-beside-inset);
+  right: calc(50% + var(--ty-beside-corridor) / 2);
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  opacity: 1;
+  pointer-events: auto !important;
   animation: none !important;
-  box-shadow: none !important;
+  box-shadow: 22px 28px 48px rgba(0, 0, 0, 0.34) !important;
   transform-origin: left center !important;
-  transform: rotateX(4deg) rotateY(10deg) !important;
+  transform: rotateY(var(--ty-beside-yaw)) rotateX(var(--ty-beside-pitch)) !important;
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 991.98px) {
   app-root:has(.age-call) app-organism-select-drawer .fond {
     justify-content: center;
     padding-left: 0.5rem;
     padding-right: 0.5rem;
   }
 
+  /* < lg : carte haut-gauche — la préface occupe le bas-droite, aucun recouvrement. */
   app-root:has(.age-call) app-organism-select-drawer .tiroir {
-    width: calc(100vw - 1rem);
+    top: 0.5rem;
+    bottom: auto;
+    left: 0.5rem;
+    right: auto;
+    width: min(22rem, calc(100vw - 1rem));
     max-width: calc(100vw - 1rem);
-    height: min(62vh, 28rem);
-    max-height: min(62vh, 28rem);
-    opacity: 0.34;
-    transform: none !important;
+    height: auto;
+    max-height: min(40dvh, 24rem);
+    opacity: 1;
+    transform: rotateY(var(--ty-beside-yaw)) rotateX(var(--ty-beside-pitch)) !important;
   }
 }
 

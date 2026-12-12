@@ -9,7 +9,8 @@ export const OVNI_LEAVE_MS = STAGE_LEAVE_MS;
 @Injectable({ providedIn: 'root' })
 export class OvniEntryService extends StageEntry {
   /**
-   * Verre fumé : visible dans la scène d’init, pas encore le choix interactif.
+   * Entrée verrouillée : panneau net et navigable dans la scène d’init,
+   * seul « Enter » attend la fin de la séquence.
    * Tombe à false dès qu’une session SaaS est ouverte ou que la préface continue.
    */
   readonly smoked = signal(true);
