@@ -28,6 +28,7 @@ import {
   ViewJoystickSmoother,
   type ViewInput,
 } from '../joystick/view-joystick.input';
+import { R4v3TokenField, TY_GROUND_Y } from './r4v3-token-field';
 
 export interface SpatialNode {
   id: string;
@@ -111,6 +112,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private clock = new THREE.Clock();
   private beacons: THREE.Mesh[] = [];
   private gltfRoots: THREE.Object3D[] = [];
+  /** R4V3chain standing hexagonal coins — one per floor grid square */
+  private r4v3Tokens = new R4v3TokenField();
   private mats = {
     past: null as THREE.MeshStandardMaterial | null,
     now: null as THREE.MeshStandardMaterial | null,
@@ -202,6 +205,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.textures.forEach((t) => t.dispose());
     this.userBlocks.clear();
     this.ghost = undefined;
+    this.r4v3Tokens.dispose();
     this.disposeObject3D(this.scene);
     this.gltfRoots = [];
     this.renderer?.dispose();
@@ -444,7 +448,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       }),
     );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -1.42;
+    ground.position.y = TY_GROUND_Y;
     ground.receiveShadow = true;
     ground.name = 'ground';
     ground.userData['pick'] = true;
@@ -453,8 +457,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       id: 'ground',
       kind: 'ground',
       label: 'Plateforme R4V3chain',
-      meta: 'Sol texturé · clic = vue globale',
+      meta: 'Sol texturé · R4V3token / case · clic = vue globale',
     });
+
+    // R4V3chain hexagonal standing coins — one InstancedMesh cell per floor square
+    this.r4v3Tokens.attach(scene, TY_GROUND_Y);
+    this.hint.set(
+      `R4V3token ×${this.r4v3Tokens.tokenCount()} · sticks centre · * clavier · Espace saute · B build`,
+    );
 
     const N = this.compact ? 8 : 11;
     this.current = this.compact ? 3 : 4;
@@ -678,6 +688,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.applyJump(dt, t);
       this.updatePosMarker(t);
       this.updateGhost(t);
+      this.r4v3Tokens.tick(dt);
 
       if (this.mino && this.glow) {
         this.glow.position.copy(this.mino.position);
@@ -1202,7 +1213,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         /* procedural scene remains if asset missing */
       }
     }
-    this.hint.set('GLTF TreeYear chargé · orbite · claim sur l’anneau');
+    this.hint.set(
+      `GLTF TreeYear · R4V3token ×${this.r4v3Tokens.tokenCount()} · orbite · claim sur l’anneau`,
+    );
   }
 
   private disposeObject3D(root?: THREE.Object3D) {
