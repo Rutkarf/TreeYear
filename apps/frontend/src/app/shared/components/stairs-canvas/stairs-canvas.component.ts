@@ -76,7 +76,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   readonly selected = signal<SpatialNode | null>(null);
   readonly hint = signal(
-    'Sticks centre · * joystick clavier · Espace saute · WASD / pad · B build',
+    'Sticks · C incarnate · * clavier · Espace saute · WASD / pad · B build',
   );
   readonly modifyMode = signal(false);
   readonly autoOrbit = signal(false);
@@ -400,7 +400,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     const scene = new THREE.Scene();
     this.scene = scene;
-    scene.fog = new THREE.FogExp2(0x0a121c, 0.045);
+    // Egg Hunt–like soft blue haze (readable checker at chase distance)
+    scene.fog = new THREE.FogExp2(0x6a9ec4, 0.028);
     scene.background = texSky;
 
     const camera = new THREE.PerspectiveCamera(this.compact ? 50 : 58, 1, 0.08, 120);
@@ -452,14 +453,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       high-contrast navy/teal checkerboard, one square = one R4V3token cell.
       Square plane for readable quadrillage in first-view incarnation.
     */
+    // Flat-shaded Egg Hunt tiles (Basic = true navy/teal, no PBR washout)
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(TY_GROUND_RADIUS * 2, TY_GROUND_RADIUS * 2, 1, 1),
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshBasicMaterial({
         map: texGrid,
         color: 0xffffff,
-        metalness: 0.12,
-        roughness: 0.92,
-        transparent: false,
+        toneMapped: false,
       }),
     );
     ground.rotation.x = -Math.PI / 2;
@@ -496,7 +496,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     // R4V3chain hexagonal standing coins — one InstancedMesh cell per floor square
     this.r4v3Tokens.attach(scene, TY_GROUND_Y);
     this.hint.set(
-      `R4V3token ×${this.r4v3Tokens.tokenCount()} · sticks centre · * clavier · Espace saute · B build`,
+      `R4V3token ×${this.r4v3Tokens.tokenCount()} · C first view · * clavier · Espace saute · B build`,
     );
 
     const N = this.compact ? 8 : 11;
@@ -882,28 +882,43 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Egg Hunt / Merci-Michel playfield: navy↔teal checkerboard + bright cell lines.
-   * UV repeats so each world cell (TY_CELL_SIZE) is one square — tokens sit in cells.
+   * Egg Hunt / Merci-Michel playfield: navy↔teal macro checker + cell lines.
+   * Macro tiles stay readable under dense R4V3tokens; GridHelper marks cells.
    * Ref: https://webgpu.com/showcase/addictive-egg-hunt-game/
    */
   private makeEggHuntPlayGridTexture(size: number) {
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const ctx = c.getContext('2d')!;
-    const cells = 16;
+    // Large Egg Hunt tiles (8×8 in atlas × 2 UV repeats = 16 macros across plane)
+    const cells = 8;
     const step = size / cells;
-    // Egg Hunt OG palette: deep navy / bright teal tiles
-    const a = '#0a2540';
-    const b = '#1a8a9c';
+    const navy = '#041628';
+    const teal = '#3af0e8';
     for (let y = 0; y < cells; y++) {
       for (let x = 0; x < cells; x++) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? a : b;
+        ctx.fillStyle = (x + y) % 2 === 0 ? navy : teal;
         ctx.fillRect(x * step, y * step, step + 0.5, step + 0.5);
       }
     }
-    // Crisp quadrillage (gameplay readability)
-    ctx.strokeStyle = 'rgba(244, 247, 251, 0.55)';
-    ctx.lineWidth = Math.max(1, size / 256);
+    // Inner cell quadrillage (token alignment cue)
+    const sub = 4;
+    ctx.strokeStyle = 'rgba(244, 247, 251, 0.28)';
+    ctx.lineWidth = Math.max(1, size / 512);
+    for (let i = 0; i <= cells * sub; i++) {
+      const p = (i * step) / sub;
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
+      ctx.stroke();
+    }
+    // Bold macro edges
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = Math.max(2, size / 160);
     for (let i = 0; i <= cells; i++) {
       const p = i * step;
       ctx.beginPath();
@@ -916,18 +931,17 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       ctx.stroke();
     }
     // Gold play-boundary (TreeYear Or)
-    ctx.strokeStyle = 'rgba(217, 179, 64, 0.65)';
-    ctx.lineWidth = Math.max(2, size / 128);
-    ctx.strokeRect(step * 0.15, step * 0.15, size - step * 0.3, size - step * 0.3);
+    ctx.strokeStyle = 'rgba(217, 179, 64, 0.7)';
+    ctx.lineWidth = Math.max(3, size / 96);
+    ctx.strokeRect(step * 0.08, step * 0.08, size - step * 0.16, size - step * 0.16);
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    // 16 cells in texture × 4 repeats = 64 = TY_GRID_DIVISIONS across plane
-    tex.repeat.set(4, 4);
+    tex.repeat.set(2, 2);
     tex.anisotropy = 8;
     tex.magFilter = THREE.NearestFilter;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.minFilter = THREE.NearestMipmapLinearFilter;
     this.textures.push(tex);
     return tex;
   }
@@ -954,6 +968,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         this.controls.enableDamping = true;
         this.camera.fov = this.compact ? 50 : 58;
         this.camera.updateProjectionMatrix();
+        if (this.scene) this.scene.fog = new THREE.FogExp2(0x6a9ec4, 0.028);
       }
       return;
     }
@@ -961,29 +976,33 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (!this.incarnateChase) {
       this.incarnateChase = true;
       this.controls.enableDamping = false;
-      // Egg Hunt–like wider gameplay FOV
-      this.camera.fov = this.compact ? 58 : 64;
+      this.controls.autoRotate = false;
+      // Egg Hunt–like wider gameplay FOV (chase / near first-view)
+      this.camera.fov = this.compact ? 62 : 72;
       this.camera.updateProjectionMatrix();
+      if (this.scene) this.scene.fog = new THREE.FogExp2(0x8eb8d8, 0.018);
       this.hint.set('First view · PillzBot · sol quadrillé · R4V3token');
     }
 
     const yaw = this.mino.rotation.y;
-    const behind = 2.65;
-    const height = 1.55;
-    const lookY = 0.42;
+    // Tight over-shoulder chase (Merci-Michel Egg Hunt feel)
+    const behind = 1.85;
+    const height = 1.12;
+    const lookAhead = 1.35;
+    const lookY = 0.55;
     this.chaseCamDesired.set(
       this.mino.position.x - Math.sin(yaw) * behind,
       this.mino.position.y + height,
       this.mino.position.z - Math.cos(yaw) * behind,
     );
     this.chaseLookAt.set(
-      this.mino.position.x,
+      this.mino.position.x + Math.sin(yaw) * lookAhead,
       this.mino.position.y + lookY,
-      this.mino.position.z,
+      this.mino.position.z + Math.cos(yaw) * lookAhead,
     );
 
-    const camAlpha = 1 - Math.exp(-7.2 * dt);
-    const lookAlpha = 1 - Math.exp(-9.5 * dt);
+    const camAlpha = 1 - Math.exp(-8.5 * dt);
+    const lookAlpha = 1 - Math.exp(-11 * dt);
     this.camera.position.lerp(this.chaseCamDesired, camAlpha);
     this.controls.target.lerp(this.chaseLookAt, lookAlpha);
     this.camera.lookAt(this.controls.target);
@@ -996,18 +1015,19 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const ctx = c.getContext('2d')!;
-    const g = ctx.createRadialGradient(size * 0.5, size * 0.35, size * 0.05, size * 0.5, size * 0.5, size * 0.7);
-    g.addColorStop(0, '#1a598c');
-    g.addColorStop(0.35, '#0f2236');
-    g.addColorStop(0.7, '#0a121c');
-    g.addColorStop(1, '#05080d');
+    // Egg Hunt clear-day gradient (light cyan → horizon blue)
+    const g = ctx.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0, '#b8e0f5');
+    g.addColorStop(0.45, '#7eb8dc');
+    g.addColorStop(0.75, '#4a8fb8');
+    g.addColorStop(1, '#1a598c');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 40; i++) {
       const x = Math.random() * size;
-      const y = Math.random() * size * 0.7;
-      ctx.fillStyle = `rgba(255,255,255,${0.15 + Math.random() * 0.55})`;
-      ctx.fillRect(x, y, 1.2, 1.2);
+      const y = Math.random() * size * 0.45;
+      ctx.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.45})`;
+      ctx.fillRect(x, y, 1.4, 1.4);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -1180,6 +1200,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     } else if (k === '*' || k === 'NumpadMultiply' || ev.code === 'NumpadMultiply') {
       ev.preventDefault();
       if (!ev.repeat) this.toggleStarJoystick();
+    } else if ((k === 'c' || k === 'C') && !ev.repeat && !this.modifyMode()) {
+      // Incarnate chase (IJKL reserved for VIEW look)
+      ev.preventDefault();
+      this.enterIncarnateChase();
     } else if (k === 'q' || k === 'Q') {
       if (this.modifyMode()) this.cycleBuildPiece();
     } else if (k === ' ') {
@@ -2101,17 +2125,53 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.outline = outline;
     }
 
+    // Incarnate PillzBot → Egg Hunt first-view chase on the token grid
+    if (node.kind === 'minotor') {
+      this.enterIncarnateChase();
+      return;
+    }
+
     if (fly && node.kind !== 'dust') {
       const world = new THREE.Vector3();
       obj.getWorldPosition(world);
       this.focusTarget.copy(world);
       const offset = new THREE.Vector3(1.7, 1.9, 2.9);
-      if (node.kind === 'minotor') offset.set(1.25, 1.45, 2.3);
       if (node.kind === 'ring') offset.set(1.05, 2.1, 2.5);
       if (node.kind === 'beacon') offset.set(1.1, 1.6, 2.2);
       if (node.kind === 'light') offset.set(2.2, 2.5, 3.2);
       this.focusCam.copy(world).add(offset);
       this.flying = true;
     }
+  }
+
+  /** Embody PillzBot: free roam on Egg Hunt quadrillé + chase / first-view cam. */
+  private enterIncarnateChase() {
+    if (!this.mino || !this.camera || !this.controls) return;
+    this.clearMoveTarget();
+    this.minoFree = true;
+    this.flying = false;
+    this.gesturing = false;
+    this.controls.autoRotate = false;
+    this.controls.enableDamping = false;
+    this.camera.fov = this.compact ? 62 : 72;
+    this.camera.updateProjectionMatrix();
+    if (this.scene) this.scene.fog = new THREE.FogExp2(0x8eb8d8, 0.018);
+    const yaw = this.mino.rotation.y;
+    this.camera.position.set(
+      this.mino.position.x - Math.sin(yaw) * 1.85,
+      this.mino.position.y + 1.12,
+      this.mino.position.z - Math.cos(yaw) * 1.85,
+    );
+    this.controls.target.set(
+      this.mino.position.x + Math.sin(yaw) * 1.35,
+      this.mino.position.y + 0.55,
+      this.mino.position.z + Math.cos(yaw) * 1.35,
+    );
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+    this.focusCam.copy(this.camera.position);
+    this.focusTarget.copy(this.controls.target);
+    this.incarnateChase = true;
+    this.hint.set('First view · PillzBot · sol quadrillé · R4V3token');
   }
 }
