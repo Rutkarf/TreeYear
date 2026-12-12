@@ -88,6 +88,81 @@ export interface JarvisParseResult {
 
 export const JARVIS_WAKE_WORDS: readonly string[] = ['jarvis'];
 
+/** Choix de langue explicite (« réponds en anglais »), persisté côté client. */
+export const JARVIS_LANG_STORAGE_KEY = 'star-conquest-jarvis-lang';
+
+export interface JarvisLanguageSignals {
+  /** Choix explicite stocké (localStorage) — prioritaire sur tout. */
+  stored?: string | null;
+  /** navigator.languages du navigateur hôte. */
+  browserLanguages?: readonly string[];
+  /** Locale OS résolue par Intl (navigator ≠ toujours l'OS). */
+  osLocale?: string | null;
+  /** Langue de session de l'app (LOCALE_ID Angular / <html lang>). */
+  sessionLocale?: string | null;
+  /** Layout clavier détecté ('fr' AZERTY, 'en' QWERTY…) — dernier recours. */
+  keyboardLayout?: string | null;
+}
+
+export function jarvisLangFromLocale(locale: string | null | undefined): JarvisLang | null {
+  if (!locale) return null;
+  const primary = locale.toLowerCase().replace(/_/g, '-').split('-')[0];
+  if (primary === 'fr') return 'fr';
+  if (primary === 'en') return 'en';
+  return null;
+}
+
+/**
+ * Langue de l'utilisateur depuis l'hôte : choix stocké → navigateur → OS →
+ * session de l'app → clavier → défaut du repo. Seuls fr/en sont parlés ;
+ * toute locale non couverte est ignorée au profit de la source suivante.
+ */
+export function detectJarvisLang(
+  signals: JarvisLanguageSignals,
+  fallback: JarvisLang = 'fr',
+): JarvisLang {
+  const stored = jarvisLangFromLocale(signals.stored);
+  if (stored) return stored;
+  for (const candidate of signals.browserLanguages ?? []) {
+    const fromBrowser = jarvisLangFromLocale(candidate);
+    if (fromBrowser) return fromBrowser;
+  }
+  const fromOs = jarvisLangFromLocale(signals.osLocale);
+  if (fromOs) return fromOs;
+  const fromSession = jarvisLangFromLocale(signals.sessionLocale);
+  if (fromSession) return fromSession;
+  const fromKeyboard = jarvisLangFromLocale(signals.keyboardLayout);
+  if (fromKeyboard) return fromKeyboard;
+  return fallback;
+}
+
+/**
+ * Layout clavier depuis `Keyboard.getLayoutMap()` : AZERTY (KeyQ→a, KeyW→z,
+ * KeyA→q) = français, QWERTY anglo-saxon = anglais. Autre layout = null.
+ */
+export function detectJarvisKeyboardLayout(
+  map: ReadonlyMap<string, string> | Record<string, string>,
+): string | null {
+  const get = (code: string): string | undefined =>
+    map instanceof Map ? map.get(code) : (map as Record<string, string>)[code];
+  const keyQ = get('KeyQ')?.toLowerCase();
+  const keyW = get('KeyW')?.toLowerCase();
+  const keyA = get('KeyA')?.toLowerCase();
+  if (keyQ === 'a' && keyW === 'z' && keyA === 'q') return 'fr';
+  if (keyQ === 'q' && keyW === 'w' && keyA === 'a') return 'en';
+  return null;
+}
+
+/**
+ * Un message de chat parle à Jarvis seulement s'il commence par son nom
+ * (« Jarvis, bilan », « /jarvis bilan », « @jarvis bilan ») — jamais les
+ * messages des autres, jamais les conversations ordinaires du tchat.
+ */
+export function isJarvisChatCommand(text: string): boolean {
+  const normalized = normalizeJarvisText(text);
+  return normalized.split(' ')[0] === 'jarvis';
+}
+
 const STATUS_LABEL_FR: Record<StarQuestStatus, string> = {
   available: 'disponible',
   locked: 'verrouillée',

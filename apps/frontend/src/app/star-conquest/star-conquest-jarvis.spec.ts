@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 
 import {
+  JARVIS_LANG_STORAGE_KEY,
+  detectJarvisKeyboardLayout,
+  detectJarvisLang,
+  isJarvisChatCommand,
+  jarvisLangFromLocale,
   jarvisNeighborQuest,
   normalizeJarvisText,
   parseJarvisCommand,
@@ -107,10 +112,61 @@ describe('Jarvis Star Conquest — cerveau local', () => {
     expect(result.intent).toEqual({ kind: 'next', questId: next?.id });
   });
 
+  it('ne répond dans un tchat que s’il est appelé par son nom', () => {
+    expect(isJarvisChatCommand('Jarvis, bilan')).toBe(true);
+    expect(isJarvisChatCommand('/jarvis bilan')).toBe(true);
+    expect(isJarvisChatCommand('@jarvis montre la quête swap')).toBe(true);
+    expect(isJarvisChatCommand('bilan')).toBe(false);
+    expect(isJarvisChatCommand('dis à Jarvis de venir')).toBe(false);
+    expect(isJarvisChatCommand('bonjour à tous')).toBe(false);
+  });
+
   it('reste poli quand il ne comprend pas', () => {
     const result = parseJarvisCommand('Jarvis, xyzzy plover gibberish', ctx());
     expect(result.intent.kind).toBe('unknown');
     expect(result.reply).toContain('monsieur');
+  });
+});
+
+describe('Jarvis Star Conquest — langue de l’hôte', () => {
+  it('suit la priorité stocké → navigateur → OS → session → clavier → défaut', () => {
+    expect(detectJarvisLang({ stored: 'en', browserLanguages: ['fr-FR'] })).toBe('en');
+    expect(detectJarvisLang({ browserLanguages: ['en-US', 'fr-FR'] })).toBe('en');
+    expect(detectJarvisLang({ browserLanguages: ['de-DE', 'fr-BE'] })).toBe('fr');
+    expect(detectJarvisLang({ browserLanguages: ['es-ES'], osLocale: 'fr_CA' })).toBe('fr');
+    expect(detectJarvisLang({ sessionLocale: 'en-GB' })).toBe('en');
+    expect(detectJarvisLang({ keyboardLayout: 'fr' })).toBe('fr');
+    expect(detectJarvisLang({}, 'en')).toBe('en');
+    expect(detectJarvisLang({})).toBe('fr');
+  });
+
+  it('reconnaît les locales fr/en et ignore les autres', () => {
+    expect(jarvisLangFromLocale('fr-FR')).toBe('fr');
+    expect(jarvisLangFromLocale('EN_us')).toBe('en');
+    expect(jarvisLangFromLocale('de-DE')).toBeNull();
+    expect(jarvisLangFromLocale(null)).toBeNull();
+  });
+
+  it('déduit AZERTY→fr et QWERTY→en du layout clavier', () => {
+    expect(
+      detectJarvisKeyboardLayout(
+        new Map([
+          ['KeyQ', 'a'],
+          ['KeyW', 'z'],
+          ['KeyA', 'q'],
+        ]),
+      ),
+    ).toBe('fr');
+    expect(
+      detectJarvisKeyboardLayout(
+        new Map([
+          ['KeyQ', 'q'],
+          ['KeyW', 'w'],
+          ['KeyA', 'a'],
+        ]),
+      ),
+    ).toBe('en');
+    expect(detectJarvisKeyboardLayout({})).toBeNull();
   });
 });
 
@@ -143,6 +199,7 @@ describe('Jarvis Star Conquest — service + port scène', () => {
     TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
     const service = TestBed.inject(StarConquestJarvisService);
     service.setMuted(true);
+    service.setLang('fr');
 
     const quests: StarQuest[] = STAR_CONQUEST_MOCK_QUESTS.map((q) => ({ ...q }));
     const focused: (string | null)[] = [];
@@ -178,5 +235,45 @@ describe('Jarvis Star Conquest — service + port scène', () => {
     const completeReply = await service.hear('Jarvis, bilan');
     expect(completeReply).toContain('quêtes');
     service.detach();
+  });
+
+  it('bascule au clic token/cerceau sans parler quand il est muet', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    service.setMuted(true);
+    const mode = service.activateFromClick();
+    expect(['on', 'off', 'unsupported']).toContain(mode);
+    if (mode === 'on') {
+      expect(service.toggleVoiceMode()).toBe('off');
+    }
+    expect(service.speakText('test')).toBe(false);
+  });
+
+  it('persiste un choix de langue explicite pour la session suivante', () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    service.setLang('en');
+    expect(service.lang()).toBe('en');
+    expect(localStorage.getItem(JARVIS_LANG_STORAGE_KEY)).toBe('en');
+    localStorage.removeItem(JARVIS_LANG_STORAGE_KEY);
+  });
+
+  it('répond depuis le tchat même sans scène montée (catalogue source)', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    service.setLang('fr');
+    // Aucun attach() : galaxy démontée (panneau desktop TreeYear).
+    const bilan = await service.hear('Jarvis, bilan', { speak: false });
+    expect(bilan).toContain('quêtes');
+    expect(service.lastReply()).toBe(bilan);
+
+    const available = STAR_CONQUEST_MOCK_QUESTS.find((q) => q.status === 'available');
+    if (available) {
+      const refused = await service.hear(`Jarvis, conquiers la quête ${available.title}`, {
+        speak: false,
+      });
+      expect(refused).toContain('hors écran');
+      expect(refused).not.toContain('Conquise');
+    }
   });
 });

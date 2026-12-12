@@ -120,6 +120,9 @@ export class MobileComponent implements AfterViewInit {
   }
 
   onSpatialOpen(node: SpatialNode) {
+    if (node.kind === 'jarvis') {
+      return;
+    }
     if (node.kind === 'minotor') {
       this.open('apply', 'bottom');
       return;

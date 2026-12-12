@@ -9,6 +9,8 @@ import { AudioService } from '../../core/services/audio.service';
 import { Task, TaskPriority, TaskStatus } from '../../core/models/models';
 import { TaskBoardComponent } from '../../shared/components/task-board/task-board.component';
 import { DragTiltDirective } from '../../core/directives/drag-tilt.directive';
+import { isJarvisChatCommand } from '../../star-conquest/star-conquest-jarvis';
+import { StarConquestJarvisService } from '../../star-conquest/star-conquest-jarvis.service';
 
 @Component({
   selector: 'app-drawer',
@@ -23,6 +25,7 @@ export class DrawerComponent {
   readonly tasks = inject(TasksService);
   readonly ty = inject(TreeYearService);
   readonly audio = inject(AudioService);
+  private readonly jarvis = inject(StarConquestJarvisService);
 
   @ViewChild('panel') panelRef?: ElementRef<HTMLElement>;
 
@@ -334,9 +337,21 @@ export class DrawerComponent {
   onShellEnter() {
     const q = this.shellInput.trim();
     if (!q) return;
+    this.shellInput = '';
+
+    // « Jarvis, bilan » dans le shell-chat du drawer : réponse Jarvis locale.
+    if (isJarvisChatCommand(q)) {
+      this.shellLines.update((lines) => [...lines, `$ ${q}`]);
+      void this.jarvis.hear(q, { speak: false }).then((reply) => {
+        if (reply) {
+          this.shellLines.update((lines) => [...lines, `Jarvis> ${reply}`]);
+        }
+      });
+      return;
+    }
+
     const key = q.replace(/^inspect\s+/i, '').toUpperCase();
     const resp = this.entities[key] || this.entities['HELP'];
     this.shellLines.update((lines) => [...lines, `$ ${q}`, resp]);
-    this.shellInput = '';
   }
 }

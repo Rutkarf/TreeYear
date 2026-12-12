@@ -19,6 +19,8 @@ import { TaskBoardComponent } from '../../shared/components/task-board/task-boar
 import { BgShellComponent } from '../../shared/components/bg-shell/bg-shell.component';
 import { SpatialNode } from '../../shared/components/stairs-canvas/stairs-canvas.component';
 import { Task, TaskPriority, TaskStatus } from '../../core/models/models';
+import { isJarvisChatCommand } from '../../star-conquest/star-conquest-jarvis';
+import { StarConquestJarvisService } from '../../star-conquest/star-conquest-jarvis.service';
 
 @Component({
   selector: 'app-desktop',
@@ -32,6 +34,7 @@ export class DesktopComponent {
   readonly tasks = inject(TasksService);
   readonly ty = inject(TreeYearService);
   readonly drawer = inject(DrawerService);
+  private readonly jarvis = inject(StarConquestJarvisService);
   private readonly spatial = inject(SpatialBus);
   private seenSelect = this.spatial.selectTick()?.seq ?? 0;
   private seenOpen = this.spatial.openTick()?.seq ?? 0;
@@ -153,10 +156,28 @@ export class DesktopComponent {
   onShellEnter() {
     const q = this.shellInput.trim();
     if (!q) return;
+    this.shellInput = '';
+
+    // « Jarvis, bilan » dans le shell-chat : Jarvis répond dans le shell.
+    if (isJarvisChatCommand(q)) {
+      this.shellLines.update((lines) => [...lines, `$ ${q}`]);
+      this.scrollShell();
+      void this.jarvis.hear(q, { speak: false }).then((reply) => {
+        if (reply) {
+          this.shellLines.update((lines) => [...lines, `Jarvis> ${reply}`]);
+        }
+        this.scrollShell();
+      });
+      return;
+    }
+
     const key = q.replace(/^inspect\s+/i, '').toUpperCase();
     const resp = this.entities[key] || this.entities['HELP'];
     this.shellLines.update((lines) => [...lines, `$ ${q}`, resp]);
-    this.shellInput = '';
+    this.scrollShell();
+  }
+
+  private scrollShell(): void {
     queueMicrotask(() => {
       const el = this.shellLog?.nativeElement;
       if (el) el.scrollTop = el.scrollHeight;
@@ -205,6 +226,9 @@ export class DesktopComponent {
   }
 
   onSpatialOpen(node: SpatialNode) {
+    if (node.kind === 'jarvis') {
+      return;
+    }
     if (node.kind === 'minotor') {
       this.drawer.show('apply');
       return;

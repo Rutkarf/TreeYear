@@ -41,10 +41,11 @@ import { InstrumentStore } from '../../../core/instrument.store';
 import { findOrganism } from '../../../organism-select/organism-catalog';
 import { findBrain, findMotif } from '../../../organism-select/hybrid-composition';
 import { buildScientificAvatar } from '../../../organism-select/kingdom-avatars';
+import { StarConquestJarvisService } from '../../../star-conquest/star-conquest-jarvis.service';
 
 export interface SpatialNode {
   id: string;
-  kind: 'step' | 'minotor' | 'ring' | 'light' | 'ground' | 'beacon' | 'dust' | 'block';
+  kind: 'step' | 'minotor' | 'ring' | 'light' | 'ground' | 'beacon' | 'dust' | 'block' | 'jarvis';
   label: string;
   meta: string;
   index?: number;
@@ -130,6 +131,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   /** Dernière chimère montée sur le PillzBot, pour ne pas reconstruire à chaque frame. */
   private chimeraKey = '';
   private readonly instrument = inject(InstrumentStore);
+  private readonly jarvis = inject(StarConquestJarvisService);
+  /** Cerceau Jarvis autour de PillzBot (enfant du groupe mino : il le suit). */
+  private jarvisHoopSpin?: THREE.Group;
   private glow?: THREE.PointLight;
   private ring?: THREE.Mesh;
   private current = 4;
@@ -715,6 +719,48 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       label: 'PillzBit',
       meta: 'Coach safe_kind · Apply · claim · weekly dim. 20h',
     });
+
+    // Cerceau Jarvis : enfant du groupe PillzBot, il se transporte avec lui
+    // et l'entoure comme un anneau incliné. Le tube de pick invisible (large)
+    // rend le clic fiable sans voler les clics corps (incarnation inchangée).
+    const hoopSpin = new THREE.Group();
+    hoopSpin.name = 'jarvis-hoop-spin';
+    hoopSpin.position.set(0, 0.12, 0);
+    const hoopTilt = Math.PI / 2 - 0.45;
+    const hoopMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.035, this.lite ? 6 : 12, this.lite ? 32 : 64),
+      new THREE.MeshStandardMaterial({
+        color: 0xffd98a,
+        emissive: this.NOW,
+        emissiveIntensity: 0.7,
+        metalness: 0.85,
+        roughness: 0.25,
+        transparent: true,
+        opacity: 0.95,
+      }),
+    );
+    hoopMesh.name = 'jarvis-hoop';
+    hoopMesh.rotation.x = hoopTilt;
+    hoopMesh.userData['pick'] = true;
+    hoopMesh.userData['jarvisHoop'] = true;
+    const hoopHit = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.17, 6, 24),
+      new THREE.MeshBasicMaterial({ visible: false }),
+    );
+    hoopHit.name = 'jarvis-hoop';
+    hoopHit.rotation.x = hoopTilt;
+    hoopHit.userData['pick'] = true;
+    hoopHit.userData['jarvisHoop'] = true;
+    hoopSpin.add(hoopMesh, hoopHit);
+    mino.add(hoopSpin);
+    this.jarvisHoopSpin = hoopSpin;
+    this.registerPick(hoopHit, {
+      id: 'jarvis-hoop',
+      kind: 'jarvis',
+      label: 'Jarvis',
+      meta: 'Clic sur le cerceau · mode Jarvis',
+    });
+    this.pickables.push(hoopMesh);
     this.applyChimeraPillz();
 
     if (!this.lite) {
@@ -880,6 +926,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
             rm.emissive.setHex(this.NOW);
           }
         }
+      }
+      if (this.jarvisHoopSpin) {
+        this.jarvisHoopSpin.rotation.y = t * 0.7;
       }
       for (let i = 0; i < this.steps.length; i++) {
         const step = this.steps[i];
@@ -1234,6 +1283,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.tryClickPosition(ev);
       return;
     }
+    if (this.isJarvisHoopHit(hit)) {
+      this.toggleJarvisFromHoop();
+      return;
+    }
     const name = this.resolveName(hit);
     const entry = this.nodeMap.get(name);
     if (!entry) {
@@ -1330,6 +1383,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private onDblClick = (ev: MouseEvent) => {
     const hit = this.pick(ev);
     if (!hit) return;
+    if (this.isJarvisHoopHit(hit)) {
+      this.hint.set('Jarvis · cliquez le cerceau pour activer');
+      return;
+    }
     const name = this.resolveName(hit);
     const entry = this.nodeMap.get(name);
     if (!entry) return;
@@ -1353,6 +1410,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const hit = this.pick(fake);
     if (!hit) {
       this.hint.set('Inspect · aucun objet');
+      return;
+    }
+    if (this.isJarvisHoopHit(hit)) {
+      this.hint.set('Jarvis · cliquez le cerceau pour activer');
       return;
     }
     const name = this.resolveName(hit);
@@ -2441,10 +2502,37 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     return best >= 0 ? best : null;
   }
 
+  private isJarvisHoopHit(hit: THREE.Object3D | null): boolean {
+    let node: THREE.Object3D | null = hit;
+    while (node) {
+      if (node.userData['jarvisHoop']) return true;
+      node = node.parent;
+    }
+    return false;
+  }
+
+  /** Clic sur le cerceau autour de PillzBot = mode Jarvis on/off. */
+  private toggleJarvisFromHoop(): void {
+    const mode = this.jarvis.activateFromClick();
+    this.hint.set(
+      mode === 'on'
+        ? 'Jarvis · à votre disposition, monsieur'
+        : mode === 'off'
+          ? 'Jarvis · mode coupé'
+          : 'Jarvis · voix indisponible ici',
+    );
+  }
+
   private selectObject(obj: THREE.Object3D, node: SpatialNode, fly = false) {
     this.selected.set(node);
     this.nodeSelect.emit(node);
     this.hint.set(`${node.label} · ${node.meta}`);
+
+    // Le cerceau ne s'ouvre pas en drawer : seul le tap direct bascule Jarvis.
+    if (node.kind === 'jarvis') {
+      this.hint.set('Jarvis · cliquez le cerceau autour de PillzBot');
+      return;
+    }
 
     if (this.outline) {
       this.outline.parent?.remove(this.outline);
