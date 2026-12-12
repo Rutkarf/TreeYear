@@ -7,7 +7,7 @@
     [attr.aria-label]="
       'Espace TreeYear immersif. ' +
       (selected()?.label || 'Aucune sélection') +
-      '. Joysticks centraux MOVE/VIEW. Espace pour sauter. Clic positionne PillzBot. WASD, pad et souris. Molette zoom, B construction, O orbit, R reset.'
+      '. Joysticks centraux MOVE/VIEW. Étoile * active le contrôle clavier des joysticks. Espace pour sauter. Clic positionne PillzBot. WASD, pad et souris. Molette zoom, B construction, O orbit, R reset.'
     "
   ></canvas>
 
@@ -38,8 +38,13 @@
     }
   </div>
 
-  <!-- Dual sticks R4V3chain centrés — MOVE + VIEW (touch / mouse / pad / clavier) -->
-  <div class="stairs-canvas__sticks" role="group" aria-label="Joysticks PillzBot au centre">
+  <!-- Dual sticks R4V3chain centrés — MOVE + VIEW (* = contrôle clavier) -->
+  <div
+    class="stairs-canvas__sticks"
+    [class.is-star]="starJoystick()"
+    role="group"
+    [attr.aria-label]="starJoystick() ? 'Joysticks pilotés au clavier (* actif)' : 'Joysticks PillzBot au centre'"
+  >
     <div class="joy-zone joy-zone--move" data-testid="joystick-move">
       <div class="joy-stick-slot">
         <app-virtual-joystick

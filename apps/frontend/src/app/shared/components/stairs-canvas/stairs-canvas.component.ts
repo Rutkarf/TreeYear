@@ -10,6 +10,7 @@ import {
   effect,
   inject,
   signal,
+  viewChildren,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import * as THREE from 'three';
@@ -68,13 +69,17 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   readonly selected = signal<SpatialNode | null>(null);
   readonly hint = signal(
-    'Sticks centre · Espace saute · clic pose · WASD / pad · B build',
+    'Sticks centre · * joystick clavier · Espace saute · WASD / pad · B build',
   );
   readonly modifyMode = signal(false);
   readonly autoOrbit = signal(false);
+  /** * / NumpadMultiply — keyboard drives virtual joysticks */
+  readonly starJoystick = signal(false);
   readonly history = signal<BlockHistory | null>(null);
   readonly slotHud = signal('Slot · —');
   readonly buildPiece = signal<BuildPiece>('floor');
+
+  private readonly joysticks = viewChildren(VirtualJoystickComponent);
 
   private raf = 0;
   private renderer?: THREE.WebGLRenderer;
@@ -269,6 +274,17 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   toggleOrbit() {
     this.autoOrbit.update((v) => !v);
     if (this.controls) this.controls.autoRotate = this.autoOrbit();
+  }
+
+  toggleStarJoystick() {
+    this.starJoystick.update((v) => !v);
+    const on = this.starJoystick();
+    this.hint.set(
+      on
+        ? 'Joystick clavier ON · WASD/flèches = MOVE · IJKL = VIEW · * pour couper'
+        : 'Joystick clavier OFF · * pour activer · sticks / pad / souris',
+    );
+    if (!on) this.syncJoystickVisuals(0, 0, 0, 0);
   }
 
   onMoveStick(vector: JoystickVector) {
@@ -1024,6 +1040,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.toggleModify();
     } else if (k === 'o' || k === 'O') {
       this.toggleOrbit();
+    } else if (k === '*' || k === 'NumpadMultiply' || ev.code === 'NumpadMultiply') {
+      ev.preventDefault();
+      if (!ev.repeat) this.toggleStarJoystick();
     } else if (k === 'q' || k === 'Q') {
       if (this.modifyMode()) this.cycleBuildPiece();
     } else if (k === ' ') {
@@ -1320,6 +1339,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  private syncJoystickVisuals(mx: number, my: number, vx: number, vy: number) {
+    const sticks = this.joysticks();
+    // Template order: MOVE then VIEW
+    sticks[0]?.setKnobVisual(mx, my);
+    sticks[1]?.setKnobVisual(vx, vy);
+  }
+
   private probeGamepads() {
     if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
     const pads = navigator.getGamepads();
@@ -1337,12 +1363,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     let my = 0;
     let vx = 0;
     let vy = 0;
+    const star = this.starJoystick();
 
-    if (this.stickMove.active) {
+    if (!star && this.stickMove.active) {
       mx = this.stickMove.x;
       my = this.stickMove.y;
     }
-    if (this.stickView.active) {
+    if (!star && this.stickView.active) {
       vx = this.stickView.yaw;
       vy = this.stickView.pitch;
     }
@@ -1350,14 +1377,28 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const k = this.keys;
     const keyMx = (k.d || k.right ? 1 : 0) + (k.a || k.left ? -1 : 0);
     const keyMy = (k.w || k.up ? 1 : 0) + (k.s || k.down ? -1 : 0);
-    if (!this.stickMove.active && (keyMx || keyMy)) {
+    const keyVx = (k.lookRight ? 1 : 0) + (k.lookLeft ? -1 : 0);
+    const keyVy = (k.lookUp ? 1 : 0) + (k.lookDown ? -1 : 0);
+
+    // * mode: keyboard fully owns the virtual joysticks
+    if (star) {
+      if (keyMx || keyMy) {
+        const len = Math.hypot(keyMx, keyMy) || 1;
+        mx = keyMx / len;
+        my = keyMy / len;
+      }
+      if (keyVx || keyVy) {
+        const len = Math.hypot(keyVx, keyVy) || 1;
+        vx = keyVx / len;
+        vy = keyVy / len;
+      }
+      this.syncJoystickVisuals(mx, my, vx, vy);
+    } else if (!this.stickMove.active && (keyMx || keyMy)) {
       const len = Math.hypot(keyMx, keyMy) || 1;
       mx = keyMx / len;
       my = keyMy / len;
     }
-    const keyVx = (k.lookRight ? 1 : 0) + (k.lookLeft ? -1 : 0);
-    const keyVy = (k.lookUp ? 1 : 0) + (k.lookDown ? -1 : 0);
-    if (!this.stickView.active && (keyVx || keyVy)) {
+    if (!star && !this.stickView.active && (keyVx || keyVy)) {
       const len = Math.hypot(keyVx, keyVy) || 1;
       vx = keyVx / len;
       vy = keyVy / len;

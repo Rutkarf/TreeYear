@@ -420,8 +420,32 @@
     opacity: 0.88;
   }
   .stairs-canvas__sticks:focus-within,
-  .stairs-canvas__sticks:has(.joy-zone:active) {
+  .stairs-canvas__sticks:has(.joy-zone:active),
+  .stairs-canvas__sticks.is-star {
     opacity: 1;
+  }
+}
+
+.stairs-canvas__sticks.is-star {
+  border-color: rgba(217, 179, 64, 0.75);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(217, 179, 64, 0.45),
+    inset 0 0 18px rgba(26, 89, 140, 0.35);
+  animation: ty-star-pulse 1.4s ease-in-out infinite;
+}
+
+.stairs-canvas__sticks.is-star .joy-arc text {
+  fill: rgba(255, 224, 138, 0.95);
+}
+
+@keyframes ty-star-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.12);
   }
 }
 

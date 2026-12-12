@@ -164,6 +164,18 @@ export class VirtualJoystickComponent implements AfterViewInit, OnDestroy {
     this.coalescer.dispose();
   }
 
+  /**
+   * Drive knob visuals from keyboard / star-key joystick mode (no emit —
+   * consumer already merges key vectors into move/view).
+   */
+  setKnobVisual(x: number, y: number): void {
+    this.measure();
+    const max = this.radius || 48;
+    const cx = Math.max(-1, Math.min(1, x));
+    const cy = Math.max(-1, Math.min(1, y));
+    this.setKnob(cx * max, -cy * max);
+  }
+
   private onPointerDown(event: PointerEvent): void {
     if (!isJoystickPointerStart(event, this.activePointer)) return;
     event.preventDefault();
