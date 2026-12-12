@@ -16,12 +16,14 @@
     radial-gradient(ellipse 70% 55% at 50% 42%, rgba(26, 89, 140, 0.55), transparent 70%),
     linear-gradient(180deg, #0c2740 0%, #1a598c 42%, #0a1624 100%);
   opacity: 0.42;
-  transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ty-baltic-backdrop.is-on {
   opacity: 1;
-  /* Hole: only the arena circle shows WebGL; ring stays Baltic fond */
+  /* Hole: only the arena circle shows WebGL; ring stays Baltic fond for shells */
   -webkit-mask-image: radial-gradient(
     ellipse 46% 40% at 50% 48%,
     transparent 0 99%,

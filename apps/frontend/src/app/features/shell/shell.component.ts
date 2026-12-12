@@ -37,13 +37,14 @@ import { DrawerService } from '../../core/services/drawer.service';
       }
       /* Spatial: transparent stage — each app-bg-shell pins on Baltic fond */
       :host-context(app-root.ty-center-space) {
-        width: 100%;
-        height: 100%;
-        margin: 0;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
         background: transparent;
-        overflow: visible;
+        overflow: visible !important;
         pointer-events: none;
-        display: block;
+        display: block !important;
+        transition: none !important;
       }
     `,
   ],

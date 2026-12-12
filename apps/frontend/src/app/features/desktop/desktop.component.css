@@ -26,15 +26,16 @@
   margin: 0;
 }
 
-/* Spatial: host is a transparent fixed stage; shells pin themselves */
+/* Spatial: host is a transparent fixed stage; shells pin on Baltic ring */
 :host-context(app-root.ty-center-space) {
-  width: 100%;
-  height: 100%;
-  max-height: 100%;
-  margin: 0;
-  overflow: visible;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  overflow: visible !important;
   pointer-events: none;
   background: transparent;
+  transition: none;
 }
 
 .desktop-main {
@@ -45,16 +46,21 @@
   flex-direction: column;
 }
 
-:host-context(app-root.ty-center-space) .desktop-main {
-  overflow: visible;
+:host-context(app-root.ty-center-space) .desktop-main,
+:host-context(app-root.ty-center-space) .band-top,
+:host-context(app-root.ty-center-space) .band-mid,
+:host-context(app-root.ty-center-space) .row-band {
+  overflow: visible !important;
+  max-height: none !important;
+  min-height: 0 !important;
 }
 
 /* First-view: header/footer shells must not eat the main band height */
 :host > app-bg-shell[data-bg-slot='north'],
 :host > app-bg-shell[data-bg-slot='dock'] {
-  flex: 0 0 auto !important;
-  height: auto !important;
-  max-height: none !important;
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
   min-height: 0;
 }
 
@@ -64,6 +70,18 @@
   min-height: 0;
   height: 100%;
   max-height: 100%;
+}
+
+/* Spatial: clear first-view flex so global Baltic-ring slots apply */
+:host-context(app-root.ty-center-space) > app-bg-shell[data-bg-slot='north'],
+:host-context(app-root.ty-center-space) > app-bg-shell[data-bg-slot='dock'],
+:host-context(app-root.ty-center-space) app-bg-shell {
+  flex: unset !important;
+  height: unset !important;
+  max-height: unset !important;
+  min-height: 0 !important;
+  width: unset !important;
+  align-self: auto !important;
 }
 
 /* Panels inside shells keep readable content */
@@ -78,6 +96,12 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+
+:host-context(app-root.ty-center-space) .panel--in-shell {
+  height: auto !important;
+  max-height: none !important;
+  overflow: auto !important;
 }
 
 .panel-heading {

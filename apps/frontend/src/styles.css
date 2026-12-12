@@ -668,7 +668,8 @@ app-root.ty-center-space > :not(app-stairs-canvas):not(router-outlet):not(.ty-sw
   pointer-events: none;
   overflow: visible;
   background: transparent;
-  /* No full-UI mask: independent shells sit outside the ellipse on Baltic fond */
+  /* Instant stage expand so fixed shells can pin on Baltic ring */
+  transition: none !important;
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -720,13 +721,10 @@ app-root.ty-center-space .row-band,
 app-root.ty-center-space .band-top,
 app-root.ty-center-space .band-mid,
 app-root.ty-center-space .stage-band,
-app-root.ty-center-space .desktop-main > .row,
-app-root.ty-center-space .stage > .row,
-app-root.ty-center-space .desktop-main [class*='col-'],
-app-root.ty-center-space .stage [class*='col-'],
-app-root.ty-center-space .band-top [class*='col-'],
-app-root.ty-center-space .band-mid [class*='col-'],
-app-root.ty-center-space .stage-band [class*='col-'] {
+app-root.ty-center-space app-desktop .row,
+app-root.ty-center-space app-mobile .row,
+app-root.ty-center-space app-desktop [class*='col-'],
+app-root.ty-center-space app-mobile [class*='col-'] {
   display: contents !important;
 }
 
@@ -778,97 +776,148 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='se'] .stage3d-canvas {
 }
 
 /*
-  Independent bg-shell slots on Baltic RING (outside ellipse 46%×40% @ 50%/48%).
+  Independent bg-shell slots ON the Baltic RING only
+  (outside ellipse 46%×40% @ 50%/48% — never over the arena hole / 3D floor).
+  z-index 2 = same plane as rear UI chrome, above backdrop, below sticks.
 */
 app-root.ty-center-space app-bg-shell {
   position: fixed !important;
-  z-index: 5;
+  z-index: 2 !important;
   display: flex !important;
   flex-direction: column !important;
   flex: 0 0 auto !important;
   pointer-events: auto !important;
   margin: 0 !important;
+  inset: auto !important;
   min-width: 0;
   min-height: 0;
-  overflow: visible !important;
-  opacity: 1 !important;
+  overflow: hidden !important;
+  opacity: 0.88 !important;
   visibility: visible !important;
+  transform: none;
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    right 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 app-root.ty-center-space app-bg-shell .ty-bg-shell {
   pointer-events: auto;
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
-  max-height: 100%;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
   opacity: 1 !important;
   visibility: visible !important;
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--ty-baltic, #1a598c) 72%, #070b10) 0%,
+      color-mix(in srgb, #070b10 70%, var(--ty-baltic, #1a598c)) 100%
+    ) !important;
 }
 
 app-root.ty-center-space app-bg-shell .ty-bg-shell__body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: auto !important;
   -webkit-overflow-scrolling: touch;
 }
 
-app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
-  top: max(0.45rem, env(safe-area-inset-top, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(68vw, 46rem);
-  height: clamp(3.5rem, 10vh, 5.5rem);
+app-root.ty-center-space app-bg-shell .ty-bg-shell__body > * {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: 100% !important;
 }
 
+/* Top strip — above the ellipse (~ y < 28%) */
+app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
+  top: max(0.4rem, env(safe-area-inset-top, 0px));
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
+  width: min(62vw, 40rem);
+  height: clamp(3.25rem, 9vh, 4.75rem);
+}
+
+/* Side columns — outside horizontal 27%–73% hole */
 app-root.ty-center-space app-bg-shell[data-bg-slot='west'] {
-  top: 12vh;
-  left: max(0.45rem, env(safe-area-inset-left, 0px));
-  width: min(24vw, 18rem);
-  height: min(42vh, 24rem);
+  top: 28vh;
+  left: max(0.4rem, env(safe-area-inset-left, 0px));
+  right: auto;
+  bottom: auto;
+  transform: none;
+  width: min(20vw, 15.5rem);
+  height: min(36vh, 20rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
-  top: 12vh;
-  right: max(0.45rem, env(safe-area-inset-right, 0px));
-  width: min(24vw, 18rem);
-  height: min(42vh, 24rem);
+  top: 28vh;
+  right: max(0.4rem, env(safe-area-inset-right, 0px));
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: min(20vw, 15.5rem);
+  height: min(36vh, 20rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
-  top: max(0.45rem, env(safe-area-inset-top, 0px));
-  right: max(0.45rem, env(safe-area-inset-right, 0px));
-  width: min(22vw, 16rem);
-  height: min(22vh, 13rem);
+  top: max(0.4rem, env(safe-area-inset-top, 0px));
+  right: max(0.4rem, env(safe-area-inset-right, 0px));
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: min(18vw, 13.5rem);
+  height: min(18vh, 10.5rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='nw'] {
-  top: max(0.45rem, env(safe-area-inset-top, 0px));
-  left: max(0.45rem, env(safe-area-inset-left, 0px));
-  width: min(22vw, 16rem);
-  height: min(22vh, 13rem);
+  top: max(0.4rem, env(safe-area-inset-top, 0px));
+  left: max(0.4rem, env(safe-area-inset-left, 0px));
+  right: auto;
+  bottom: auto;
+  transform: none;
+  width: min(18vw, 13.5rem);
+  height: min(18vh, 10.5rem);
 }
 
+/* Bottom corners — above joystick dock, below ellipse (~ y > 70%) */
 app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] {
-  bottom: max(7.6rem, calc(env(safe-area-inset-bottom, 0px) + 6.8rem));
-  left: max(0.45rem, env(safe-area-inset-left, 0px));
-  width: min(26vw, 19rem);
-  height: min(30vh, 17rem);
+  top: auto;
+  bottom: max(8.2rem, calc(env(safe-area-inset-bottom, 0px) + 7.4rem));
+  left: max(0.4rem, env(safe-area-inset-left, 0px));
+  right: auto;
+  transform: none;
+  width: min(22vw, 16rem);
+  height: min(26vh, 14.5rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
-  bottom: max(7.6rem, calc(env(safe-area-inset-bottom, 0px) + 6.8rem));
-  right: max(0.45rem, env(safe-area-inset-right, 0px));
-  width: min(26vw, 19rem);
-  height: min(30vh, 17rem);
+  top: auto;
+  bottom: max(8.2rem, calc(env(safe-area-inset-bottom, 0px) + 7.4rem));
+  right: max(0.4rem, env(safe-area-inset-right, 0px));
+  left: auto;
+  transform: none;
+  width: min(22vw, 16rem);
+  height: min(26vh, 14.5rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='south'],
 app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
-  bottom: max(6.9rem, calc(env(safe-area-inset-bottom, 0px) + 6.2rem));
+  top: auto;
+  bottom: max(7.4rem, calc(env(safe-area-inset-bottom, 0px) + 6.6rem));
   left: 50%;
+  right: auto;
   transform: translateX(-50%);
-  width: min(60vw, 38rem);
-  height: clamp(3.25rem, 9vh, 5rem);
+  width: min(52vw, 34rem);
+  height: clamp(3rem, 8vh, 4.5rem);
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='flow'] {
@@ -878,23 +927,26 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='flow'] {
 @media (max-width: 767.98px) {
   app-root.ty-center-space app-bg-shell[data-bg-slot='west'],
   app-root.ty-center-space app-bg-shell[data-bg-slot='east'] {
-    width: min(44vw, 12rem);
-    height: min(30vh, 15rem);
-    top: 12vh;
+    width: min(40vw, 10.5rem);
+    height: min(26vh, 13rem);
+    top: 26vh;
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='sw'],
   app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {
-    width: min(46vw, 12.5rem);
-    height: min(24vh, 12rem);
+    width: min(42vw, 11rem);
+    height: min(20vh, 10rem);
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
-    width: min(94vw, 28rem);
-    height: clamp(3.25rem, 9vh, 4.75rem);
+    width: min(92vw, 26rem);
+    height: clamp(3rem, 8.5vh, 4.5rem);
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='nw'],
   app-root.ty-center-space app-bg-shell[data-bg-slot='ne'] {
-    width: min(44vw, 11rem);
-    height: min(16vh, 9rem);
+    width: min(40vw, 10rem);
+    height: min(14vh, 8rem);
+  }
+  app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
+    width: min(88vw, 28rem);
   }
 }
 
