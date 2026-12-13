@@ -153,22 +153,19 @@
   gap: 0.15rem 0.25rem;
 }
 
-:host(.ty-world):not(.ty-world--center) .stairs-canvas__chip-meta,
-:host(.ty-world):not(.ty-world--center) .stairs-canvas__slot-hud {
+:host(.ty-world):not(.ty-world--center) .stairs-canvas__chip-meta {
   white-space: normal;
   overflow: hidden;
-}
-
-:host(.ty-world):not(.ty-world--center) .stairs-canvas__chip-meta {
   display: none;
 }
 
-/* Accueil / initialisation : le HUD slot (band · h00b0 · todo · claim 0/240)
-   et la carte STEP · Palier (chip de selection, bas-gauche) ne s'affichent pas.
-   Ils restent visibles en vue spatiale centre (dashboard), pas a cette etape. */
+/* Accueil / initialisation : la carte STEP · Palier (devenue bulle verbale
+   de PillzBot) ne s'affiche pas. Le HUD slot (band · h00b0 · todo · claim)
+   est intégré au panneau Championship + `$ dialogue` du shell, plus rien
+   dans ce coin en vue centre non plus. Bulle visible en vue centre uniquement. */
 :host(.ty-world):not(.ty-world--center) .stairs-canvas__hud,
 :host(.ty-world):not(.ty-world--center) .stairs-canvas__chip,
-:host(.ty-world):not(.ty-world--center) .stairs-canvas__slot-hud {
+:host(.ty-world):not(.ty-world--center) .stairs-canvas__bubble {
   display: none;
 }
 
@@ -247,13 +244,6 @@
 
 :host(.ty-world--center) .stairs-canvas__hint {
   display: none;
-}
-
-:host(.ty-world--center) .stairs-canvas__slot-hud {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.75rem;
 }
 
 :host(.ty-world--center) .stairs-canvas__chip {
@@ -352,13 +342,6 @@
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
 }
 
-.stairs-canvas__slot-hud {
-  margin: 0;
-  font-size: 0.72rem;
-  color: rgba(217, 179, 64, 0.9);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
-}
-
 .stairs-canvas__chip {
   pointer-events: auto;
   display: flex;
@@ -435,6 +418,119 @@
   filter: brightness(1.1);
   outline: 2px solid var(--ty-or, #d9b340);
   outline-offset: 2px;
+}
+
+/* Bulle verbale BD de PillzBot : papier clair, bordure encre épaisse, queue
+   pointant sur la tête du bot (ancrée en JS sur la projection tête). */
+.stairs-canvas__bubble {
+  position: absolute;
+  z-index: 6;
+  width: min(20rem, 86vw);
+  max-height: min(62dvh, 26rem);
+  overflow-y: auto;
+  transform: translate(-50%, calc(-100% - 14px));
+  pointer-events: auto;
+  background: #f7f2e7;
+  color: #141a22;
+  border: 2px solid #141a22;
+  border-radius: 1rem;
+  padding: 0.5rem 0.7rem 0.65rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  font-size: 0.78rem;
+  animation: ty-chip-in 0.28s ease;
+}
+
+.stairs-canvas__bubble.is-hidden {
+  display: none;
+}
+
+.stairs-canvas__bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 16px;
+  height: 16px;
+  background: #f7f2e7;
+  border-right: 2px solid #141a22;
+  border-bottom: 2px solid #141a22;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.stairs-canvas__bubble-speaker {
+  margin: 0 0 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7a5200;
+}
+
+/* La carte et les minutes deviennent le contenu de la bulle (papier, pas verre sombre). */
+.stairs-canvas__bubble .stairs-canvas__chip {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+  padding: 0;
+  max-width: none;
+  animation: none;
+}
+
+.stairs-canvas__bubble .stairs-canvas__chip-kind {
+  color: #7a5200;
+  border-color: rgba(20, 26, 34, 0.45);
+}
+
+.stairs-canvas__bubble .stairs-canvas__chip-meta {
+  display: block;
+  opacity: 0.75;
+}
+
+.stairs-canvas__bubble .stairs-canvas__minutes {
+  background: transparent;
+  border: 0;
+  border-top: 1px dashed rgba(20, 26, 34, 0.35);
+  border-radius: 0;
+  color: inherit;
+  padding: 0.35rem 0 0;
+  margin-top: 0.35rem;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+
+.stairs-canvas__bubble .stairs-canvas__minutes li.is-now {
+  color: #9a6a00;
+  font-weight: 700;
+}
+
+/* Mode centre : lever la troncature HUD (meta masquée, minutes en 3 colonnes
+   rognées) pour le contenu de la bulle uniquement. */
+:host(.ty-world--center) .stairs-canvas__bubble .stairs-canvas__chip-meta {
+  display: block;
+}
+
+:host(.ty-world--center) .stairs-canvas__bubble .stairs-canvas__minutes {
+  display: grid;
+  grid-template-columns: 1fr;
+  max-height: none;
+  overflow: visible;
+  font-size: 0.75rem;
+}
+
+:host(.ty-world--center) .stairs-canvas__bubble .stairs-canvas__minutes li {
+  grid-template-columns: 2.6rem 6.2rem 3.2rem 1fr;
+}
+
+:host(.ty-world--center) .stairs-canvas__bubble .stairs-canvas__minutes li span:nth-child(n + 3) {
+  display: inline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stairs-canvas__bubble {
+    animation: none;
+  }
 }
 
 .stairs-canvas__nav {

@@ -77,8 +77,12 @@
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
+  height: auto;
+  max-height: none;
   padding: 0.28rem 0.55rem;
-  overflow: hidden;
+  /* Navbar déployée au maximum nécessaire : aucun rognage vertical des
+     lignes wrappées (marque, liens, solde, auth) — hauteur = contenu. */
+  overflow: visible;
 }
 
 .ty-nav__links,
@@ -108,54 +112,40 @@
   min-height: 2.75rem;
 }
 
+/* Maquette navbar validée : logo à gauche, onglets centrés (flex:1),
+   solde + session à droite — une ligne principale, repli propre sinon. */
+.ty-nav .ty-brand {
+  flex: 0 0 auto;
+  font-size: 1.65rem;
+  line-height: 1;
+  padding-bottom: 0.3rem;
+}
+
+.ty-nav .ty-brand span {
+  font-size: 1.2rem;
+}
+
+.ty-nav .navbar-nav {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.ty-nav .pill-balance .code-chip {
+  border-right: 1px solid color-mix(in srgb, var(--gold, #d9b340) 45%, transparent);
+  padding-right: 0.5rem;
+}
+
 .ty-line--end {
   margin-left: 0;
   flex: 1 1 100%;
   justify-content: flex-end;
 }
 
-.ty-pack {
-  min-width: 0;
-  flex: 0 0 auto;
-  width: 100%;
-}
-
-.ty-lab {
-  display: flex;
-  flex-direction: column;
-  gap: 0.08rem;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.ty-lab span {
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--fog-3, #8ea0b5);
-  white-space: normal;
-  overflow: visible;
-  line-height: 1.15;
-}
-
-.ty-pack .field,
-.ty-pack .ty-submit,
 .ty-actions > .btn,
 .ty-actions > a.btn {
   min-width: 0;
   width: 100%;
   max-width: 100%;
-}
-
-.ty-pack input[type='date'] {
-  min-width: 0;
-}
-
-.ty-submit {
-  white-space: nowrap;
-  width: auto;
-  padding-inline: 1rem;
-  min-height: 2.75rem;
 }
 
 .ty-actions {

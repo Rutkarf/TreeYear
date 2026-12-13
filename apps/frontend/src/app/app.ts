@@ -23,6 +23,14 @@ import { StarConquestJarvisService } from './star-conquest/star-conquest-jarvis.
  * L'ancienne clé de mode persistant est nettoyée au boot, jamais relue.
  */
 const LEGACY_HOME_MODE_KEY = 'ty.home.mode.v1';
+/** Labo passé (« Passer le labo — mes tâches ») : persistant, sinon un
+    rechargement / redémarrage navigateur ressuscite les panneaux beside
+    par-dessus l'anneau et le panneau Championship redevient invisible. */
+const LAB_SKIPPED_KEY = 'ty-lab-skipped.v1';
+/** Cibles intéractives des panneaux beside : un clic dessus reste un clic
+    beside (l'anneau redescend), un clic sur le fond lève l'anneau. */
+const BESIDE_INTERACTIVE =
+  'button, a, input, select, textarea, label, summary, [role="button"], [role="dialog"], [tabindex], canvas, .task-item, .ty-board__card, .ty-edge-handle';
 
 @Component({
   imports: [RouterOutlet, StairsCanvasComponent, OrganismSelectDrawer, TodolistPreface, ParticleBackgroundComponent],
@@ -70,6 +78,11 @@ export class App {
   openHomeBeside(): void {
     this.ovni.close();
     this.ovniPushed = false;
+    try {
+      localStorage.removeItem(LAB_SKIPPED_KEY);
+    } catch {
+      /* ignore */
+    }
     this.preface.showBeside();
     this.setCenterSpace();
   }
@@ -106,6 +119,11 @@ export class App {
       jamais la vue plate secondaire ni le sol rogné/gelé. */
   onPrefaceSkipLab(): void {
     this.analytics.track('lab_skipped_to_tasks');
+    try {
+      localStorage.setItem(LAB_SKIPPED_KEY, '1');
+    } catch {
+      /* ignore */
+    }
     this.ovniReleased.set(true);
     this.preface.parkAsCover();
     this.setCenterSpace();
@@ -131,7 +149,18 @@ export class App {
     } catch {
       /* ignore */
     }
-    this.preface.showBeside();
+    let labSkipped = false;
+    try {
+      labSkipped = localStorage.getItem(LAB_SKIPPED_KEY) === '1';
+    } catch {
+      /* ignore */
+    }
+    if (labSkipped) {
+      this.ovniReleased.set(true);
+      this.preface.parkAsCover();
+    } else {
+      this.preface.showBeside();
+    }
     this.setCenterSpace();
     effect(() => {
       if (!this.preface.beside()) return;
@@ -181,12 +210,34 @@ export class App {
     this.ovni.close();
   }
 
-  /** Clic/focus sur un panneau beside (O.V.N.I. ou préface) : l'anneau
+  /** Clic/focus sur un CONTROLE beside (O.V.N.I. ou préface) : l'anneau
       (/dashboard Tasks/Chat/Championship) redescend derrière eux — il ne
       repasse au premier plan qu'à la prochaine interaction avec lui
-      (BgShellComponent.raiseRingAboveBesidePanels). */
+      (BgShellComponent.raiseRingAboveBesidePanels). Un clic sur le FOND
+      d'un panneau beside (zone non intéractive qui recouvre la navbar ou
+      Championship) lève au contraire l'anneau : ces contrôles entièrement
+      couverts ne pouvaient jamais recevoir leur premier pointerdown, donc
+      souris comme tactile les croyaient morts. Le clic (pas le
+      pointerdown) évite de lever l'anneau pendant un scroll tactile du
+      panneau : un drag annule le clic. */
   lowerShellRing(): void {
     const ring = document.querySelector('app-shell') as HTMLElement | null;
     ring?.style.removeProperty('z-index');
+  }
+
+  onBesidePointerDown(ev: Event): void {
+    if (this.isBesideInteractive(ev)) this.lowerShellRing();
+  }
+
+  onBesideClick(ev: Event): void {
+    if (this.isBesideInteractive(ev)) return;
+    if (!this.preface.beside() && !document.querySelector('.ty-preface--beside, .fond--beside')) return;
+    const ring = document.querySelector('app-shell') as HTMLElement | null;
+    if (ring) ring.style.zIndex = '31000';
+  }
+
+  private isBesideInteractive(ev: Event): boolean {
+    const target = ev.target as HTMLElement | null;
+    return !!target?.closest?.(BESIDE_INTERACTIVE);
   }
 }

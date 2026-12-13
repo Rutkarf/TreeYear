@@ -1215,7 +1215,23 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
   bottom: auto !important;
   translate: -50% 0;
   width: min(56vw, 52rem) !important;
-  height: 6.55rem !important;
+  /* Navbar déployée verticalement au maximum nécessaire : hauteur du contenu
+     (lignes wrappées + auth), jamais rognée à hauteur fixe. */
+  height: auto !important;
+  max-height: none !important;
+}
+
+/* Bordure haute invisible supprimée pour la navbar : les règles spatiales
+   globales posent overflow:hidden sur le host (1101) et le body (1191),
+   ce qui tronque les survols (translateY, ombres, outlines) des éléments
+   du haut au bord du panneau. Visible pour le slot nord uniquement. */
+app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
+  overflow: visible !important;
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='north'] .ty-bg-shell,
+app-root.ty-center-space app-bg-shell[data-bg-slot='north'] .ty-bg-shell__body {
+  overflow: visible !important;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='west'] {

@@ -15,17 +15,15 @@ import { TreeYearService } from '../../core/services/treeyear.service';
 import { DrawerService } from '../../core/services/drawer.service';
 import { SpatialBus } from '../../core/services/spatial-bus.service';
 import { DrawerComponent } from '../drawer/drawer.component';
-import { TaskBoardComponent } from '../../shared/components/task-board/task-board.component';
 import { BgShellComponent } from '../../shared/components/bg-shell/bg-shell.component';
 import { SpatialNode } from '../../shared/components/stairs-canvas/stairs-canvas.component';
-import { Task, TaskPriority, TaskStatus } from '../../core/models/models';
 import { isJarvisChatCommand } from '../../star-conquest/star-conquest-jarvis';
 import { StarConquestJarvisService } from '../../star-conquest/star-conquest-jarvis.service';
 
 @Component({
   selector: 'app-desktop',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DrawerComponent, TaskBoardComponent, BgShellComponent],
+  imports: [CommonModule, FormsModule, RouterLink, DrawerComponent, BgShellComponent],
   templateUrl: './desktop.component.html',
   styleUrl: './desktop.component.css',
 })
@@ -38,13 +36,10 @@ export class DesktopComponent {
   private readonly spatial = inject(SpatialBus);
   private seenSelect = this.spatial.selectTick()?.seq ?? 0;
   private seenOpen = this.spatial.openTick()?.seq ?? 0;
+  private seenDialogue = this.spatial.dialogueTick()?.seq ?? 0;
 
   @ViewChild('shellLog') shellLog?: ElementRef<HTMLDivElement>;
 
-  title = '';
-  status: TaskStatus = 'A_FAIRE';
-  priority: TaskPriority = 'MOYENNE';
-  due_date = '';
   shellInput = '';
   shellLines = signal<string[]>([
     '# Merise shell · TreeYear live',
@@ -95,6 +90,14 @@ export class DesktopComponent {
       this.seenOpen = tick.seq;
       this.onSpatialOpen(tick.node);
     });
+    // Bulle verbale de PillzBot → lignes `$ dialogue` du shell Ubuntu.
+    effect(() => {
+      const tick = this.spatial.dialogueTick();
+      if (!tick || tick.seq === this.seenDialogue) return;
+      this.seenDialogue = tick.seq;
+      this.shellLines.update((lines) => [...lines, ...tick.lines].slice(-60));
+      this.scrollShell();
+    });
     this.auth.refresh().subscribe((res) => {
       this.ty.loadCatalog();
       if (res) {
@@ -120,42 +123,6 @@ export class DesktopComponent {
 
   xpStreak(): number {
     return Math.min(100, Math.round((this.ty.streakScore() / 30) * 100));
-  }
-
-  createTask() {
-    if (!this.auth.isLoggedIn()) {
-      this.drawer.show('auth');
-      return;
-    }
-    if (!this.title.trim()) return;
-    this.tasks
-      .create({
-        title: this.title.trim(),
-        status: this.status,
-        priority: this.priority,
-        due_date: this.due_date || null,
-      })
-      .subscribe((res) => {
-        if (res) {
-          this.title = '';
-          this.due_date = '';
-        }
-      });
-  }
-
-  openTask(t: Task) {
-    this.drawer.show('task-detail', t);
-  }
-
-  editTask(t: Task, ev?: Event) {
-    ev?.stopPropagation();
-    this.drawer.show('task-form', t);
-  }
-
-  deleteTask(t: Task, ev?: Event) {
-    ev?.stopPropagation();
-    if (!confirm(`Supprimer « ${t.title} » ?`)) return;
-    this.tasks.remove(t.id).subscribe();
   }
 
   onShellEnter() {
@@ -246,11 +213,9 @@ export class DesktopComponent {
   }
 
   onSpatialSelect(node: SpatialNode) {
-    this.shellLines.update((lines) => [
-      ...lines,
-      `$ spatial ${node.id}`,
-      `${node.label} · ${node.meta}`,
-    ]);
+    // Le contenu part en `$ dialogue` via SpatialBus.say() (bulle verbale
+    // PillzBot) — pas de doublon ici. `node` gardé pour le tick/future trace.
+    void node;
   }
 
   quickClaim() {

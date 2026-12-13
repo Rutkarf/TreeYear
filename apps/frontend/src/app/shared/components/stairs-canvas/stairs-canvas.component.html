@@ -13,30 +13,48 @@
 
   <div class="stairs-canvas__hud" aria-live="polite">
     <p class="stairs-canvas__hint">{{ hint() }}</p>
-    <p class="stairs-canvas__slot-hud meta">{{ slotHud() }} · claim {{ ty.claimedToday() }}/240</p>
-    @if (selected(); as node) {
-      <div class="stairs-canvas__chip">
-        <span class="stairs-canvas__chip-kind">{{ node.kind }}</span>
-        <strong>{{ node.label }}</strong>
-        <span class="stairs-canvas__chip-meta">{{ node.meta }}</span>
-        <button type="button" class="stairs-canvas__chip-btn" (click)="openDetail.emit(node)">
-          Open
-        </button>
-      </div>
-    }
-    @if (history(); as block) {
-      <ol class="stairs-canvas__minutes" aria-label="Historique des minutes du bloc">
-        @for (m of block.minutes; track m.n) {
-          <li [class.is-now]="m.state === 'in progress'">
-            <span>min {{ m.n }}</span>
-            <span>{{ m.from }}–{{ m.to }}</span>
-            <span>{{ m.role === 'pause' ? 'pause' : 'focus' }}</span>
-            <span>{{ m.state }}</span>
-          </li>
-        }
-      </ol>
-    }
+    <!-- Slot (SLEEP · h00b0 · todo · Claim x/240) : intégré au panneau
+         Championship et au `$ dialogue` du shell Ubuntu (SpatialBus.say). -->
   </div>
+
+  <!-- Bulle verbale BD de PillzBot (l'O.V.N.I. incarné) : la carte de sélection
+       STEP/Palier et ses minutes, ancrée sur la tête projetée du bot. Son
+       contenu part aussi en `$ dialogue` dans le shell Ubuntu (SpatialBus). -->
+  @if (selected() || history()) {
+    <div
+      class="stairs-canvas__bubble"
+      [class.is-hidden]="!bubbleVisible()"
+      [style.left.px]="bubbleX()"
+      [style.top.px]="bubbleY()"
+      role="status"
+      aria-live="polite"
+      aria-label="Bulle verbale PillzBot"
+    >
+      <p class="stairs-canvas__bubble-speaker">PillzBot</p>
+      @if (selected(); as node) {
+        <div class="stairs-canvas__chip">
+          <span class="stairs-canvas__chip-kind">{{ node.kind }}</span>
+          <strong>{{ node.label }}</strong>
+          <span class="stairs-canvas__chip-meta">{{ node.meta }}</span>
+          <button type="button" class="stairs-canvas__chip-btn" (click)="openDetail.emit(node)">
+            Open
+          </button>
+        </div>
+      }
+      @if (history(); as block) {
+        <ol class="stairs-canvas__minutes" aria-label="Historique des minutes du bloc">
+          @for (m of block.minutes; track m.n) {
+            <li [class.is-now]="m.state === 'in progress'">
+              <span>min {{ m.n }}</span>
+              <span>{{ m.from }}–{{ m.to }}</span>
+              <span>{{ m.role === 'pause' ? 'pause' : 'focus' }}</span>
+              <span>{{ m.state }}</span>
+            </li>
+          }
+        </ol>
+      }
+    </div>
+  }
 
   <!-- Mini MOVE stick ancré sur PillzBot (R4V3chain walk/run boost) -->
   <div

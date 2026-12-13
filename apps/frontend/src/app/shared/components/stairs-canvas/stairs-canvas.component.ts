@@ -42,6 +42,7 @@ import { findOrganism } from '../../../organism-select/organism-catalog';
 import { findBrain, findMotif } from '../../../organism-select/hybrid-composition';
 import { buildScientificAvatar } from '../../../organism-select/kingdom-avatars';
 import { StarConquestJarvisService } from '../../../star-conquest/star-conquest-jarvis.service';
+import { SpatialBus } from '../../../core/services/spatial-bus.service';
 import {
   R4v3TokenFxService,
   type TokenFxPulse,
@@ -107,6 +108,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   readonly botStickX = signal(0);
   readonly botStickY = signal(0);
   readonly botStickVisible = signal(false);
+  /** Ancrage projeté de la bulle verbale BD sur la tête de PillzBot. */
+  readonly bubbleX = signal(0);
+  readonly bubbleY = signal(0);
+  readonly bubbleVisible = signal(false);
   /** R4V3chain boost: stick past walkRing. */
   readonly boostActive = signal(false);
   /** Vue déplaçable de l'O.V.N.I. (chase quasi-FPS / 3e personne derrière PillzBot) :
@@ -136,6 +141,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private chimeraKey = '';
   private readonly instrument = inject(InstrumentStore);
   private readonly jarvis = inject(StarConquestJarvisService);
+  private readonly spatialBus = inject(SpatialBus);
+  private lastSlotDialogueKey = '';
   /** Cerceau Jarvis autour de PillzBot (enfant du groupe mino : il le suit). */
   private jarvisHoopSpin?: THREE.Group;
   private jarvisHoopMat?: THREE.MeshStandardMaterial;
@@ -286,15 +293,25 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   constructor() {
     effect(() => {
       const slot = this.ty.currentSlot();
+      const claimedToday = this.ty.claimedToday();
       if (!this.steps.length) return;
       if (!slot) {
         this.slotHud.set('Slot · —');
+        this.lastSlotDialogueKey = '';
         return;
       }
-      this.slotHud.set(
+      const line =
         `${slot.band} · h${String(slot.hour).padStart(2, '0')}b${slot.block_index} · ${slot.status}` +
-          (slot.m4t3r_claimed ? ' · claimed' : ''),
-      );
+        (slot.m4t3r_claimed ? ' · claimed' : '') +
+        ` · Claim ${claimedToday}/240`;
+      this.slotHud.set(line);
+      // Ligne de slot intégrée au `$ dialogue` du shell Ubuntu (plus de HUD
+      // bas-gauche : l'affichage vit dans le panneau Championship).
+      const dialogueKey = `${slot.id}|${slot.status}|${slot.m4t3r_claimed}|${claimedToday}`;
+      if (dialogueKey !== this.lastSlotDialogueKey) {
+        this.lastSlotDialogueKey = dialogueKey;
+        this.spatialBus.say([`$ ${line}`]);
+      }
       const idx = this.ty.stairIndexForCurrent(this.steps.length);
       if (idx !== this.current) this.occupy(idx);
       this.paintClaimGlow(!!slot.m4t3r_claimed || slot.status === 'done');
@@ -391,6 +408,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.hint.set(
       `Step ${next + 1} · ${history.hour}h block ${history.block + 1} · ${live ? live.from + ' in progress' : '6 minutes'}`,
     );
+    // Bulle verbale → `$ dialogue` du shell Ubuntu : détail des minutes du palier.
+    if (moved) {
+      this.spatialBus.say(
+        history.minutes.map(
+          (m) => `$ min ${m.n} · ${m.from}–${m.to} · ${m.role} · ${m.state}`,
+        ),
+      );
+    }
   }
 
   resetView() {
@@ -1955,16 +1980,19 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.boostActive.set(mag >= WALK_RING);
   }
 
-  /** Project PillzBot head → screen so the mini MOVE stick rides on the avatar. */
+  /** Project PillzBot head → screen : bulle verbale sur la tête (toujours),
+   *  mini MOVE stick par-dessus (vue OVNI incarnée uniquement). */
   private updateBotStickAnchor() {
-    if (!this.ovniMoveView() || !this.mino || !this.camera || !this.canvasRef) {
+    if (!this.mino || !this.camera || !this.canvasRef) {
       this.botStickVisible.set(false);
+      this.bubbleVisible.set(false);
       return;
     }
     const canvas = this.canvasRef.nativeElement;
     const host = canvas.parentElement;
     if (!host) {
       this.botStickVisible.set(false);
+      this.bubbleVisible.set(false);
       return;
     }
     this.botStickNdc.set(
@@ -1981,12 +2009,22 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.botStickNdc.y < 1.2;
     if (!inFront || !onScreen) {
       this.botStickVisible.set(false);
+      this.bubbleVisible.set(false);
       return;
     }
     const hostRect = host.getBoundingClientRect();
     const canvasRect = canvas.getBoundingClientRect();
     const sx = (this.botStickNdc.x * 0.5 + 0.5) * canvasRect.width;
     const sy = (-this.botStickNdc.y * 0.5 + 0.5) * canvasRect.height;
+    // Bulle verbale : posée sur la tête projetée (le template la remonte
+    // au-dessus avec sa queue vers le bot), visible même hors incarnation.
+    this.bubbleX.set(sx + (canvasRect.left - hostRect.left));
+    this.bubbleY.set(sy + (canvasRect.top - hostRect.top));
+    this.bubbleVisible.set(true);
+    if (!this.ovniMoveView()) {
+      this.botStickVisible.set(false);
+      return;
+    }
     const x = sx + (canvasRect.left - hostRect.left) + BOT_STICK_OFFSET_X;
     const y = sy + (canvasRect.top - hostRect.top) + BOT_STICK_OFFSET_Y;
     this.botStickX.set(x);
@@ -2700,6 +2738,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.selected.set(node);
     this.nodeSelect.emit(node);
     this.hint.set(`${node.label} · ${node.meta}`);
+    // Bulle verbale de PillzBot → `$ dialogue` du shell Ubuntu.
+    this.spatialBus.say([
+      `$ ${node.kind.toUpperCase()} · ${node.label}`,
+      `$ ${node.meta}`,
+    ]);
 
     // Le cerceau ne s'ouvre pas en drawer : seul le tap direct bascule Jarvis.
     if (node.kind === 'jarvis') {
