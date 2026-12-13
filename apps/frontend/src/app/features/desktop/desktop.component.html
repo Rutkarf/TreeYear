@@ -1,34 +1,26 @@
 <a class="visually-hidden-focusable btn btn-sm btn-gold position-absolute top-0 start-0 m-2 z-3" href="#main">Skip to content</a>
 
-<app-bg-shell slot="north" title="TreeYear · Resurgence" chip="NAV" label="Main navigation">
-  <header>
-    <nav class="navbar ty-nav ty-nav--fit anim-in flex-nowrap px-2 py-1" aria-label="TreeYear main navigation">
-      <div class="container-fluid flex-wrap align-items-center gap-2 px-0 min-w-0">
-        <a class="ty-brand navbar-brand text-truncate mb-0 py-0" routerLink="/">TreeYear <span>Resurgence</span></a>
-        <div class="navbar-nav flex-row flex-wrap min-w-0">
-          <a class="nav-link active" routerLink="/dashboard" aria-current="page">Desktop</a>
-          <button type="button" class="nav-link btn btn-link" (click)="navAction('slot')">Year</button>
-          <button type="button" class="nav-link btn btn-link" (click)="navAction('skuad')">Skuad</button>
-          <button type="button" class="nav-link btn btn-link" (click)="navAction('challenge')">Arena</button>
-          <!-- Actions ex-footer (dock supprimé) : mêmes boutons, même dispatcher navAction/quickClaim. -->
-          <button type="button" class="nav-link btn btn-link" (click)="navAction('apply')">Apply</button>
-          <button type="button" class="nav-link btn btn-link" (click)="quickClaim()">Claim</button>
-          <button type="button" class="nav-link btn btn-link" (click)="navAction('skuad')">Guild</button>
-          <button type="button" class="nav-link btn btn-link" (click)="navAction('export')">Export</button>
-          <button type="button" class="nav-link btn btn-link" (click)="navAction('export')">PWA</button>
-          <button type="button" class="nav-link btn btn-link" (click)="navAction('settings')">Settings</button>
-        </div>
-        <div class="ms-auto d-flex align-items-center gap-2 min-w-0">
-          <!-- Maquette navbar validée (refonte) : ligne méta
-               TREEYEAR · 2027 · Europe/Paris, PLAYER_SEED, ASSET_3D×10 et
-               Angular · Bootstrap · W3C supprimée ; solde conservé. -->
-          <p class="pill-balance mb-0 text-nowrap" title="USER.NBR_M4T3R_BALANCE">
-            <span class="code-chip">NBR_M4T3R_BALANCE</span>
-            <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</span> M4T3R
-          </p>
-        </div>
-        <!-- Auth · Session fusionnée horizontalement dans la top bar -->
-        <div class="ty-nav-auth" aria-label="Session utilisateur">
+<app-bg-shell slot="north" title="Resurgence" titleLink="/" [brandTitle]="true" [hideGrip]="true" label="Main navigation">
+  <!-- Navbar en une seule ligne : « Resurgence » Fraktur en haut à gauche
+       (chrome du shell, sans grip ni « TreeYear »), puis tous les boutons
+       de la nav, le solde et la session sur cette même ligne. -->
+  <nav bgChromeActions class="ty-nav ty-nav--fit" aria-label="Main navigation">
+    <div class="navbar-nav flex-row flex-wrap min-w-0">
+      <button type="button" class="nav-link btn btn-link" (click)="navAction('slot')">Year</button>
+      <button type="button" class="nav-link btn btn-link" (click)="navAction('skuad')">Skuad</button>
+      <button type="button" class="nav-link btn btn-link" (click)="navAction('challenge')">Arena</button>
+      <!-- Actions ex-footer (dock supprimé) : mêmes boutons, même dispatcher navAction/quickClaim. -->
+      <button type="button" class="nav-link btn btn-link" (click)="navAction('apply')">Apply</button>
+      <button type="button" class="nav-link btn btn-link" (click)="quickClaim()">Claim</button>
+      <button type="button" class="nav-link btn btn-link" (click)="navAction('export')">Export</button>
+      <button type="button" class="nav-link btn btn-link" (click)="navAction('export')">PWA</button>
+      <button type="button" class="nav-link btn btn-link" (click)="navAction('settings')">Settings</button>
+    </div>
+    <p class="pill-balance ms-auto mb-0 text-nowrap" title="USER.NBR_M4T3R_BALANCE">
+      <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</span> M4T3R
+    </p>
+    <!-- Auth · Session fusionnée horizontalement dans la top bar -->
+    <div class="ty-nav-auth" aria-label="Session utilisateur">
           @if (auth.user(); as u) {
             <span class="ty-nav-auth__avatar" aria-hidden="true">{{ u.pseudo.slice(0, 2).toUpperCase() }}</span>
             <span class="ty-nav-auth__id">
@@ -51,10 +43,8 @@
             <button type="button" class="btn btn-sm btn-ghost ty-nav-auth__action" (click)="navAction('auth')">Sign in</button>
             <a class="btn btn-sm btn-ghost ty-nav-auth__action text-decoration-none" routerLink="/register">Register</a>
           }
-        </div>
-      </div>
-    </nav>
-  </header>
+    </div>
+  </nav>
 </app-bg-shell>
 
 <main id="main" class="desktop-main container-fluid" tabindex="-1">
@@ -153,9 +143,9 @@
 
   <div class="row g-1 flex-nowrap band-mid">
     <div class="col-12 d-flex min-w-0 min-h-0">
-    <app-bg-shell slot="sw" title="Chat · shell Ubuntu" chip="PillzBit" label="Merise shell">
+    <app-bg-shell slot="sw" title="Shell" [hideGrip]="true" chip="PillzBit" label="Merise shell">
       <section class="panel panel--in-shell p-0 w-100 h-100" aria-labelledby="shell-heading">
-        <h2 id="shell-heading" class="visually-hidden">Chat · shell Ubuntu cypherpunk</h2>
+        <h2 id="shell-heading" class="visually-hidden">Shell cypherpunk</h2>
         <div class="shell border-0 rounded-0">
           <div class="shell-body" #shellLog aria-live="polite">
             @for (line of shellLines(); track $index) {

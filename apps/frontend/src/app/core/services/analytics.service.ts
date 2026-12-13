@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 export type FunnelEvent =
   | 'preface_continue'
+  | 'home_view_reset'
   | 'lab_skipped_to_tasks'
   | 'task_created'
   | 'task_completed'

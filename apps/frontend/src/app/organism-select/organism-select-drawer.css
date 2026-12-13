@@ -65,17 +65,10 @@
   align-items: center;
 }
 
-/* Bouton Jarvis visible (point d'entrée vocal explicite, ex-tap du jeton
-   central) : doré + halo quand l'écoute est active, atténué si muté. */
-.jarvis-btn.on {
-  color: var(--gold, #d9b340);
-  border-color: var(--gold, #d9b340);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--gold, #d9b340) 55%, transparent);
-}
-
-.jarvis-btn.muted {
-  opacity: 0.45;
-}
+/* Bouton vocal : plus de bouton micro dans ce bandeau — il est greffé
+   physiquement sur l'O.V.N.I. PillzBot du floor (micro 3D cliquable,
+   voir buildMicGraft dans stairs-canvas). Restent ici : double-clic /
+   Entrée sur la scène carrousel et Alt+J pour basculer Jarvis. */
 
 .titre-bloc {
   grid-column: 1;

@@ -54,6 +54,7 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     this.el.removeEventListener('click', this.onResetClick);
     this.el.removeEventListener('dblclick', this.onDblClick);
     this.el.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('ty-home-reset-view', this.onHomeResetView);
   }
 
   private get storageKey(): string {
@@ -251,6 +252,10 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     }
   }
 
+  /** Reset global « Accueil spatial » : toujours la position initiale
+   *  (contrairement au bouton par panneau qui bascule biais 50°). */
+  private readonly onHomeResetView = (): void => this.resetAll();
+
   /** Bouton visible [data-reset-view] : bascule initiale <-> biais 50°. */
   private readonly onResetClick = (ev: MouseEvent): void => {
     const target = ev.target as HTMLElement | null;
@@ -302,5 +307,6 @@ export class DragTiltDirective implements OnInit, OnDestroy {
     this.el.addEventListener('click', this.onResetClick);
     this.el.addEventListener('dblclick', this.onDblClick);
     this.el.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('ty-home-reset-view', this.onHomeResetView);
   }
 }

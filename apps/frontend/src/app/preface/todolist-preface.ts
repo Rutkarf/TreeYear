@@ -17,8 +17,10 @@ const PLAN_KEY = 'ty.preface.plan';
 const STATUSES: TaskStatus[] = ['A_FAIRE', 'EN_COURS', 'TERMINE'];
 
 /**
- * Préface « ToDoList » (patron Niha0 : accès + offres) — première destination
- * après la séquence d’appel centrale, avant le choix O.V.N.I. Les deux
+ * Préface « ToDoList » (patron Niha0 : offres) — première destination
+ * après la séquence d’appel centrale, avant le choix O.V.N.I. Plus de
+ * sign-in interne ici : l'accès passe par le drawer auth / la navbar.
+ * Les deux
  * accès laboratoire vivent dans le composant O.V.N.I.
  * (organism-select-drawer), pas dans ce hero.
  * Bas du panneau : tableau Kanban type GitHub Project (maquette
@@ -49,10 +51,8 @@ export class TodolistPreface {
   private readonly drawer = inject(DrawerService);
 
   readonly profiles = TODO_PROFILES;
-  readonly mode = signal<'login' | 'register'>('login');
   readonly profileId = signal<ProfileId>('personnel');
   readonly planCode = signal(this.readStoredPlan() ?? 'ESSENTIEL');
-  readonly showPwd = signal(false);
 
   // ── Tableau Kanban TASK (bas du panneau, GitHub Project) ──
   readonly columns: { id: TaskStatus; label: string }[] = [
@@ -76,10 +76,6 @@ export class TodolistPreface {
   tPriority: TaskPriority = 'MOYENNE';
   tDue = '';
   tDesc = '';
-
-  email = '';
-  password = '';
-  pseudo = '';
 
   readonly profile = computed(() => this.profiles.find((p) => p.id === this.profileId()) ?? this.profiles[0]);
 
@@ -112,30 +108,6 @@ export class TodolistPreface {
     }
   }
 
-  /** Axe PhD 90 : compte demo explicite, plus d'identifiants en clair dans l'UI. */
-  setMode(mode: 'login' | 'register'): void {
-    this.mode.set(mode);
-    this.auth.error.set(null);
-  }
-
-  submit(): void {
-    if (this.mode() === 'login') {
-      this.auth.login(this.email, this.password).subscribe((res) => {
-        if (res) {
-          this.tokenFx.celebrate('validate', { origin: 'preface', accent: 0xd9b340 });
-          this.proceed.emit();
-        }
-      });
-      return;
-    }
-    this.auth.register(this.pseudo, this.email, this.password).subscribe((res) => {
-      if (res) {
-        this.tokenFx.celebrate('validate', { origin: 'preface', accent: 0xd9b340 });
-        this.proceed.emit();
-      }
-    });
-  }
-
   choosePlan(plan: TodoPlan): void {
     this.tokenFx.celebrate('plan', { origin: 'preface', accent: 0xd9b340, big: true });
     this.selectPlan(plan.code);
@@ -143,8 +115,10 @@ export class TodolistPreface {
       this.proceed.emit();
       return;
     }
-    this.setMode('register');
-    queueMicrotask(() => document.getElementById('preface-email')?.focus());
+    // Sign-in interne supprimé de la préface (« Session open · Signed in »
+    // n'existe plus ici) : l'auth passe par le drawer, comme le bouton
+    // « Open auth » du tableau quand la session est anonyme.
+    this.askAuthPerso();
   }
 
   logout(): void {

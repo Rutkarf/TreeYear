@@ -29,7 +29,7 @@
   <!-- Vue unique = Accueil spatial (Kanban fusionné dans son anneau) :
        plus de bouton « TreeYear Kanban » secondaire, plus de bascule. -->
   <nav class="ty-home-actions" aria-label="Accès rapide — accueil">
-    <button type="button" class="ty-home-action ty-home-action--primary" (click)="openHomeBeside()">⌂ Accueil spatial</button>
+    <button type="button" class="ty-home-action ty-home-action--primary" (click)="openHomeBeside()" title="Réinitialiser la vue : replace tous les panneaux et la caméra à leur position initiale">⌂ Accueil spatial</button>
   </nav>
 }
 
@@ -67,6 +67,7 @@
        permanente (ellipse), aucun frameToggle ne peut l'éteindre —
        le Kanban fusionné vit dans l'anneau autour, pas à sa place. -->
   <app-stairs-canvas
+    #stairsCanvas
     class="ty-world"
     [class.ty-world--center]="centerSpace()"
     (nodeSelect)="onSpatialSelect($event)"

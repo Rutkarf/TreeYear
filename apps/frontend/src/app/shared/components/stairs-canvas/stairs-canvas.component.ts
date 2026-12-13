@@ -51,6 +51,7 @@ import {
   R4v3TokenFxService,
   type TokenFxPulse,
 } from '../../../core/services/r4v3-token-fx.service';
+import { StarConquestJarvisService } from '../../../star-conquest/star-conquest-jarvis.service';
 
 export interface SpatialNode {
   id: string;
@@ -99,7 +100,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   readonly selected = signal<SpatialNode | null>(null);
   readonly hint = signal(
-    'Mini stick on PillzBot · boost · C incarnate · * keyboard · Space jumps',
+    'Mini stick on PillzBot · mic grafted on PillzBot = Jarvis voice · C incarnate · * keyboard · Space jumps',
   );
   readonly modifyMode = signal(false);
   readonly autoOrbit = signal(false);
@@ -165,6 +166,19 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private pillzHopAmp = 0;
   private pillzAccentHex = 0xd9b340;
   private readonly pillzAccentColor = new THREE.Color(0xd9b340);
+  /** Bouton vocal greffé physiquement sur PillzBot : groupe micro + matériaux live. */
+  private readonly jarvis = inject(StarConquestJarvisService);
+  private micGraft?: THREE.Group;
+  private micRing?: THREE.Mesh;
+  private micHeadMat?: THREE.MeshStandardMaterial;
+  private micRingMat?: THREE.MeshStandardMaterial;
+  private micLedMat?: THREE.MeshStandardMaterial;
+  private micLive = false;
+  /** Onde vocale du micro greffé : arcs ))) + ripple, teinte pilotée par l'état Jarvis. */
+  private micWaveArcs: THREE.Mesh[] = [];
+  private micWaveMats: THREE.MeshBasicMaterial[] = [];
+  private micRipple?: THREE.Mesh;
+  private micRippleMat?: THREE.MeshBasicMaterial;
   private readonly pillzReducedMotion = (() => {
     try {
       return (
@@ -347,6 +361,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.pillzPulseSeq = pulse.seq;
       this.triggerPillzPulse(pulse);
     });
+    // Micro greffé sur PillzBot : même état que l'ancien bouton du bandeau
+    // O.V.N.I. (wake-listening/listening/speaking = Jarvis en écoute).
+    effect(() => {
+      const state = this.jarvis.state();
+      const muted = this.jarvis.muted();
+      this.micLive = ['wake-listening', 'listening', 'speaking'].includes(state);
+      this.paintMicGraft(muted);
+    });
   }
 
   ngAfterViewInit() {
@@ -438,7 +460,44 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.flying = true;
     this.incarnateEntered = false;
     this.setOvniMoveView(false);
+    // Vue saine d'accueil : ni orbite automatique, ni mode build fantôme.
+    if (this.autoOrbit()) this.autoOrbit.set(false);
+    if (this.controls) this.controls.autoRotate = false;
+    if (this.modifyMode()) {
+      this.modifyMode.set(false);
+      if (this.ghost) this.ghost.visible = false;
+    }
     this.hint.set('Overview · immersive spatial browsing');
+  }
+
+  /**
+   * Retour à la view d'initialisation (bouton Accueil spatial) : overview
+   * + PillzBot reposé sur son spawn (slot courant), comme au premier
+   * affichage. Le ⌖/R/Home (`resetView`) ne téléporte pas le bot ; ce
+   * reset d'accueil si — la position initiale de l'élément fait partie
+   * de la vue saine à restaurer.
+   */
+  resetHomeView() {
+    this.resetView();
+    if (!this.mino) return;
+    const cur = this.steps[this.current];
+    const pickup = this.r4v3Tokens.spawnCell() ?? this.r4v3Tokens.pickupCell();
+    const spawnX = pickup?.x ?? cur?.position.x;
+    const spawnZ = pickup?.z ?? cur?.position.z;
+    if (spawnX == null || spawnZ == null) return;
+    this.clearMoveTarget();
+    this.mino.position.set(spawnX - 0.42, TY_GROUND_Y + FOOT_Y, spawnZ);
+    this.mino.rotation.y = Math.PI;
+    this.mino.scale.set(1, 1, 1);
+    this.minoFree = true;
+    this.atPickup = true;
+    this.jumpVel = 0;
+    this.grounded = true;
+    this.aimYaw = Math.PI;
+    // Pas de ramassage de jetons fantôme entre l'ancienne et la nouvelle position.
+    this.collectX = Number.NaN;
+    this.collectZ = Number.NaN;
+    if (this.glow) this.glow.position.copy(this.mino.position);
   }
 
   zoomBy(factor: number) {
@@ -804,6 +863,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     pillzPivot.add(body, hornL, hornR);
     mino.add(pillzPivot);
     this.pillzPivot = pillzPivot;
+    // Le bouton vocal (ex-bandeau « Choose Your O.V.N.I. ») est greffé
+    // physiquement sur ce PillzBot du floor : voir buildMicGraft.
+    this.buildMicGraft(pillzPivot);
     mino.name = 'minotor';
     this.mino = mino;
     const cur = this.steps[this.current];
@@ -930,6 +992,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.r4v3Tokens.tick(dt);
       this.refreshDayClockIfNeeded(dt);
       this.applyPillzCelebration(dt);
+      this.applyMicPulse(t);
       this.applyIncarnateChaseCam(dt);
       this.updateBotStickAnchor();
       const boosting =
@@ -1251,6 +1314,20 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.tryClickPosition(ev);
       return;
     }
+    if (entry.node.kind === 'jarvis') {
+      // Clic sur le micro greffé à PillzBot = le bouton vocal Jarvis on/off.
+      const mode = this.jarvis.activateFromClick();
+      this.tokenFx.celebrate('token', { origin: 'ovni', accent: this.NOW });
+      this.selectObject(entry.obj, entry.node, false);
+      this.hint.set(
+        mode === 'off'
+          ? 'Micro O.V.N.I. · Jarvis en pause'
+          : mode === 'unsupported'
+            ? 'Micro O.V.N.I. · voix indisponible dans ce navigateur'
+            : 'Micro O.V.N.I. · Jarvis à votre écoute',
+      );
+      return;
+    }
     if (entry.node.kind === 'ground') {
       this.tryClickPosition(ev);
       const point = this.raycastGround(ev);
@@ -1342,6 +1419,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const name = this.resolveName(hit);
     const entry = this.nodeMap.get(name);
     if (!entry) return;
+    if (entry.node.kind === 'jarvis') {
+      // Les deux clics simples ont déjà basculé Jarvis : juste sélectionner.
+      this.selectObject(entry.obj, entry.node, false);
+      return;
+    }
     const point = entry.node.kind === 'ground' ? this.raycastGround(ev) : null;
     const slotNode = point ? this.daySlotNodeAt(point.x, point.z) : null;
     this.selectObject(entry.obj, slotNode ?? entry.node, true);
@@ -1584,6 +1666,296 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       if (this.selected()?.id === 'minotor') this.selected.set(entry.node);
     }
     this.hint.set(`PillzBot · ${org.scientificName} × ${motif.name} × ${brain.name}`);
+  }
+
+  /**
+   * Greffe physique du bouton vocal sur l'O.V.N.I. du floor (PillzBot) :
+   * plaque boulonnée au flanc du torse, port de câble, bras articulé,
+   * micro studio dans son anneau anti-choc, câble branché dans le torse.
+   * Enfant du pivot de célébration (comme corps/chimère) : il suit facing,
+   * saut et pulses, et survit aux changements de chimère (`applyChimeraPillz`
+   * ne retire que `pillz-chimera`/`pillz-body`/cornes). Cliquer la tête du
+   * micro = le bouton Jarvis on/off, allumé doré quand Jarvis écoute.
+   */
+  private buildMicGraft(pivot: THREE.Group): void {
+    const seg = this.lite ? 6 : 12;
+    const darkMetal = new THREE.MeshStandardMaterial({
+      color: 0x232a33,
+      metalness: 0.85,
+      roughness: 0.35,
+    });
+    const gold = new THREE.MeshStandardMaterial({
+      color: 0xd9b340,
+      metalness: 0.7,
+      roughness: 0.3,
+      emissive: 0xd9b340,
+      emissiveIntensity: 0.25,
+    });
+    const headMat = new THREE.MeshStandardMaterial({
+      color: 0xaec6da,
+      metalness: 0.55,
+      roughness: 0.45,
+      emissive: 0xd9b340,
+      emissiveIntensity: 0.15,
+    });
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0x2b333d,
+      metalness: 0.8,
+      roughness: 0.3,
+      emissive: 0xd9b340,
+      emissiveIntensity: 0.3,
+    });
+    const ledMat = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      emissive: 0x1a598c,
+      emissiveIntensity: 0.7,
+      roughness: 0.4,
+    });
+    const cableMat = new THREE.MeshStandardMaterial({
+      color: 0x11151a,
+      metalness: 0.2,
+      roughness: 0.65,
+    });
+    this.micHeadMat = headMat;
+    this.micRingMat = ringMat;
+    this.micLedMat = ledMat;
+
+    const graft = new THREE.Group();
+    graft.name = 'pillz-mic-jarvis';
+
+    // Plaque de fixation boulonnée sur le flanc droit du torse + port du câble.
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.14), darkMetal);
+    plate.position.set(0.21, -0.02, 0.05);
+    plate.rotation.z = -0.06;
+    graft.add(plate);
+    for (const y of [0.08, -0.12]) {
+      const bolt = new THREE.Mesh(
+        new THREE.SphereGeometry(0.024, seg, Math.max(4, seg - 2)),
+        gold,
+      );
+      bolt.position.set(0.245, y, 0.05);
+      graft.add(bolt);
+    }
+    const port = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.06, seg), darkMetal);
+    port.rotation.z = Math.PI / 2;
+    port.position.set(0.22, -0.17, 0.1);
+    graft.add(port);
+
+    // Bras articulé : plaque → coude → base du micro (joints dorés).
+    const a = new THREE.Vector3(0.24, 0.1, 0.06);
+    const b = new THREE.Vector3(0.36, 0.28, 0.1);
+    const c = new THREE.Vector3(0.3, 0.38, 0.24);
+    graft.add(this.micArmBetween(a, b, 0.028, darkMetal));
+    graft.add(this.micArmBetween(b, c, 0.026, darkMetal));
+    for (const p of [a, b, c]) {
+      const joint = new THREE.Mesh(
+        new THREE.SphereGeometry(0.042, seg, Math.max(4, seg - 2)),
+        gold,
+      );
+      joint.position.copy(p);
+      graft.add(joint);
+    }
+
+    // Micro studio : manche, tête-grille, anneau anti-choc vivant, LED.
+    // Incliné vers la tête de l'O.V.N.I. : c'est SON micro, pas un accessoire flottant.
+    const mic = new THREE.Group();
+    mic.position.copy(c);
+    mic.rotation.set(0.28, 0, -0.38);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.038, 0.2, seg), darkMetal);
+    mic.add(handle);
+    const head = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.075, 0.08, this.lite ? 3 : 6, seg),
+      headMat,
+    );
+    head.position.y = 0.17;
+    mic.add(head);
+    for (const y of [0.12, 0.17, 0.22]) {
+      const grille = new THREE.Mesh(new THREE.TorusGeometry(0.077, 0.007, 6, seg * 2), darkMetal);
+      grille.rotation.x = Math.PI / 2;
+      grille.position.y = y;
+      mic.add(grille);
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.013, 6, seg * 2), ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.17;
+    ring.name = 'pillz-mic-live-ring';
+    mic.add(ring);
+    this.micRing = ring;
+    for (const sx of [-1, 1]) {
+      const fork = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.12, 0.016), darkMetal);
+      fork.position.set(sx * 0.1, 0.1, 0);
+      fork.rotation.z = sx * 0.15;
+      mic.add(fork);
+    }
+    const led = new THREE.Mesh(
+      new THREE.SphereGeometry(0.018, seg, Math.max(4, seg - 2)),
+      ledMat,
+    );
+    led.position.set(0, 0.02, 0.04);
+    mic.add(led);
+    graft.add(mic);
+
+    // Petite onde vocale : 3 arcs ))) centrés sur la tête du micro + anneau
+    // ripple. Au repos elle est pâle et fixe (« clique-moi, je suis le
+    // vocal ») ; quand Jarvis écoute, elle pulse dorée en séquence et
+    // l'anneau s'étend en boucle — le on/off du vocal se voit d'un coup d'œil.
+    const wave = new THREE.Group();
+    wave.name = 'pillz-mic-voice-wave';
+    wave.position.set(0.34, 0.52, 0.32);
+    const arcSpan = Math.PI * 0.95;
+    for (let i = 0; i < 3; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x3f83b8,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false,
+      });
+      const arc = new THREE.Mesh(
+        new THREE.TorusGeometry(0.1 + i * 0.055, 0.011, 6, this.lite ? 16 : 28, arcSpan),
+        mat,
+      );
+      arc.rotation.z = -arcSpan / 2; // arc centré sur +X : forme )))
+      arc.name = `pillz-mic-wave-arc-${i}`;
+      wave.add(arc);
+      this.micWaveArcs.push(arc);
+      this.micWaveMats.push(mat);
+    }
+    const rippleMat = new THREE.MeshBasicMaterial({
+      color: 0xd9b340,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const ripple = new THREE.Mesh(
+      new THREE.TorusGeometry(0.13, 0.008, 6, this.lite ? 20 : 36),
+      rippleMat,
+    );
+    ripple.name = 'pillz-mic-voice-ripple';
+    wave.add(ripple);
+    this.micRipple = ripple;
+    this.micRippleMat = rippleMat;
+    this.micWaveMats.push(rippleMat);
+    graft.add(wave);
+
+    // Câble : du manche du micro, boucle pendante, fiche dans le port du torse.
+    const cableCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.3, 0.3, 0.22),
+      new THREE.Vector3(0.39, 0.1, 0.21),
+      new THREE.Vector3(0.36, -0.09, 0.17),
+      new THREE.Vector3(0.26, -0.16, 0.11),
+    ]);
+    const cable = new THREE.Mesh(
+      new THREE.TubeGeometry(cableCurve, 20, 0.013, this.lite ? 5 : 8),
+      cableMat,
+    );
+    graft.add(cable);
+
+    graft.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) mesh.castShadow = !this.lite;
+    });
+    // L'onde vocale est un signal lumineux, pas un objet : aucune ombre.
+    wave.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) mesh.castShadow = false;
+    });
+    pivot.add(graft);
+    this.micGraft = graft;
+
+    // Zone de clic du bouton physique (sphère invisible sur la tête du micro).
+    const hit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.21, 8, 6),
+      new THREE.MeshBasicMaterial({ visible: false }),
+    );
+    hit.name = 'jarvis-mic';
+    hit.position.set(0.27, 0.5, 0.29);
+    hit.userData['pick'] = true;
+    graft.add(hit);
+    this.registerPick(hit, {
+      id: 'jarvis-mic',
+      kind: 'jarvis',
+      label: 'Micro O.V.N.I.',
+      meta: 'Jarvis voice · grafted on PillzBot · click the mic to toggle — gold wave = listening',
+    });
+    this.paintMicGraft(this.jarvis.muted());
+  }
+
+  private micArmBetween(
+    a: THREE.Vector3,
+    b: THREE.Vector3,
+    radius: number,
+    mat: THREE.Material,
+  ): THREE.Mesh {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius, len, this.lite ? 6 : 10),
+      mat,
+    );
+    mesh.position.copy(a).addScaledVector(dir, 0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return mesh;
+  }
+
+  /** État du micro greffé : doré quand Jarvis écoute/parle, éteint si muté. */
+  private paintMicGraft(muted: boolean): void {
+    if (!this.micHeadMat || !this.micRingMat || !this.micLedMat) return;
+    const on = this.micLive && !muted;
+    this.micHeadMat.emissiveIntensity = on ? 1.1 : muted ? 0.04 : 0.18;
+    this.micRingMat.emissiveIntensity = on ? 1.5 : muted ? 0.08 : 0.3;
+    this.micLedMat.emissive.setHex(muted ? 0x7a2a1e : on ? 0xd9b340 : 0x1a598c);
+    this.micLedMat.emissiveIntensity = on ? 2 : 0.7;
+    // Teinte de l'onde vocale : dorée = Jarvis actif, pâle = en attente du clic.
+    for (const m of this.micWaveMats) {
+      m.color.setHex(on ? 0xd9b340 : muted ? 0x9a5a48 : 0x3f83b8);
+    }
+  }
+
+  /**
+   * Pulsation de l'anneau + onde vocale du micro (par frame).
+   * En écoute : les arcs ))) partent de la tête du micro en séquence
+   * (grandissent + s'estompent) et un anneau ripple s'étend en boucle.
+   * Au repos : onde pâle fixe, à peine respirante — « clique-moi ».
+   * Muté : onde quasi éteinte. Reduced-motion : onde fixe, aucun voyage.
+   */
+  private applyMicPulse(t: number): void {
+    const muted = this.jarvis.muted();
+    const on = this.micLive && !muted;
+    const still = this.pillzReducedMotion;
+    if (this.micRing) {
+      this.micRing.scale.setScalar(on && !still ? 1 + Math.sin(t * 7) * 0.09 : 1);
+    }
+    for (let i = 0; i < this.micWaveArcs.length; i++) {
+      const arc = this.micWaveArcs[i];
+      const mat = arc.material as THREE.MeshBasicMaterial;
+      arc.visible = true;
+      if (on && !still) {
+        const phase = (t * 1.3 + i * 0.24) % 1;
+        arc.scale.setScalar(0.9 + phase * 0.3);
+        mat.opacity = (1 - phase) * 0.95;
+      } else if (on) {
+        arc.scale.setScalar(1);
+        mat.opacity = 0.85;
+      } else if (muted) {
+        arc.scale.setScalar(1);
+        mat.opacity = 0.14;
+      } else {
+        arc.scale.setScalar(1);
+        mat.opacity =
+          (i === 0 ? 0.34 : 0.16) + (still ? 0 : Math.sin(t * 2 + i) * 0.05);
+      }
+    }
+    if (this.micRipple && this.micRippleMat) {
+      if (on && !still) {
+        const phase = (t * 0.85) % 1;
+        this.micRipple.visible = true;
+        this.micRipple.scale.setScalar(0.7 + phase * 1.6);
+        this.micRippleMat.opacity = (1 - phase) * 0.5;
+      } else {
+        this.micRipple.visible = false;
+        this.micRippleMat.opacity = 0;
+      }
+    }
   }
 
   private disposeObject3D(root?: THREE.Object3D) {

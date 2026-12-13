@@ -11,6 +11,7 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { DrawerService, type DrawerEdge } from '../../../core/services/drawer.service';
 import type { DrawerId } from '../../../core/models/models';
 
@@ -61,6 +62,7 @@ const SLOT_INSPECT: Record<
 @Component({
   selector: 'app-bg-shell',
   standalone: true,
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.Default,
   template: `
     <section class="ty-bg-shell" [attr.aria-label]="label || title || null" [attr.data-slot]="slot">
@@ -72,20 +74,34 @@ const SLOT_INSPECT: Record<
           (dblclick)="resetToSlot($event)"
           [attr.title]="chromeTitle"
         >
-          <span
-            class="ty-bg-shell__grip"
-            tabindex="0"
-            role="button"
-            aria-label="Déplacer ce panneau — flèches pour déplacer, Maj + flèches = déplacement rapide"
-            title="Move panel — drag or arrow keys (Shift = fast)"
-            (keydown)="onGripKey($event)"
-          >
-            <i></i><i></i><i></i>
-          </span>
-          <h2 class="ty-bg-shell__title">{{ title }}</h2>
+          @if (!hideGrip) {
+            <span
+              class="ty-bg-shell__grip"
+              tabindex="0"
+              role="button"
+              aria-label="Déplacer ce panneau — flèches pour déplacer, Maj + flèches = déplacement rapide"
+              title="Move panel — drag or arrow keys (Shift = fast)"
+              (keydown)="onGripKey($event)"
+            >
+              <i></i><i></i><i></i>
+            </span>
+          }
+          @if (titleLink) {
+            <a
+              class="ty-bg-shell__title ty-bg-shell__title-link"
+              [class.ty-bg-shell__brand]="brandTitle"
+              [routerLink]="titleLink"
+              >{{ title }}</a
+            >
+          } @else {
+            <h2 class="ty-bg-shell__title" [class.ty-bg-shell__brand]="brandTitle">{{ title }}</h2>
+          }
           @if (chip) {
             <span class="ty-bg-shell__chip">{{ chip }}</span>
           }
+          <span class="ty-bg-shell__chrome-actions">
+            <ng-content select="[bgChromeActions]" />
+          </span>
 <button
             type="button"
             class="ty-bg-shell__tilt"
@@ -289,6 +305,44 @@ const SLOT_INSPECT: Record<
         text-overflow: ellipsis;
         pointer-events: none;
       }
+      /* Marque Fraktur à la place du titre Roboto (haut-gauche) : un seul
+         « TreeYear Resurgence », cliquable vers l'accueil quand titleLink. */
+      /* Actions projetées dans le chrome (ex. boutons de la navbar sur la
+         même ligne que la marque) : enrobage flex qui replie si besoin. */
+      .ty-bg-shell__chrome-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex: 1 1 auto;
+        min-width: 0;
+        /* Ligne unique chrome + actions projetées (navbar) : pas de repli,
+           les enfants se serrent (min-width:0) plutôt que de passer dessous. */
+        flex-wrap: nowrap;
+      }
+      .ty-bg-shell__brand {
+        flex: 0 1 auto;
+        font-family: var(--font-fraktur, 'UnifrakturMaguntia', serif);
+        font-size: 1.35rem;
+        font-weight: 400;
+        letter-spacing: 0.01em;
+        text-transform: none;
+        line-height: 1.1;
+        color: var(--gold-2, #d9b340);
+      }
+      .ty-bg-shell__title-link {
+        pointer-events: auto;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .ty-bg-shell__brand.ty-bg-shell__title-link:hover,
+      .ty-bg-shell__brand.ty-bg-shell__title-link:focus-visible {
+        color: #fff;
+      }
+      .ty-bg-shell__title-link:focus-visible {
+        outline: 2px solid var(--ty-or, #d9b340);
+        outline-offset: 2px;
+        border-radius: 0.2rem;
+      }
       .ty-bg-shell__chip {
         flex-shrink: 0;
         font-size: 0.75rem;
@@ -387,6 +441,12 @@ export class BgShellComponent implements OnInit, OnDestroy {
   @Input() title = '';
   @Input() chip = '';
   @Input() label = '';
+  /** Titre cliquable (routerLink) au lieu d'un h2 inerte — ex. marque accueil. */
+  @Input() titleLink: string | null = null;
+  /** Titre en police Fraktur de la marque, sans uppercase Roboto. */
+  @Input() brandTitle = false;
+  /** Masque la poignée grip du chrome (navbar fusionnée en une ligne). */
+  @Input() hideGrip = false;
 
   free = false;
   dragging = false;
@@ -630,6 +690,13 @@ export class BgShellComponent implements OnInit, OnDestroy {
       this.applyTranslate();
       this.persistTranslate();
     }
+  }
+
+  /** Reset global « Accueil spatial » : ce shell revient à sa géométrie
+   *  initiale de slot (position libre, inclinaison et translate purgés). */
+  @HostListener('window:ty-home-reset-view')
+  onHomeResetView(): void {
+    this.resetToSlot();
   }
 
   resetToSlot(ev?: Event): void {

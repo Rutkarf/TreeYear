@@ -5,7 +5,6 @@ import {
   HostListener,
   OnDestroy,
   ViewChild,
-  computed,
   effect,
   inject,
   input,
@@ -246,10 +245,10 @@ export class OrganismSelectDrawer implements OnDestroy {
   readonly tokenEchoAccent = signal('#1faa56');
   readonly tokenEchoBig = signal(false);
   readonly jarvis = inject(StarConquestJarvisService);
-  /** Écoute/parole Jarvis actives — pilote le bouton micro du bandeau. */
-  readonly jarvisOn = computed(() =>
-    ['wake-listening', 'listening', 'speaking'].includes(this.jarvis.state()),
-  );
+  // Le bouton micro visible n'est plus dans ce bandeau : il est greffé
+  // physiquement sur l'O.V.N.I. PillzBot du floor (stairs-canvas,
+  // buildMicGraft) et pilote le même service. Ici, double-clic / Entrée
+  // sur la scène carrousel (`activateJarvisFromStage`) et Alt+J restent.
   private tokenEchoTimer = 0;
   private lastEchoSeq = 0;
   private stageEl: HTMLCanvasElement | null = null;
@@ -1256,7 +1255,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.activateJarvisFromStage();
   }
 
-  /** Équivalent du tap/Entrée du jeton R4V3 sur la scène OVNI 3D (bouton micro, double-clic, Entrée). */
+  /** Équivalent du tap/Entrée du jeton R4V3 sur la scène OVNI 3D (micro greffé sur PillzBot, double-clic, Entrée). */
   activateJarvisFromStage(): void {
     this.jarvis.activateFromClick();
     this.celebrateBoth('token', this.axisAccent(this.axis()));

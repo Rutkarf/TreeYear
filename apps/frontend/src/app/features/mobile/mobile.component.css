@@ -308,7 +308,8 @@
 }
 
 .shell-peek .shell-body {
-  font-size: 0.72rem;
+  /* Même shell Ubuntu en peek mobile : police −1/3 (0.72rem → 0.48rem). */
+  font-size: calc(0.72rem * 2 / 3);
   overflow: hidden;
   flex: 1 1 auto;
   min-height: 0;

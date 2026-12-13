@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AnalyticsService } from './core/services/analytics.service';
 import { AuthService } from './core/services/auth.service';
@@ -27,6 +27,18 @@ const LEGACY_HOME_MODE_KEY = 'ty.home.mode.v1';
     rechargement / redémarrage navigateur ressuscite les panneaux beside
     par-dessus l'anneau et le panneau Championship redevient invisible. */
 const LAB_SKIPPED_KEY = 'ty-lab-skipped.v1';
+/** Événement global du bouton « Accueil spatial » : chaque composant
+ *  déplaçable/inclinable y remet sa géométrie initiale de slot. */
+const HOME_RESET_EVENT = 'ty-home-reset-view';
+/** Préfixes localStorage des placements persistés (panneaux beside/drawer
+ *  + shells de l'anneau) — purgés au reset pour qu'aucune instance
+ *  recréée ensuite ne restaure une vieille position. */
+const PLACEMENT_STORAGE_PREFIXES = [
+  'ty-dragtilt:',
+  'ty-shell-free:',
+  'ty-shell-tilt:',
+  'ty-shell-translate:',
+];
 /** Cibles intéractives des panneaux beside : un clic dessus reste un clic
     beside (l'anneau redescend), un clic sur le fond lève l'anneau. */
 const BESIDE_INTERACTIVE =
@@ -68,6 +80,7 @@ export class App {
    */
   readonly showHomeActions = computed(() => true);
   private ovniPushed = false;
+  @ViewChild('stairsCanvas') private stairsCanvas?: StairsCanvasComponent;
 
   /** Retour à l'unique Accueil spatial : composition beside diagonale
       (OVNI gauche / ToDoList droite) sur le sol toujours visible, le
@@ -76,6 +89,7 @@ export class App {
       même scène (panneau tâches de l'anneau, déplié dès que le beside
       est parqué en cover via onPrefaceSkipLab). */
   openHomeBeside(): void {
+    this.analytics.track('home_view_reset');
     this.ovni.close();
     this.ovniPushed = false;
     try {
@@ -83,8 +97,40 @@ export class App {
     } catch {
       /* ignore */
     }
+    // Bouton de réinitialisation de la vue : si l'utilisateur a trop
+    // déplacé/incliné les panneaux, on revient à la composition initiale
+    // (celle du premier affichage de l'Accueil spatial), puis on la réaffiche.
+    this.resetPlacements();
     this.preface.showBeside();
     this.setCenterSpace();
+  }
+
+  /**
+   * Reset complet des placements de l'Accueil spatial :
+   * 1. purge localStorage des positions/inclinaisons persistées (avant
+   *    tout re-rendu : les instances recréées ne restaurent rien) ;
+   * 2. instances vivantes via HOME_RESET_EVENT — shells de l'anneau
+   *    (BgShell.resetToSlot) et panneaux beside/drawer (DragTilt.resetAll)
+   *    reviennent à leur géométrie initiale de slot/thème ;
+   * 3. scène sol : caméra en overview, incarnation/build/orbite coupés,
+   *    PillzBot reposé sur son spawn initial ;
+   * 4. anneau revenu à son z initial (plus de surélévation beside).
+   * Ne touche ni à la session, ni aux données, ni à la chimère choisie.
+   */
+  private resetPlacements(): void {
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && PLACEMENT_STORAGE_PREFIXES.some((p) => key.startsWith(p))) keys.push(key);
+      }
+      keys.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      /* stockage indisponible : le reset en mémoire suffit */
+    }
+    window.dispatchEvent(new Event(HOME_RESET_EVENT));
+    this.stairsCanvas?.resetHomeView();
+    this.lowerShellRing();
   }
 
   /**
