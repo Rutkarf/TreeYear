@@ -42,6 +42,10 @@ import { findOrganism } from '../../../organism-select/organism-catalog';
 import { findBrain, findMotif } from '../../../organism-select/hybrid-composition';
 import { buildScientificAvatar } from '../../../organism-select/kingdom-avatars';
 import { StarConquestJarvisService } from '../../../star-conquest/star-conquest-jarvis.service';
+import {
+  R4v3TokenFxService,
+  type TokenFxPulse,
+} from '../../../core/services/r4v3-token-fx.service';
 
 export interface SpatialNode {
   id: string;
@@ -134,6 +138,38 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private readonly jarvis = inject(StarConquestJarvisService);
   /** Cerceau Jarvis autour de PillzBot (enfant du groupe mino : il le suit). */
   private jarvisHoopSpin?: THREE.Group;
+  private jarvisHoopMat?: THREE.MeshStandardMaterial;
+  private pillzHoopAngle = 0;
+  /** Pivot visuel de célébration (ex-jeton R4V3 central) : sous-groupe du
+   *  PillzBot portant corps/cerceau/chimère — le groupe `mino` reste dédié
+   *  au gameplay (facing, squash de saut, caméra chase), jamais touché par
+   *  les pulses. */
+  private pillzPivot?: THREE.Group;
+  private readonly tokenFx = inject(R4v3TokenFxService);
+  private pillzPulseSeq = 0;
+  private pillzSpinFrom = 0;
+  private pillzSpinTo = 0;
+  private pillzSpinCurrent = 0;
+  private pillzSpinStart = 0;
+  private pillzSpinMs = 620;
+  private pillzPopT = 0;
+  private pillzBright = 0;
+  private pillzHopStart = 0;
+  private pillzHopMs = 520;
+  private pillzHopAmp = 0;
+  private pillzAccentHex = 0xd9b340;
+  private readonly pillzAccentColor = new THREE.Color(0xd9b340);
+  private readonly pillzReducedMotion = (() => {
+    try {
+      return (
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      );
+    } catch {
+      return false;
+    }
+  })();
   private glow?: THREE.PointLight;
   private ring?: THREE.Mesh;
   private current = 4;
@@ -269,6 +305,15 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.instrument.selectedMotifId();
       this.instrument.selectedBrainAtlasId();
       this.applyChimeraPillz();
+    });
+    // Relais FX du jeton central R4V3 : PillzBot (l'O.V.N.I. 3D) rejoue
+    // désormais les mêmes célébrations (spin/pop/hop/éclair teinté) que le
+    // jeton d'accueil — même table d'intensités, sur son pivot visuel.
+    effect(() => {
+      const pulse = this.tokenFx.pulse();
+      if (!pulse || pulse.seq === this.pillzPulseSeq) return;
+      this.pillzPulseSeq = pulse.seq;
+      this.triggerPillzPulse(pulse);
     });
   }
 
@@ -705,7 +750,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     hornR.position.set(0.14, 0.44, 0);
     hornR.rotation.z = -0.42;
     const mino = new THREE.Group();
-    mino.add(body, hornL, hornR);
+    // Pivot de célébration ex-jeton central : identité au repos, il ne reçoit
+    // que spin/pop/hop des pulses FX (le facing gameplay reste sur `mino`).
+    const pillzPivot = new THREE.Group();
+    pillzPivot.name = 'pillz-celebration-pivot';
+    pillzPivot.add(body, hornL, hornR);
+    mino.add(pillzPivot);
+    this.pillzPivot = pillzPivot;
     mino.name = 'minotor';
     this.mino = mino;
     const cur = this.steps[this.current];
@@ -787,8 +838,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       hoopPlane.add(star);
     }
     hoopSpin.add(hoopPlane);
-    mino.add(hoopSpin);
+    pillzPivot.add(hoopSpin);
     this.jarvisHoopSpin = hoopSpin;
+    this.jarvisHoopMat = hoopMesh.material as THREE.MeshStandardMaterial;
     this.registerPick(hoopHit, {
       id: 'jarvis-hoop',
       kind: 'jarvis',
@@ -924,6 +976,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.updateGhost(t);
       this.harvestTokens();
       this.r4v3Tokens.tick(dt);
+      this.applyPillzCelebration(dt);
       this.applyIncarnateChaseCam(dt);
       this.updateBotStickAnchor();
       const boosting =
@@ -933,10 +986,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       if (this.mino && this.glow) {
         this.glow.position.copy(this.mino.position);
         // R4V3chain-style boost glow when past walkRing
-        this.glow.intensity = boosting
-          ? 3.2 + Math.sin(t * 14) * 0.85
-          : 1.4 + Math.sin(t * 3.1) * 0.4;
-        this.glow.color.setHex(boosting ? 0xff6040 : this.NOW);
+        this.glow.intensity =
+          (boosting ? 3.2 + Math.sin(t * 14) * 0.85 : 1.4 + Math.sin(t * 3.1) * 0.4) +
+          this.pillzBright * 2.2;
+        if (this.pillzBright > 0.05) {
+          this.glow.color.copy(this.pillzAccentColor);
+        } else {
+          this.glow.color.setHex(boosting ? 0xff6040 : this.NOW);
+        }
       }
       if (this.ring && this.steps[this.current]) {
         const base = this.steps[this.current];
@@ -957,14 +1014,51 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
             rm.emissive.setHex(0xff6040);
           } else {
             this.ring.scale.setScalar(1 + Math.sin(t * 2.1) * 0.05);
-            rm.emissiveIntensity = 0.28 + Math.sin(t * 2.4) * 0.18;
-            rm.emissive.setHex(this.NOW);
+            rm.emissiveIntensity = 0.28 + Math.sin(t * 2.4) * 0.18 + this.pillzBright * 1.2;
+            if (this.pillzBright > 0.05) {
+              rm.emissive.copy(this.pillzAccentColor);
+            } else {
+              rm.emissive.setHex(this.NOW);
+            }
           }
         }
       }
       if (this.jarvisHoopSpin) {
-        // Les étoiles du cerceau orbitent visiblement autour de PillzBot.
-        this.jarvisHoopSpin.rotation.y = t * 0.9;
+        // Cerceau Jarvis : les étoiles orbitent autour de PillzBot, vitesse et
+        // éclat suivent l'état vocal (écoute/speech/thinking/erreur) — l'écho
+        // visuel de l'activation Jarvis, comme le halo du jeton central.
+        const st = this.jarvis.state();
+        let speed = 0.9;
+        let inten = 0.7;
+        if (st === 'wake-listening' || st === 'listening') {
+          speed = 2.4;
+          inten = 1.5 + Math.sin(t * 6) * 0.4;
+        } else if (st === 'speaking') {
+          speed = 1.6;
+          inten = 1.25 + Math.sin(t * 10) * 0.5;
+        } else if (st === 'thinking') {
+          speed = 0.4;
+          inten = 0.95;
+        } else if (st === 'error') {
+          speed = 0.2;
+          inten = 0.5;
+        }
+        if (this.jarvis.muted()) {
+          speed *= 0.35;
+          inten *= 0.5;
+        }
+        this.pillzHoopAngle += dt * speed;
+        this.jarvisHoopSpin.rotation.y = this.pillzHoopAngle;
+        const hoopMat = this.jarvisHoopMat;
+        if (hoopMat) {
+          if (this.pillzBright > 0.05) {
+            hoopMat.emissive.copy(this.pillzAccentColor);
+            hoopMat.emissiveIntensity = inten + this.pillzBright * 1.5;
+          } else {
+            hoopMat.emissive.setHex(st === 'error' ? 0xff5040 : this.NOW);
+            hoopMat.emissiveIntensity = inten;
+          }
+        }
       }
       for (let i = 0; i < this.steps.length; i++) {
         const step = this.steps[i];
@@ -1662,13 +1756,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     const previous = mino.getObjectByName('pillz-chimera');
     if (previous) {
-      mino.remove(previous);
+      // Parent réel (pivot de célébration) : remove() direct ne détacherait pas.
+      previous.parent?.remove(previous);
       this.disposeObject3D(previous);
     }
     for (const name of ['pillz-body', 'pillz-horn-l', 'pillz-horn-r']) {
       const part = mino.getObjectByName(name);
       if (!part) continue;
-      mino.remove(part);
+      part.parent?.remove(part);
       this.disposeObject3D(part);
     }
 
@@ -1704,7 +1799,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       const mesh = obj as THREE.Mesh;
       if (mesh.isMesh) mesh.castShadow = !this.lite;
     });
-    mino.add(chimera);
+    // La chimère monte sur le pivot visuel : elle hérite spin/pop/hop des pulses.
+    (this.pillzPivot ?? mino).add(chimera);
     this.chimeraKey = key;
 
     const entry = this.nodeMap.get('minotor');
@@ -2520,6 +2616,72 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       node = node.parent;
     }
     return false;
+  }
+
+  /**
+   * Célébration ex-jeton central R4V3, même table que `triggerPulse` du jeton :
+   * spin (tours entiers, retour à l'orientation de base), pop, hop, éclair
+   * teinté de l'accent — appliqués au pivot visuel, jamais au groupe gameplay.
+   */
+  private triggerPillzPulse(pulse: TokenFxPulse): void {
+    if (this.disposed || this.pillzReducedMotion) return;
+    const dir = pulse.dir ?? 1;
+    const base =
+      pulse.kind === 'step'
+        ? 0.1
+        : pulse.kind === 'validate' || pulse.kind === 'dice' || pulse.kind === 'plan'
+          ? 0.3
+          : pulse.kind === 'axis' || pulse.kind === 'pick'
+            ? 0.2
+            : 0.16;
+    const turns = Math.min(3, base * 5 * (pulse.big ? 2.1 : 1));
+    const now = performance.now();
+    this.pillzSpinFrom = this.pillzSpinCurrent;
+    this.pillzSpinTo = this.pillzSpinFrom + dir * turns * Math.PI * 2;
+    this.pillzSpinStart = now;
+    this.pillzSpinMs = pulse.big ? 850 : 620;
+    this.pillzPopT = 1;
+    this.pillzBright = pulse.big ? 1.4 : 0.8;
+    this.pillzHopStart = now;
+    this.pillzHopMs = pulse.big ? 850 : 520;
+    this.pillzHopAmp = pulse.big ? 0.3 : 0.15;
+    if (pulse.accent !== undefined) {
+      this.pillzAccentHex = pulse.accent;
+      this.pillzAccentColor.setHex(pulse.accent);
+    }
+  }
+
+  /** Joue spin/pop/hop du pivot PillzBot (appelé chaque frame, avant glow/anneau/cerceau). */
+  private applyPillzCelebration(dt: number): void {
+    const pivot = this.pillzPivot;
+    if (!pivot || this.pillzReducedMotion) return;
+    const now = performance.now();
+    if (this.pillzSpinStart > 0) {
+      const u = Math.min(1, (now - this.pillzSpinStart) / this.pillzSpinMs);
+      const eased = 1 - Math.pow(1 - u, 3);
+      const ang = this.pillzSpinFrom + (this.pillzSpinTo - this.pillzSpinFrom) * eased;
+      pivot.rotation.y = ang;
+      this.pillzSpinCurrent = ang;
+      if (u >= 1) {
+        // Tours entiers : retour exact à l'orientation de base (2π ≡ 0).
+        const twoPi = Math.PI * 2;
+        const norm = ((this.pillzSpinTo % twoPi) + twoPi) % twoPi;
+        pivot.rotation.y = norm;
+        this.pillzSpinCurrent = norm;
+        this.pillzSpinFrom = norm;
+        this.pillzSpinTo = norm;
+        this.pillzSpinStart = 0;
+      }
+    }
+    if (this.pillzPopT > 0.01) {
+      pivot.scale.setScalar(1 + this.pillzPopT * 0.16);
+      this.pillzPopT *= Math.pow(0.9, dt * 60);
+    } else if (pivot.scale.x !== 1) {
+      pivot.scale.setScalar(1);
+    }
+    const hopU = this.pillzHopStart > 0 ? (now - this.pillzHopStart) / this.pillzHopMs : 1;
+    pivot.position.y = hopU < 1 ? Math.sin(hopU * Math.PI) * this.pillzHopAmp : 0;
+    if (this.pillzBright > 0.01) this.pillzBright *= Math.pow(0.92, dt * 60);
   }
 
   /** Clic sur le cerceau autour de PillzBot = mode Jarvis on/off. */

@@ -508,6 +508,21 @@ export class BgShellComponent implements OnInit, OnDestroy {
     this.persist();
   }
 
+  /** Interaction avec un panneau de l'anneau (clic ou focus clavier) :
+      l'anneau passe au premier plan au-dessus des panneaux beside
+      O.V.N.I./ToDoList — sinon Tasks/Chat/Championship, spatialement
+      sous eux, restent couverts là où ils se chevauchent. Un clic sur un
+      panneau beside redescend l'anneau (App.lowerShellRing). */
+  @HostListener('pointerdown')
+  onRingPointerDown(): void {
+    this.raiseRingAboveBesidePanels();
+  }
+
+  @HostListener('focusin')
+  onRingFocusIn(): void {
+    this.raiseRingAboveBesidePanels();
+  }
+
   /** Desktop right-click → inspect drawer. */
   onContextMenu(ev: Event): void {
     const t = ev.target as HTMLElement | null;
@@ -948,7 +963,10 @@ export class BgShellComponent implements OnInit, OnDestroy {
     let height = el.offsetHeight || Number.parseFloat(getComputedStyle(el).height) || 0;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    if (!width || width > vw * 0.55) width = Math.min(vw * 0.22, 16 * 16);
+    // Chat (sw) fait ×3 en largeur (69vw) : plafond relevé pour ce slot seul.
+    const wideChat = this.slot === 'sw';
+    if (!width || width > vw * (wideChat ? 0.72 : 0.55))
+      width = wideChat ? Math.min(vw * 0.69, 52.5 * 16) : Math.min(vw * 0.22, 16 * 16);
     if (!height || height > vh * 0.55) height = Math.min(vh * 0.28, 16 * 14);
     width = Math.max(120, width);
     height = Math.max(48, height);
@@ -963,7 +981,8 @@ export class BgShellComponent implements OnInit, OnDestroy {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     // Keep a usable free size even if a bad measure slipped through
-    this.width = Math.min(this.width, vw * 0.5);
+    // (chat sw : largeur ×3, jusqu'à 69vw — plafond 92vw au lieu de 50vw)
+    this.width = Math.min(this.width, this.slot === 'sw' ? vw * 0.92 : vw * 0.5);
     this.height = Math.min(this.height, vh * 0.5);
     const maxL = Math.max(pad, vw - this.width - pad);
     const maxT = Math.max(pad, vh - this.height - pad);
@@ -1004,6 +1023,17 @@ export class BgShellComponent implements OnInit, OnDestroy {
     el.style.removeProperty('--ty-shell-depth');
     el.style.removeProperty('translate');
     el.style.removeProperty('z-index');
+  }
+
+  /** Lève tout l'anneau (app-shell) au-dessus des panneaux beside
+      (z 70 O.V.N.I. / 30000 préface) tant qu'un beside est présent.
+      L'hôte app-shell est transparent et pointer-events:none : le lever
+      ne masque les beside que sur les rectangles des panneaux eux-mêmes. */
+  private raiseRingAboveBesidePanels(): void {
+    this.bringToFront();
+    if (!document.querySelector('.ty-preface--beside, .fond--beside')) return;
+    const ring = this.host.nativeElement.closest('app-shell') as HTMLElement | null;
+    if (ring) ring.style.zIndex = '31000';
   }
 
   private bringToFront(): void {

@@ -189,7 +189,7 @@ export class DesktopComponent {
     });
   }
 
-  footer(action: string) {
+  navAction(action: string) {
     if (!this.auth.isLoggedIn() && action !== 'auth') {
       this.drawer.show('auth');
       return;

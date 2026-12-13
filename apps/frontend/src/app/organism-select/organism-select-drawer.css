@@ -65,6 +65,18 @@
   align-items: center;
 }
 
+/* Bouton Jarvis visible (point d'entrée vocal explicite, ex-tap du jeton
+   central) : doré + halo quand l'écoute est active, atténué si muté. */
+.jarvis-btn.on {
+  color: var(--gold, #d9b340);
+  border-color: var(--gold, #d9b340);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold, #d9b340) 55%, transparent);
+}
+
+.jarvis-btn.muted {
+  opacity: 0.45;
+}
+
 .titre-bloc {
   grid-column: 1;
   justify-self: start;

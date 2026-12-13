@@ -8,7 +8,9 @@
  *
  * Activation, sans aucun élément visuel ajouté :
  * - voix : `startWakeWord()` (« Jarvis, … » + conversation suivie) ;
- * - clavier : `bindToggleKey()` — Alt+J bascule l'écoute conversationnelle ;
+ * - clavier : `bindToggleKey()` — Alt+J bascule l'écoute conversationnelle,
+ *   lié par `App` (toujours monté) pour survivre au fond galactique
+ *   conditionnel ; le fond ne fait qu'`attach()`/`detachPort()` du port ;
  * - texte : `hear('Jarvis, bilan')` pour tout futur panneau/chat existant.
  *
  * LLM optionnel : `configureLlm(endpoint)` — quand le cerveau local ne
@@ -141,6 +143,16 @@ export class StarConquestJarvisService {
   detach(): void {
     this.voice.stop();
     this.unbindToggleKey();
+    this.port = null;
+    this.lastFocusedId = null;
+  }
+
+  /**
+   * Débranchement du seul port galaxie (fond démonté) : la voix et la touche
+   * Alt+J survivent — leur cycle de vie appartient à `App`, qui est toujours
+   * monté, plus au fond galactique conditionnel.
+   */
+  detachPort(): void {
     this.port = null;
     this.lastFocusedId = null;
   }

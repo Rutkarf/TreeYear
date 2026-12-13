@@ -3,13 +3,20 @@
 <app-bg-shell slot="north" title="TreeYear · Resurgence" chip="NAV" label="Main navigation">
   <header>
     <nav class="navbar ty-nav ty-nav--fit anim-in flex-nowrap px-2 py-1" aria-label="TreeYear main navigation">
-      <div class="container-fluid flex-nowrap align-items-center gap-2 px-0 min-w-0">
+      <div class="container-fluid flex-wrap align-items-center gap-2 px-0 min-w-0">
         <a class="ty-brand navbar-brand text-truncate mb-0 py-0" routerLink="/">TreeYear <span>Resurgence</span></a>
-        <div class="navbar-nav flex-row flex-nowrap">
+        <div class="navbar-nav flex-row flex-wrap min-w-0">
           <a class="nav-link active" routerLink="/dashboard" aria-current="page">Desktop</a>
-          <button type="button" class="nav-link btn btn-link" (click)="footer('slot')">Year</button>
-          <button type="button" class="nav-link btn btn-link" (click)="footer('skuad')">Skuad</button>
-          <button type="button" class="nav-link btn btn-link" (click)="footer('challenge')">Arena</button>
+          <button type="button" class="nav-link btn btn-link" (click)="navAction('slot')">Year</button>
+          <button type="button" class="nav-link btn btn-link" (click)="navAction('skuad')">Skuad</button>
+          <button type="button" class="nav-link btn btn-link" (click)="navAction('challenge')">Arena</button>
+          <!-- Actions ex-footer (dock supprimé) : mêmes boutons, même dispatcher navAction/quickClaim. -->
+          <button type="button" class="nav-link btn btn-link" (click)="navAction('apply')">Apply</button>
+          <button type="button" class="nav-link btn btn-link" (click)="quickClaim()">Claim</button>
+          <button type="button" class="nav-link btn btn-link" (click)="navAction('skuad')">Guild</button>
+          <button type="button" class="nav-link btn btn-link" (click)="navAction('export')">Export</button>
+          <button type="button" class="nav-link btn btn-link" (click)="navAction('export')">PWA</button>
+          <button type="button" class="nav-link btn btn-link" (click)="navAction('settings')">Settings</button>
         </div>
         <div class="ms-auto d-flex align-items-center gap-2 min-w-0">
           <p class="pill-balance mb-0 text-nowrap" title="USER.NBR_M4T3R_BALANCE">
@@ -17,6 +24,11 @@
             <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</span> M4T3R
           </p>
           <span class="meta d-none d-xxl-inline text-nowrap">TREEYEAR · 2027 · Europe/Paris</span>
+          <span class="d-none d-xxl-inline-flex align-items-center gap-2" aria-hidden="true">
+            <span class="code-chip">PLAYER_SEED</span>
+            <span class="code-chip">ASSET_3D×10</span>
+            <span class="meta text-nowrap">Angular · Bootstrap · W3C</span>
+          </span>
         </div>
         <!-- Auth · Session fusionnée horizontalement dans la top bar -->
         <div class="ty-nav-auth" aria-label="Session utilisateur">
@@ -33,13 +45,13 @@
             @if (u.is_demo) {
               <span class="code-chip ty-nav-auth__chip d-none d-xxl-inline">BOL_DEMO</span>
             }
-            <button type="button" class="btn btn-sm btn-ghost ty-nav-auth__action" (click)="footer('auth')">Sign out</button>
+            <button type="button" class="btn btn-sm btn-ghost ty-nav-auth__action" (click)="navAction('auth')">Sign out</button>
           } @else {
             <span class="ty-nav-auth__id">
               <span class="ty-nav-auth__name">Visitor</span>
               <span class="ty-nav-auth__mail">non connecté</span>
             </span>
-            <button type="button" class="btn btn-sm btn-ghost ty-nav-auth__action" (click)="footer('auth')">Sign in</button>
+            <button type="button" class="btn btn-sm btn-ghost ty-nav-auth__action" (click)="navAction('auth')">Sign in</button>
             <a class="btn btn-sm btn-ghost ty-nav-auth__action text-decoration-none" routerLink="/register">Register</a>
           }
         </div>
@@ -155,7 +167,7 @@
                   <p class="meta mb-0">Champion</p>
                 </div>
               </div>
-              <button type="button" class="btn btn-sm btn-gold" (click)="footer('challenge')">Start CHALLENGE</button>
+              <button type="button" class="btn btn-sm btn-gold" (click)="navAction('challenge')">Start CHALLENGE</button>
             </div>
             <div class="ty-line">
               <span class="meta text-truncate">Wager 1–100 · slots done · Open</span>
@@ -216,25 +228,6 @@
     </div>
   </div>
 </main>
-
-<app-bg-shell slot="dock" title="TreeYear actions" chip="FOOTER" label="Action bar">
-  <footer class="ty-footer ty-footer--fit anim-in d5">
-    <nav class="ty-line flex-nowrap" aria-label="TreeYear actions">
-      <button type="button" class="nav-link btn btn-link active" (click)="footer('apply')">Apply</button>
-      <button type="button" class="nav-link btn btn-link" (click)="quickClaim()">Claim</button>
-      <button type="button" class="nav-link btn btn-link" (click)="footer('skuad')">Skuad</button>
-      <button type="button" class="nav-link btn btn-link" (click)="footer('skuad')">Guild</button>
-      <button type="button" class="nav-link btn btn-link" (click)="footer('export')">Export</button>
-      <button type="button" class="nav-link btn btn-link" (click)="footer('export')">PWA</button>
-      <button type="button" class="nav-link btn btn-link" (click)="footer('settings')">Settings</button>
-    </nav>
-    <div class="ty-line ty-line--end d-none d-xxl-flex" aria-hidden="true">
-      <span class="code-chip">PLAYER_SEED</span>
-      <span class="code-chip">ASSET_3D×10</span>
-      <span class="meta text-nowrap">Angular · Bootstrap · W3C</span>
-    </div>
-  </footer>
-</app-bg-shell>
 
 @if (ty.toast(); as msg) {
   <div class="toast-claim show" role="status" aria-live="polite">{{ msg }}</div>

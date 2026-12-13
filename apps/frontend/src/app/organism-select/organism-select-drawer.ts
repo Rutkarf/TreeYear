@@ -5,6 +5,7 @@ import {
   HostListener,
   OnDestroy,
   ViewChild,
+  computed,
   effect,
   inject,
   input,
@@ -56,6 +57,7 @@ import {
 } from './hybrid-composition';
 import { InstrumentStore } from '../core/instrument.store';
 import { R4v3TokenFxService, type TokenFxKind } from '../core/services/r4v3-token-fx.service';
+import { StarConquestJarvisService } from '../star-conquest/star-conquest-jarvis.service';
 import { DragTiltDirective } from '../core/directives/drag-tilt.directive';
 
 type RankQueryMap = Record<TaxonRank, string>;
@@ -238,8 +240,16 @@ export class OrganismSelectDrawer implements OnDestroy {
 
   private readonly store = inject(InstrumentStore);
   private readonly tokenFx = inject(R4v3TokenFxService);
-  /** Écho visuel quand le jeton central / la préface répond à une action. */
+  /** Écho visuel quand PillzBot / la préface répond à une action. */
   readonly tokenEcho = signal(false);
+  /** Teinte + ampleur du dernier écho (accent/pulse big du relais FX). */
+  readonly tokenEchoAccent = signal('#1faa56');
+  readonly tokenEchoBig = signal(false);
+  readonly jarvis = inject(StarConquestJarvisService);
+  /** Écoute/parole Jarvis actives — pilote le bouton micro du bandeau. */
+  readonly jarvisOn = computed(() =>
+    ['wake-listening', 'listening', 'speaking'].includes(this.jarvis.state()),
+  );
   private tokenEchoTimer = 0;
   private lastEchoSeq = 0;
   private stageEl: HTMLCanvasElement | null = null;
@@ -351,16 +361,30 @@ export class OrganismSelectDrawer implements OnDestroy {
       if (!this.show()) this.browsed.set(false);
       else if (this.phase() !== 'settled') this.browsed.set(true);
     });
-    // Retour du jeton : quand le jeton central ou la préface célèbre,
-    // la scène OVNI fait écho (halo) — l'animation voyage dans les deux sens.
+    // Retour des pulses : quand PillzBot ou la préface célèbre,
+    // la scène OVNI fait écho (halo teinté + célébration 3D du carrousel,
+    // mêmes durées que le jeton : 620 ms, 850 ms en big) — l'animation
+    // voyage dans les deux sens.
     effect(() => {
       const pulse = this.tokenFx.pulse();
       if (!pulse || pulse.seq === this.lastEchoSeq) return;
       this.lastEchoSeq = pulse.seq;
       if (pulse.origin === 'ovni' || pulse.origin === 'carousel') return;
+      if (pulse.accent !== undefined) {
+        this.tokenEchoAccent.set(`#${pulse.accent.toString(16).padStart(6, '0')}`);
+      }
+      this.tokenEchoBig.set(pulse.big);
       this.tokenEcho.set(true);
+      this.carousel?.celebrateToken(
+        pulse.accent ?? this.axisAccent(this.axis()),
+        pulse.big,
+        pulse.dir ?? 1,
+      );
       window.clearTimeout(this.tokenEchoTimer);
-      this.tokenEchoTimer = window.setTimeout(() => this.tokenEcho.set(false), 650);
+      this.tokenEchoTimer = window.setTimeout(
+        () => this.tokenEcho.set(false),
+        pulse.big ? 850 : 620,
+      );
     });
     let prevOpen = false;
     effect(() => {
@@ -1227,8 +1251,15 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.syncFromCarousel();
   }
 
+  /** Double-clic sur la scène 3D OVNI = tap du jeton central : Jarvis on/off. */
   onCanvasDblClick(): void {
-    return;
+    this.activateJarvisFromStage();
+  }
+
+  /** Équivalent du tap/Entrée du jeton R4V3 sur la scène OVNI 3D (bouton micro, double-clic, Entrée). */
+  activateJarvisFromStage(): void {
+    this.jarvis.activateFromClick();
+    this.celebrateBoth('token', this.axisAccent(this.axis()));
   }
 
   /** Le carrousel reste un aperçu. La chimère se compose uniquement avec les dés. */
@@ -1286,6 +1317,10 @@ export class OrganismSelectDrawer implements OnDestroy {
       ev.preventDefault();
       this.playChevron('prev');
       this.prev();
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      // Comme sur le jeton central : Entrée/Espace active Jarvis.
+      ev.preventDefault();
+      this.activateJarvisFromStage();
     }
   }
 
@@ -1499,7 +1534,7 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.carousel.resize();
   }
 
-  /** Carrousel neuf + relais pas → jeton central (relais OVNI ↔ token). */
+  /** Carrousel neuf + relais pas → PillzBot (relais OVNI ↔ FX). */
   private makeCarousel(): OrganismCarousel {
     const carousel = new OrganismCarousel();
     carousel.onStep = (dir, accent) => {
@@ -1516,7 +1551,7 @@ export class OrganismSelectDrawer implements OnDestroy {
 
   /**
    * Célébration complète d'une action OVNI : le token du carrousel pop
-   * sur place ET le jeton central (couloir beside) rejoue l'impulsion.
+   * sur place ET PillzBot (O.V.N.I. 3D) rejoue l'impulsion via le relais FX.
    */
   private celebrateBoth(
     kind: TokenFxKind,

@@ -104,7 +104,8 @@ export class ParticleBackgroundComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.jarvis.detach();
+    // Seul le port galaxie est débranché : voix + Alt+J appartiennent à App.
+    this.jarvis.detachPort();
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
     cancelAnimationFrame(this.resizeRafId);
@@ -228,7 +229,8 @@ export class ParticleBackgroundComponent implements OnDestroy {
         currentVizMode: () => this.graph?.getVisualizationMode() ?? 'hybrid',
         currentQuestId: () => this.graph?.getFocusId() ?? null,
       });
-      this.jarvis.bindToggleKey();
+      // Alt+J / wake-word : liés par App (toujours monté), pas par ce fond
+      // conditionnel — sinon Jarvis meurt quand le graphe est démonté.
       this.relayout();
       requestAnimationFrame(() => {
         if (this.disposed) return;

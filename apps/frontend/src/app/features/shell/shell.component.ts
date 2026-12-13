@@ -1,11 +1,10 @@
-import { Component, HostBinding, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { DesktopComponent } from '../desktop/desktop.component';
 import { MobileComponent } from '../mobile/mobile.component';
 import { DrawerService } from '../../core/services/drawer.service';
-import { PrefaceEntryService } from '../../preface/preface-entry.service';
 
 @Component({
   selector: 'app-shell',
@@ -65,34 +64,13 @@ import { PrefaceEntryService } from '../../preface/preface-entry.service';
   ],
 })
 export class ShellComponent implements OnInit {
-  private readonly preface = inject(PrefaceEntryService);
-
-  /** Accueil spatial : ce shell est le fond global inerte derrière les
-      panneaux beside — ni focusable ni exposé aux AT. Hors beside (ou
-      masqué en plat), comportement normal. */
-  @HostBinding('attr.inert')
-  get inertAttr(): string | null {
-    return this.preface.beside() ? '' : null;
-  }
-
-  @HostBinding('attr.aria-hidden')
-  get ariaHiddenAttr(): string | null {
-    return this.preface.beside() ? 'true' : null;
-  }
-
-  /** Atténuation du fond en Accueil spatial, en style inline (cascade
-      déterministe, insensible à l'ordre des feuilles du dev-server) :
-      le /dashboard reste présent derrière les panneaux beside sans
-      rivaliser avec eux. */
-  @HostBinding('style.opacity')
-  get bgOpacity(): string | null {
-    return this.preface.beside() ? '0.68' : null;
-  }
-
-  @HostBinding('style.filter')
-  get bgFilter(): string | null {
-    return this.preface.beside() ? 'saturate(0.8) brightness(0.82)' : null;
-  }
+  /* Anneau TOUJOURS interactif, y compris en beside (panneaux O.V.N.I. /
+     ToDoList au premier plan) : ni inert, ni aria-hidden, ni atténuation
+     opacity/filter — Tasks, Chat et Championship/CentralArena restent
+     accessibles et lisibles dès l'accueil. La hiérarchie visuelle se joue
+     sur l'empilement seul : beside au-dessus au repos, anneau levé dès
+     interaction (BgShellComponent.raiseRingAboveBesidePanels, redescendu
+     par App.lowerShellRing au clic sur un panneau beside). */
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

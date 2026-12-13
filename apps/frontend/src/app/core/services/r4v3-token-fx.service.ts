@@ -30,12 +30,12 @@ export interface TokenFxPulse {
 }
 
 /**
- * Relais d'animation OVNI ↔ jeton R4V3.
+ * Relais d'animation OVNI ↔ PillzBot (ex-jeton R4V3 central, supprimé).
  *
  * Le tiroir O.V.N.I. (gauche), le panneau ToDoList (droite) et le carrousel 3D
- * publient leurs actions ici ; le jeton d'accueil central
- * (`app-r4v3-home-token`) les rejoue en spin boosté + pop + hop + éclair,
- * et le tiroir fait écho aux pulses venus du jeton / de la préface
+ * publient leurs actions ici ; PillzBot (l'O.V.N.I. 3D de la scène sol) et la
+ * scène OVNI du tiroir les rejouent en spin boosté + pop + hop + éclair,
+ * et le tiroir fait écho aux pulses venus de la préface
  * (halo de la scène). Avant ce relais, seule la descente du bouton vert
  * de l'écran d'appel animait un jeton : les actions OVNI ne le touchaient pas.
  */

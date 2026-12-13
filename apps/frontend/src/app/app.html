@@ -1,13 +1,14 @@
 @if (particleBackgroundVisible()) {
   <app-particle-background />
 }
-<app-r4v3-home-token [show]="homeTokenVisible()" />
 <app-todolist-preface
   [show]="preface.open()"
   [phase]="preface.phase()"
   [cover]="preface.cover()"
   [beside]="preface.beside()"
   (proceed)="onPrefaceProceed()"
+  (pointerdown)="lowerShellRing()"
+  (focusin)="lowerShellRing()"
 />
 <app-organism-select-drawer
   [show]="ovni.open()"
@@ -18,18 +19,17 @@
   (ferme)="onChimeraClosed()"
   (skipLab)="onPrefaceSkipLab()"
   (continueToOvni)="onPrefaceProceed()"
+  (pointerdown)="lowerShellRing()"
+  (focusin)="lowerShellRing()"
 />
 
 @if (showHomeActions()) {
   <!-- Vue unique = Accueil spatial (Kanban fusionné dans son anneau) :
        plus de bouton « TreeYear Kanban » secondaire, plus de bascule. -->
   <nav class="ty-home-actions" aria-label="Accès rapide — accueil">
-    <button type="button" class="ty-home-action" (click)="openOvniFromHome()">Choose Your O.V.N.I.</button>
     <button type="button" class="ty-home-action ty-home-action--primary" (click)="openHomeBeside()">⌂ Accueil spatial</button>
   </nav>
 }
-
-<app-task-virtual (leaveScene)="closeCenter()" />
 
 <!--
   External rear plane (hole = PillzBot circle).

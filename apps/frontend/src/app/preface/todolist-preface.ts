@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
+import { DrawerService } from '../core/services/drawer.service';
 import { TasksService } from '../core/services/tasks.service';
 import { TreeYearService } from '../core/services/treeyear.service';
 import { DragTiltDirective } from '../core/directives/drag-tilt.directive';
@@ -42,8 +43,10 @@ export class TodolistPreface {
   readonly auth = inject(AuthService);
   readonly tasks = inject(TasksService);
   readonly ty = inject(TreeYearService);
-  /** Relais d'animation : les actions de la préface célèbrent le jeton central. */
+  /** Relais d'animation : les actions de la préface célèbrent PillzBot / la scène OVNI. */
   private readonly tokenFx = inject(R4v3TokenFxService);
+  /** Fusion « CRUD perso » : même tiroir auth que le panneau PillzBit d'origine. */
+  private readonly drawer = inject(DrawerService);
 
   readonly profiles = TODO_PROFILES;
   readonly mode = signal<'login' | 'register'>('login');
@@ -311,6 +314,104 @@ export class TodolistPreface {
       this.pendingDelete.set(null);
       if (res) this.tokenFx.celebrate('clear', { origin: 'preface', accent: 0xd9b340, dir: -1 });
       if (res && this.editingId() === id) this.cancelForm();
+    });
+  }
+
+  // ── « Tasks · CRUD perso » (ex-panneau PillzBit app-task-virtual, supprimé :
+  // tout son contenu est intégré ici dans ToDoList) ──
+  // Reprend telle quelle la logique du panneau PillzBit d'origine (poignée
+  // repliable, création rapide toujours visible, édition inline dans la
+  // ligne, détail repliable, suppression par confirm()), avec ses propres
+  // signaux/champs préfixés « perso » pour ne pas collisionner avec le
+  // formulaire du tableau (tTitle… editingId).
+  readonly persoOpen = signal(false);
+  readonly persoDetail = signal<number | null>(null);
+  readonly persoEditing = signal<number | null>(null);
+
+  // Création rapide perso — reset titre/échéance après succès, comme l'original.
+  persoTitle = '';
+  persoStatus: TaskStatus = 'A_FAIRE';
+  persoPriority: TaskPriority = 'MOYENNE';
+  persoDue = '';
+
+  // Édition inline perso (formulaire dans la ligne, pas le formulaire du haut).
+  persoEditTitle = '';
+  persoEditStatus: TaskStatus = 'A_FAIRE';
+  persoEditPriority: TaskPriority = 'MOYENNE';
+  persoEditDue = '';
+
+  /** Poignée PillzBit d'origine : ouvrir recharge tâches + slot courant si besoin. */
+  togglePerso(): void {
+    const next = !this.persoOpen();
+    this.persoOpen.set(next);
+    if (next && this.auth.isLoggedIn()) {
+      if (this.tasks.tasks().length === 0) this.tasks.load().subscribe();
+      if (!this.ty.currentSlot()) this.ty.loadCurrent().subscribe();
+    }
+  }
+
+  /** Équivalent preface de askAuth() PillzBit : le tiroir auth (pas de scène à quitter ici). */
+  askAuthPerso(): void {
+    this.drawer.show('auth');
+  }
+
+  createPersoTask(): void {
+    if (!this.auth.isLoggedIn()) {
+      this.askAuthPerso();
+      return;
+    }
+    if (!this.persoTitle.trim()) return;
+    this.tasks
+      .create({
+        title: this.persoTitle.trim(),
+        status: this.persoStatus,
+        priority: this.persoPriority,
+        due_date: this.persoDue || null,
+      })
+      .subscribe((res) => {
+        if (res) {
+          this.persoTitle = '';
+          this.persoDue = '';
+        }
+      });
+  }
+
+  togglePersoDetail(task: Task): void {
+    this.persoDetail.update((id) => (id === task.id ? null : task.id));
+  }
+
+  startPersoEdit(task: Task): void {
+    this.persoEditing.set(task.id);
+    this.persoEditTitle = task.title;
+    this.persoEditStatus = task.status;
+    this.persoEditPriority = task.priority;
+    this.persoEditDue = task.due_date || '';
+  }
+
+  savePersoEdit(task: Task): void {
+    const title = this.persoEditTitle.trim();
+    if (!title) return;
+    this.tasks
+      .update(task.id, {
+        title,
+        status: this.persoEditStatus,
+        priority: this.persoEditPriority,
+        due_date: this.persoEditDue || null,
+      })
+      .subscribe((res) => {
+        if (res) this.persoEditing.set(null);
+      });
+  }
+
+  cancelPersoEdit(): void {
+    this.persoEditing.set(null);
+  }
+
+  deletePersoTask(task: Task): void {
+    if (!confirm(`Supprimer « ${task.title} » ?`)) return;
+    this.tasks.remove(task.id).subscribe((res) => {
+      if (res && this.persoEditing() === task.id) this.persoEditing.set(null);
+      if (res && this.persoDetail() === task.id) this.persoDetail.set(null);
     });
   }
 

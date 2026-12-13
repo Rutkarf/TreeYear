@@ -1090,8 +1090,9 @@
   }
 }
 
-/* Vue existante embarquée sous le tableau GitHub : jamais dépliée par
-   défaut, elle ne touche ni le dessus (split restauré) ni le tableau. */
+/* Vue existante embarquée sous le tableau GitHub : dépliée par défaut
+   depuis la fusion « Tasks · CRUD » dans la ToDoList (repliable via le
+   summary), ses hauteurs bornées laissent le tableau au-dessus intact. */
 .ty-board__legacy {
   margin-top: 0.65rem;
 }
@@ -1104,4 +1105,200 @@
 .ty-board__legacy-wrap {
   height: 26rem;
   margin-top: 0.4rem;
+}
+
+/* « Tasks · CRUD perso » (ex-app-task-virtual intégré à ToDoList) : section
+   repliable dans le panneau du tableau — mêmes grilles .task-item
+   globales, seul scroll interne = la liste plate (bornée, comme
+   .ty-board__cards). En « beside » la hauteur est absorbée par le
+   flex du panel (le Kanban rétrécit, rien n'est tronqué). */
+.ty-perso__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  cursor: grab;
+}
+
+.ty-perso__head .min-w-0 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ty-perso__handle {
+  flex: 0 0 auto;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ty-perso__body {
+  padding: 0 0.75rem 0.75rem;
+}
+
+.ty-perso__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 0.15rem;
+}
+
+/* Repris de l'ex-task-virtual.component.css (.ty-task-virtual .task-item). */
+.ty-perso__item {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+@media (min-width: 1200px) {
+  .ty-preface--beside .ty-perso {
+    flex: 0 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ty-preface--beside .ty-perso__list {
+    max-height: 12rem;
+  }
+
+  /* task-board déplié en « beside » : le wrap devient un flex-item
+     rétrécissable à scroll interne, au lieu de déborder du panel-clip. */
+  .ty-preface--beside .ty-board__legacy {
+    flex: 0 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ty-preface--beside .ty-board__legacy-wrap {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 6rem;
+    overflow: auto;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ty-perso__list {
+    max-height: 14rem;
+  }
+}
+
+/*
+ * Scroll global du component + scrolls internes (fusion ToDoList).
+ * ---------------------------------------------------------------
+ * Global : le contenu déborde verticalement dans le component et se
+ * parcourt au scroll du panneau — (dialogue) .ty-preface overflow-y:auto
+ * avec stage en hauteur naturelle, centrée sûrement (margin-block:auto :
+ * centrée s'il reste de la place, haut atteignable sinon, jamais clipée) ;
+ * (beside) le cadre .ty-preface--beside garde son clipping de perspective
+ * MAIS le stage redevient un conteneur scrollable (overflow-y:auto) en
+ * hauteur naturelle, au lieu du palier « no-scroll réel » ≥1200px
+ * ci-dessus (stage flex height:100% overflow:hidden, split/board en
+ * flex:1 compressibles) : hero/split/board repassent en flux bloc/colonne
+ * non compressés, donc tout le contenu fusionné (perso + Kanban +
+ * task-board déplié) est atteignable au scroll global.
+ * Internes : chaque zone dense conserve son propre scroll borné
+ * (colonnes .ty-board__cards, liste .ty-perso__list, wrap
+ * .ty-board__legacy-wrap et, dedans, les listes de app-task-board),
+ * avec overscroll-behavior:contain pour ne pas chaîner au fond spatial.
+ * Le mode cover (inerte, derrière la scène) et le phone beside
+ * (flux naturel dans la page) sont exclus inchangés.
+ */
+.ty-preface:not(.ty-preface--beside):not(.ty-preface--cover) {
+  align-items: flex-start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.ty-preface:not(.ty-preface--beside):not(.ty-preface--cover) .ty-preface__stage {
+  flex: 0 0 auto;
+  max-height: none;
+  overflow: visible;
+  margin-block: auto;
+}
+
+.ty-preface--beside .ty-preface__stage {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+@media (min-width: 1200px) {
+  .ty-preface--beside .ty-preface__stage {
+    display: block;
+    height: auto;
+    max-height: 100%;
+  }
+
+  .ty-preface--beside .ty-preface__hero {
+    margin-bottom: 0.6rem;
+  }
+
+  .ty-preface--beside .ty-preface__split {
+    flex: none;
+    min-height: 0;
+  }
+
+  .ty-preface--beside .ty-preface__split > section:first-child,
+  .ty-preface--beside .ty-preface__split > section:last-child {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  .ty-preface--beside .ty-preface__board {
+    flex: none;
+    display: block;
+    min-height: 0;
+    margin-top: 0.6rem;
+  }
+
+  .ty-preface--beside .ty-preface__board > section {
+    display: block;
+    min-height: 0;
+  }
+
+  .ty-preface--beside .ty-preface__board .panel {
+    display: block;
+    min-height: 0;
+  }
+
+  .ty-preface.ty-preface--beside .ty-preface__board .panel-b {
+    display: block;
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .ty-preface--beside .ty-board {
+    flex: none;
+    min-height: 0;
+  }
+
+  .ty-preface--beside .ty-board__legacy {
+    display: block;
+    flex: none;
+    min-height: 0;
+  }
+
+  .ty-preface--beside .ty-board__legacy-wrap {
+    height: min(26rem, 60dvh);
+    flex: none;
+  }
+}
+
+/* Zones internes : scroll borné propre à chacune, sans chaîner au scroll global. */
+.ty-board__cards,
+.ty-perso__list,
+.ty-board__legacy-wrap {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }

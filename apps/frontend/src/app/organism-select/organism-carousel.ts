@@ -66,7 +66,7 @@ export class OrganismCarousel {
   // sur une pièce gravée « R4V3 » (à la place de l'ancien socle cylindrique,
   // même position). Célébration aux validations/pas : les pièces tournent
   // en plateau, celle du centre poppe. Le tiroir branche `onStep` pour
-  // relayer chaque pas au jeton central (animation OVNI ↔ token).
+  // relayer chaque pas à PillzBot (animation OVNI ↔ FX).
   onStep: ((dir: 1 | -1, accent: number) => void) | null = null;
   private readonly tokenAccent = new THREE.Color(0x1faa56);
   private tokenAccentHex = 0x1faa56;
@@ -554,8 +554,8 @@ export class OrganismCarousel {
    * Célébration des pièces-socles : spin boosté des plateaux dans le sens
    * demandé, pop de la pièce centrale et bouffée de fumée au socle central.
    * Appelée par les validations (boutons verts « Confirmer »), les dés, les
-   * pas de carrousel et l'entrée au labo. Le token central d'accueil reçoit
-   * la même impulsion via le relais du tiroir (`onStep` / célébrations).
+   * pas de carrousel et l'entrée au labo. PillzBot reçoit la même impulsion
+   * via le relais du tiroir (`onStep` / célébrations).
    */
   celebrateToken(accentHex: number, big = false, dir: 1 | -1 = 1): void {
     if (this.disposed) return;

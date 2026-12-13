@@ -7,13 +7,12 @@ import {
   SpatialNode,
   StairsCanvasComponent,
 } from './shared/components/stairs-canvas/stairs-canvas.component';
-import { TaskVirtualComponent } from './shared/components/task-virtual/task-virtual.component';
 import { OrganismSelectDrawer } from './organism-select/organism-select-drawer';
 import { OvniEntryService } from './organism-select/ovni-entry.service';
 import { TodolistPreface } from './preface/todolist-preface';
 import { PrefaceEntryService } from './preface/preface-entry.service';
 import { ParticleBackgroundComponent } from './star-conquest/particle-background';
-import { R4v3HomeTokenComponent } from './star-conquest/r4v3-home-token';
+import { StarConquestJarvisService } from './star-conquest/star-conquest-jarvis.service';
 
 /**
  * Accueil Spatial = vue UNIQUE conservée.
@@ -26,13 +25,14 @@ import { R4v3HomeTokenComponent } from './star-conquest/r4v3-home-token';
 const LEGACY_HOME_MODE_KEY = 'ty.home.mode.v1';
 
 @Component({
-  imports: [RouterOutlet, StairsCanvasComponent, TaskVirtualComponent, OrganismSelectDrawer, TodolistPreface, ParticleBackgroundComponent, R4v3HomeTokenComponent],
+  imports: [RouterOutlet, StairsCanvasComponent, OrganismSelectDrawer, TodolistPreface, ParticleBackgroundComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
 export class App {
   private readonly spatial = inject(SpatialBus);
+  private readonly jarvis = inject(StarConquestJarvisService);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly router = inject(Router);
   private readonly analytics = inject(AnalyticsService);
@@ -48,9 +48,6 @@ export class App {
       (swap-ground supprimé) : le graphe Jarvis ne reprend jamais le
       couloir en cumul — jamais de cumul des deux fonds. */
   readonly particleBackgroundVisible = computed(() => this.preface.beside() && !this.centerSpace());
-  /** Jeton STL R4V3 au centre exact du graphe Jarvis sur l'accueil beside :
-      visible immédiatement dès le beside, sans séquence préalable. */
-  readonly homeTokenVisible = computed(() => this.preface.beside());
   /** Continue déverrouille le carrousel même sans session. */
   private readonly ovniReleased = signal(false);
 
@@ -63,12 +60,6 @@ export class App {
    */
   readonly showHomeActions = computed(() => true);
   private ovniPushed = false;
-
-  openOvniFromHome(): void {
-    this.ovni.unlock();
-    this.ovniPushed = true;
-    history.pushState({ ty: 'ovni' }, '', location.href);
-  }
 
   /** Retour à l'unique Accueil spatial : composition beside diagonale
       (OVNI gauche / ToDoList droite) sur le sol toujours visible, le
@@ -123,13 +114,16 @@ export class App {
   }
 
   constructor() {
+    // Jarvis global : Alt+J / wake-word liés ici (App toujours monté), jamais
+    // par le fond galactique conditionnel — la voix survit à son démontage.
+    this.jarvis.bindToggleKey();
     // Télémétrie d'erreurs minimale (AUD-29) : message tronqué, aucune donnée perso.
     window.addEventListener('error', (ev) => {
       this.analytics.track('client_error', { msg: String(ev.message ?? 'error').slice(0, 80) });
     });
     // Vue unique = Accueil spatial, toujours : composition beside
-    // diagonale au boot (OVNI gauche / ToDoList droite, jeton STL centré
-    // entre les deux) sur le sol PillzBot, centre spatial actif dès le
+    // diagonale au boot (OVNI gauche / ToDoList droite, couloir central
+    // libre sur le sol PillzBot), centre spatial actif dès le
     // premier paint. L'ancien mode « dashboard plat » (Kanban secondaire)
     // est abandonné : clé legacy nettoyée, jamais relue.
     try {
@@ -163,12 +157,6 @@ export class App {
     this.host.nativeElement.classList.add('ty-center-space');
   }
 
-  /** Quitter la scène virtuelle (task-virtual) ne ferme plus le centre :
-      on reste dans l'Accueil spatial, sol toujours visible. */
-  closeCenter() {
-    this.setCenterSpace();
-  }
-
   /** Session ouverte ou Continue : le carrousel O.V.N.I. devient sélectionnable. */
   onPrefaceProceed(): void {
     this.analytics.track('preface_continue');
@@ -191,5 +179,14 @@ export class App {
   onChimeraClosed(): void {
     this.ovniPushed = false;
     this.ovni.close();
+  }
+
+  /** Clic/focus sur un panneau beside (O.V.N.I. ou préface) : l'anneau
+      (/dashboard Tasks/Chat/Championship) redescend derrière eux — il ne
+      repasse au premier plan qu'à la prochaine interaction avec lui
+      (BgShellComponent.raiseRingAboveBesidePanels). */
+  lowerShellRing(): void {
+    const ring = document.querySelector('app-shell') as HTMLElement | null;
+    ring?.style.removeProperty('z-index');
   }
 }
