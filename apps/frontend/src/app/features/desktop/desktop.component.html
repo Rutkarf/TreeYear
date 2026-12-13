@@ -65,9 +65,9 @@
          désormais toute la bande haute. -->
     <!-- Championship + Arena fusionnés : un seul panneau sur le fond blanc (ellipse) -->
     <div class="col-12 d-flex min-w-0 min-h-0">
-    <app-bg-shell slot="east" title="Championship · Arena 5+1" chip="LB" label="Championship and Arena merged panel">
+    <app-bg-shell slot="east" title="Championship · Arena 5mn" chip="LB" label="Championship and Arena merged panel">
       <section class="panel panel--in-shell w-100 h-100" aria-labelledby="champ-heading">
-        <h2 id="champ-heading" class="visually-hidden">Championship · Arena 5+1 — panneau fusionné</h2>
+        <h2 id="champ-heading" class="visually-hidden">Championship · Arena 5mn — panneau fusionné</h2>
         <div class="panel-b champ-arena">
           <div class="champ-arena__champ">
             <div class="row row-cols-3 g-1 ty-stats" role="group" aria-label="Leaderboards">
@@ -97,7 +97,7 @@
               <p class="meta text-danger mb-0 text-truncate" role="alert">{{ ty.error() }}</p>
             }
             <p class="meta mb-0" aria-live="polite">
-              {{ ty.currentSlot()?.band || 'SLOT' }} · H{{ (ty.currentSlot()?.hour ?? 0) | number:'2.0-0' }}b{{ ty.currentSlot()?.block_index ?? '—' }} · {{ ty.currentSlot()?.status || 'todo' }} · Claim {{ ty.claimedToday() }}/240
+              {{ ty.currentSlot()?.band || 'SLOT' }} · H{{ (ty.currentSlot()?.hour ?? 0) | number:'2.0-0' }}b{{ ty.currentSlot()?.block_index ?? '—' }} · {{ ty.currentSlot()?.status || 'todo' }} · Claim {{ ty.claimedToday() }}/288
               · year {{ ty.yearEarned() | number:'1.0-0':'en-US' }}/{{ ty.yearTarget }}
               ({{ ty.yearProgressPct() }}%)
             </p>
@@ -117,7 +117,7 @@
             </div>
             <div class="ty-line">
               <span class="meta text-truncate">Wager 1–100 · slots done · Open</span>
-              <span class="code-chip">{{ auth.user()?.m4t3r_earned_today ?? 0 }}/240</span>
+              <span class="code-chip">{{ auth.user()?.m4t3r_earned_today ?? 0 }}/288</span>
               <span class="code-chip">SKUAD</span>
               <span class="code-chip">LEAGUE</span>
               <span class="code-chip">GUILD</span>

@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\ClaimService;
 use App\Libraries\SlotDayMaterializer;
 use App\Libraries\WagerService;
 use App\Models\SlotBlockModel;
@@ -132,6 +133,56 @@ class TreeYearController extends BaseApiController
     public function skipBody()
     {
         return $this->skip($this->jsonBody()['slot_id'] ?? null);
+    }
+
+    /**
+     * Ramassage en jeu : l'O.V.N.I. traverse le carreau 5mn → slot done
+     * puis claim faucet +1 (idempotent via ClaimService). Contrairement à
+     * complete(), aucun timer focus n'est exigé : c'est la récompense du
+     * parcours spatial, pas la validation focus de la préface.
+     */
+    public function gamePickup($id = null)
+    {
+        $uid = $this->currentUserId();
+        $model = new SlotBlockModel();
+        $slot = $model->find($id);
+        if (! $slot || (int) $slot['user_id'] !== $uid) {
+            return $this->fail('Slot not allowed', 403, 'FORBIDDEN');
+        }
+        if (! in_array($slot['status'], ['todo', 'doing', 'done'], true)) {
+            return $this->fail(
+                sprintf('Game pickup refused: status=%s', $slot['status']),
+                422,
+                'INVALID_TRANSITION',
+            );
+        }
+
+        $now = date('Y-m-d H:i:s');
+        if ($slot['status'] !== 'done') {
+            $model->update($id, [
+                'status' => 'done',
+                'work_starts_at' => $slot['work_starts_at'] ?? $now,
+                'work_ends_at' => $now,
+                'pause_ends_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        $res = (new ClaimService())->claim($uid, (string) $id);
+        if (empty($res['ok'])) {
+            return $this->fail(
+                (string) ($res['error'] ?? 'Claim failed'),
+                (int) ($res['status'] ?? 422),
+                (string) ($res['code'] ?? 'CLAIM_FAILED'),
+            );
+        }
+
+        return $this->ok(array_merge($res['payload'] ?? [], ['slot' => $model->find($id)]));
+    }
+
+    public function gamePickupBody()
+    {
+        return $this->gamePickup($this->jsonBody()['slot_id'] ?? null);
     }
 
     /**
@@ -276,7 +327,7 @@ class TreeYearController extends BaseApiController
         ]);
     }
 
-    /** Day compliance: 240 slots + Discord hello/bye done. */
+    /** Day compliance: 288 slots + Discord hello/bye done. */
     public function conformite()
     {
         $uid = $this->currentUserId();
@@ -286,7 +337,7 @@ class TreeYearController extends BaseApiController
         $hello = null;
         $bye = null;
         foreach ($slots as $s) {
-            if ((int) $s['hour'] === 12 && (int) $s['block_index'] === 7) {
+            if ((int) $s['hour'] === 12 && (int) $s['block_index'] === 8) {
                 $hello = $s;
             }
             if ((int) $s['hour'] === 18 && (int) $s['block_index'] === 0) {
@@ -294,7 +345,7 @@ class TreeYearController extends BaseApiController
             }
         }
         $done = count(array_filter($slots, static fn ($s) => ($s['status'] ?? '') === 'done'));
-        $ok = $count === 240
+        $ok = $count === SlotDayMaterializer::SLOTS_PER_DAY
             && $hello
             && $bye
             && ($hello['status'] ?? '') === 'done'
@@ -307,7 +358,7 @@ class TreeYearController extends BaseApiController
             'done_count' => $done,
             'hello_done' => ($hello['status'] ?? '') === 'done',
             'bye_done' => ($bye['status'] ?? '') === 'done',
-            'year_target' => 87600,
+            'year_target' => 105120,
         ]);
     }
 }

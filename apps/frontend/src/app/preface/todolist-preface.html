@@ -534,7 +534,7 @@
                 <div class="ty-board__slot">
                   @if (ty.currentSlot(); as s) {
                     <span class="code-chip">SLOT_BLOCK</span>
-                    <span class="meta">{{ s.band }} · bloc {{ s.block_index + 1 }}/10 · {{ s.status }} · 5+1</span>
+                    <span class="meta">{{ s.band }} · bloc {{ s.block_index + 1 }}/12 · {{ s.status }} · 5mn</span>
                     <button type="button" class="btn btn-sm btn-ghost" (click)="applyNow()">Apply</button>
                     <button type="button" class="btn btn-sm btn-ghost" (click)="completeNow()">Done</button>
                     <button type="button" class="btn btn-sm btn-gold" [disabled]="!ty.claimableSlot()" (click)="claimNow()">Claim +1 M4T3R</button>
@@ -542,7 +542,7 @@
                     <span class="meta">SLOT_BLOCK · aucun slot courant</span>
                     <button type="button" class="btn btn-sm btn-ghost" (click)="reloadSlots()">Recharger</button>
                   }
-                  <span class="meta">BOL_M4T3R_CLAIMED {{ ty.claimedToday() }}/240 j · NBR_M4T3R_BALANCE {{ auth.user()?.m4t3r_balance ?? 0 }} · année {{ ty.yearEarned() }}/87600</span>
+                  <span class="meta">BOL_M4T3R_CLAIMED {{ ty.claimedToday() }}/288 j · NBR_M4T3R_BALANCE {{ auth.user()?.m4t3r_balance ?? 0 }} · année {{ ty.yearEarned() }}/105120</span>
                   @if (ty.toast()) {
                     <span class="meta" role="status">{{ ty.toast() }}</span>
                   }

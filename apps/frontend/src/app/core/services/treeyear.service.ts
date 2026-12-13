@@ -33,7 +33,8 @@ export class TreeYearService {
   readonly streakScore = signal(0);
   readonly dayScore = signal(0);
   readonly yearEarned = signal(0);
-  readonly yearTarget = 87600;
+  /** 288 slots/day × 365 (pur 5mn, voir day-map-layout). */
+  readonly yearTarget = 105120;
   readonly conformite = signal<Record<string, unknown> | null>(null);
   readonly bands = signal<Array<{ code: string; label: string; hours?: string }>>([]);
   readonly themes = signal<Array<{ code: string; label: string }>>([]);
@@ -292,6 +293,49 @@ export class TreeYearService {
       );
   }
 
+  /**
+   * Ramassage en jeu (carreau 5mn traversé par l'O.V.N.I.) : le backend
+   * passe le slot en done puis claim +1 dans une transaction (game-pickup).
+   * Patch local du slot — pas de reload complet, contrairement à claim().
+   */
+  gamePickup(slotId: string) {
+    return this.api
+      .post<
+        ApiOk<{
+          amount: number;
+          balance: number;
+          idempotent?: boolean;
+          earned_today?: number;
+          slot?: SlotBlock;
+        }>
+      >('/treeyear/game-pickup', { slot_id: slotId })
+      .pipe(
+        tap((res) => {
+          this.lastClaimBalance.set(res.balance);
+          this.showToast(res.idempotent ? 'Already claimed (idempotent)' : '+1 M4T3R claimed');
+          if (!res.idempotent) this.audio.playRedeem();
+          if (typeof res.earned_today === 'number') this.dayScore.set(res.earned_today);
+          if (typeof res.balance === 'number') {
+            this.yearEarned.set(res.balance);
+            if (this.auth.user()) this.auth.setBalance(res.balance);
+          }
+          this.slots.update((list) =>
+            list.map((s) =>
+              s.id === slotId ? { ...s, status: 'done', m4t3r_claimed: 1 } : s,
+            ),
+          );
+          const cur = this.currentSlot();
+          if (cur?.id === slotId) {
+            this.currentSlot.set({ ...cur, status: 'done', m4t3r_claimed: 1 });
+          }
+        }),
+        catchError((err) => {
+          this.showToast(err?.error?.message || 'Claim failed');
+          return of(null);
+        }),
+      );
+  }
+
   challenge(wager: number, opponent = 'Rutkarf', metric = 'slots_done') {
     return this.api
       .post<ApiOk<{ challenge: Record<string, unknown>; balance?: number }>>('/treeyear/challenge', {
@@ -434,8 +478,8 @@ export class TreeYearService {
     const slot = this.currentSlot();
     if (!slot) return Math.floor(stepCount / 2);
     const home = Math.floor(stepCount / 2);
-    const idx = Math.min(9, Math.max(0, slot.block_index));
-    // fold hour block into stair neighborhood around home
-    return Math.min(stepCount - 1, Math.max(0, home + (idx - 4)));
+    const idx = Math.min(11, Math.max(0, slot.block_index));
+    // fold hour block (0..11) into stair neighborhood around home
+    return Math.min(stepCount - 1, Math.max(0, home + (idx - 5)));
   }
 }

@@ -74,6 +74,7 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
         $routes->post('treeyear/start', 'Api\TreeYearController::startBody');
         $routes->post('treeyear/complete', 'Api\TreeYearController::completeBody');
         $routes->post('treeyear/skip', 'Api\TreeYearController::skipBody');
+        $routes->post('treeyear/game-pickup', 'Api\TreeYearController::gamePickupBody');
 
 
         $routes->post('treeyear/challenge', 'Api\TreeYearController::challenge');

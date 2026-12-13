@@ -17,6 +17,13 @@ final class TreeYearLibrariesTest extends CIUnitTestCase
         $this->assertTrue(class_exists(WagerService::class));
     }
 
+    public function testDayHas288FiveMinuteSlots(): void
+    {
+        // Pur 5mn : 24h × 12 slots × 5mn.
+        $this->assertSame(288, SlotDayMaterializer::SLOTS_PER_DAY);
+        $this->assertSame(105120, SlotDayMaterializer::SLOTS_PER_DAY * 365);
+    }
+
     public function testDayScheduleCoversTwentyFourHours(): void
     {
         $m = new SlotDayMaterializer();

@@ -415,7 +415,7 @@ export class TodolistPreface {
     });
   }
 
-  // ── SLOT_BLOCK courant (5+1 → claim M4T3R, même séquence que le drawer) ──
+  // ── SLOT_BLOCK courant (5mn → claim M4T3R, même séquence que le drawer) ──
 
   applyNow(): void {
     const s = this.ty.currentSlot();

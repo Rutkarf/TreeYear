@@ -35,8 +35,8 @@ class TreeYearSeeder extends Seeder
                 'password_hash' => $adminHash,
                 'auth_provider' => 'PASSWORD',
                 'role' => 'ADMIN_GLOBAL',
-                'm4t3r_balance' => 87600,
-                'm4t3r_earned_today' => 240,
+                'm4t3r_balance' => 105120,
+                'm4t3r_earned_today' => 288,
                 'earned_day' => $today,
                 'is_demo' => 0,
                 'is_active' => 1,
@@ -98,13 +98,13 @@ class TreeYearSeeder extends Seeder
         $ty = $this->db->table('treeyears')->where('user_id', $demoId)->get()->getRowArray();
         $tyId = (int) $ty['id'];
 
-        // Seed one day of slots for demo (240) — template by band hours
+        // Seed one day of slots for demo (288) — template by band hours
         $slotCount = $this->db->table('slot_blocks')->where('user_id', $demoId)->where('slot_date', $today)->countAllResults();
         if ($slotCount === 0) {
             $schedule = $this->daySchedule();
             $rows = [];
             foreach ($schedule as $hour => $band) {
-                for ($b = 0; $b < 10; $b++) {
+                for ($b = 0; $b < 12; $b++) {
                     // URL-safe id (avoid '+' timezone in path segments)
                     $id = sprintf('%s_h%02d_b%d', $today, $hour, $b);
                     $status = 'todo';
@@ -185,8 +185,8 @@ class TreeYearSeeder extends Seeder
             ['scope' => 'all_time', 'user_id' => $demoId, 'score' => 1284, 'updated_at' => $now],
             ['scope' => 'day_24h', 'user_id' => $demoId, 'score' => 86, 'updated_at' => $now],
             ['scope' => 'streak', 'user_id' => $demoId, 'score' => 7, 'updated_at' => $now],
-            ['scope' => 'all_time', 'user_id' => $adminId, 'score' => 87600, 'updated_at' => $now],
-            ['scope' => 'day_24h', 'user_id' => $adminId, 'score' => 240, 'updated_at' => $now],
+            ['scope' => 'all_time', 'user_id' => $adminId, 'score' => 105120, 'updated_at' => $now],
+            ['scope' => 'day_24h', 'user_id' => $adminId, 'score' => 288, 'updated_at' => $now],
             ['scope' => 'streak', 'user_id' => $adminId, 'score' => 30, 'updated_at' => $now],
         ]);
 
@@ -230,7 +230,7 @@ class TreeYearSeeder extends Seeder
         if ($this->db->table('skuads')->countAllResults() === 0) {
             $this->db->table('skuads')->insert([
                 'name' => 'R4V3 Core',
-                'motto' => '5+1 forever',
+                'motto' => '5mn forever',
                 'owner_id' => $demoId,
                 'max_members' => null,
                 'created_at' => $now,

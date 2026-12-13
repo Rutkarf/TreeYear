@@ -309,13 +309,13 @@ export class TaskBoardComponent {
     const block = this.history();
     if (!block) return;
     const nextMinute = this.minute() + dir;
-    if (nextMinute >= 1 && nextMinute <= 6) {
+    if (nextMinute >= 1 && nextMinute <= 5) {
       this.minute.set(nextMinute);
       return;
     }
     const stepped = blockHistory(block.offset + dir, block.step + dir);
     this.history.set(stepped);
-    this.minute.set(dir > 0 ? 1 : 6);
+    this.minute.set(dir > 0 ? 1 : 5);
   }
 
   onRailDown(event: PointerEvent) {

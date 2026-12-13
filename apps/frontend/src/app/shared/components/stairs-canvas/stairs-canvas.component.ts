@@ -15,7 +15,6 @@ import {
 import { CommonModule } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { TreeYearService } from '../../../core/services/treeyear.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { BlockHistory, blockHistory } from '../../minute-block';
@@ -29,19 +28,24 @@ import {
   ViewJoystickSmoother,
   type ViewInput,
 } from '../joystick/view-joystick.input';
+import { R4v3TokenField, TY_GROUND_Y } from './r4v3-token-field';
 import {
-  R4v3TokenField,
-  TY_CELL_SIZE,
-  TY_GROUND_RADIUS,
-  TY_GROUND_Y,
-  TY_GRID_DIVISIONS,
-} from './r4v3-token-field';
+  DAY_CELL_SIZE,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  SLOTS_PER_DAY,
+  currentSlotIndex,
+  parisDayKey,
+  slotIdFor,
+  slotInfo,
+  slotToWorld,
+  worldToSlot,
+} from '../../day-map-layout';
 import { isLowPerf } from '../../../core/perf-profile';
 import { InstrumentStore } from '../../../core/instrument.store';
 import { findOrganism } from '../../../organism-select/organism-catalog';
 import { findBrain, findMotif } from '../../../organism-select/hybrid-composition';
 import { buildScientificAvatar } from '../../../organism-select/kingdom-avatars';
-import { StarConquestJarvisService } from '../../../star-conquest/star-conquest-jarvis.service';
 import { SpatialBus } from '../../../core/services/spatial-bus.service';
 import {
   R4v3TokenFxService,
@@ -140,15 +144,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   /** Dernière chimère montée sur le PillzBot, pour ne pas reconstruire à chaque frame. */
   private chimeraKey = '';
   private readonly instrument = inject(InstrumentStore);
-  private readonly jarvis = inject(StarConquestJarvisService);
   private readonly spatialBus = inject(SpatialBus);
   private lastSlotDialogueKey = '';
-  /** Cerceau Jarvis autour de PillzBot (enfant du groupe mino : il le suit). */
-  private jarvisHoopSpin?: THREE.Group;
-  private jarvisHoopMat?: THREE.MeshStandardMaterial;
-  private pillzHoopAngle = 0;
-  /** Pivot visuel de célébration (ex-jeton R4V3 central) : sous-groupe du
-   *  PillzBot portant corps/cerceau/chimère — le groupe `mino` reste dédié
+  /** Pivot visuel de célébration (ex-jeton central) : sous-groupe du
+   *  PillzBot portant corps/chimère — le groupe `mino` reste dédié
    *  au gameplay (facing, squash de saut, caméra chase), jamais touché par
    *  les pulses. */
   private pillzPivot?: THREE.Group;
@@ -178,10 +177,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
   })();
   private glow?: THREE.PointLight;
-  private ring?: THREE.Mesh;
   private current = 4;
   private home = 4;
-  private outline?: THREE.LineSegments;
   private disposed = false;
   /** Integrated GPU / ≤4 cores / ≤4 GB / data-saver: drop shadows, tokens, and blur. */
   private readonly lite = isLowPerf;
@@ -214,15 +211,21 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private pointerDown: { x: number; y: number; alt: boolean } | null = null;
   private hover?: THREE.Object3D;
   private textures: THREE.Texture[] = [];
-  private particles?: THREE.Points;
   private readonly timer = new THREE.Timer();
-  private beacons: THREE.Mesh[] = [];
-  private gltfRoots: THREE.Object3D[] = [];
   /** R4V3chain standing hexagonal coins — one per floor grid square */
   private r4v3Tokens = new R4v3TokenField();
   private collectX = Number.NaN;
   private collectZ = Number.NaN;
   private ground?: THREE.Mesh;
+  /** Instanced day-map slabs (288 × 5mn) — colours repainted on minute/claim change. */
+  private dayTiles?: THREE.InstancedMesh;
+  private readonly dayTileDummy = new THREE.Object3D();
+  private readonly dayTileColor = new THREE.Color();
+  private dayNowSlot = -1;
+  private dayClockAcc = 0;
+  /** Slots of today already claimed on the backend (`m4t3r_claimed`). */
+  private claimedDaySlots = new Set<number>();
+  private readonly inflightClaims = new Set<number>();
   private readonly chaseCamDesired = new THREE.Vector3();
   private readonly chaseLookAt = new THREE.Vector3();
   /** Egg Hunt–style chase cam when PillzBot is incarnated (free move). */
@@ -257,10 +260,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   /** Click / pad / key destination with ripple marker */
   private moveTarget: THREE.Vector3 | null = null;
-  private posMarker?: THREE.Group;
-  private posRipple?: THREE.Mesh;
-  private posPulse = 0;
-
   private readonly keys = {
     w: false,
     a: false,
@@ -303,7 +302,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       const line =
         `${slot.band} · h${String(slot.hour).padStart(2, '0')}b${slot.block_index} · ${slot.status}` +
         (slot.m4t3r_claimed ? ' · claimed' : '') +
-        ` · Claim ${claimedToday}/240`;
+        ` · Claim ${claimedToday}/${SLOTS_PER_DAY}`;
       this.slotHud.set(line);
       // Ligne de slot intégrée au `$ dialogue` du shell Ubuntu (plus de HUD
       // bas-gauche : l'affichage vit dans le panneau Championship).
@@ -315,6 +314,22 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       const idx = this.ty.stairIndexForCurrent(this.steps.length);
       if (idx !== this.current) this.occupy(idx);
       this.paintClaimGlow(!!slot.m4t3r_claimed || slot.status === 'done');
+    });
+    // Slots claimés du jour (backend) → pièces cachées + dalles marquées.
+    effect(() => {
+      const slots = this.ty.slots();
+      const today = parisDayKey();
+      const claimed = new Set<number>();
+      for (const s of slots) {
+        if (s.slot_date === today && s.m4t3r_claimed) {
+          claimed.add(s.hour * 12 + s.block_index);
+        }
+      }
+      this.claimedDaySlots = claimed;
+      if (this.dayTiles) {
+        this.r4v3Tokens.setClaimed(claimed);
+        this.repaintDayTiles();
+      }
     });
     effect(() => {
       this.instrument.pillzCommitted();
@@ -365,7 +380,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.ghost = undefined;
     this.r4v3Tokens.dispose();
     this.disposeObject3D(this.scene);
-    this.gltfRoots = [];
     const canvas = this.canvasRef?.nativeElement;
     canvas?.removeEventListener('pointerdown', this.onPointerDown);
     canvas?.removeEventListener('pointerup', this.onPointerUp);
@@ -406,7 +420,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
     const live = history.minutes.find((minute) => minute.state === 'in progress');
     this.hint.set(
-      `Step ${next + 1} · ${history.hour}h block ${history.block + 1} · ${live ? live.from + ' in progress' : '6 minutes'}`,
+      `Step ${next + 1} · ${history.hour}h block ${history.block + 1}/12 · ${live ? live.from + ' in progress' : '5 minutes'}`,
     );
     // Bulle verbale → `$ dialogue` du shell Ubuntu : détail des minutes du palier.
     if (moved) {
@@ -549,7 +563,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const texMetal = this.makeNoiseTexture(128, this.NOW, 0.35);
     const texBaltic = this.makeNoiseTexture(128, this.BALTIC, 0.45);
     const texStone = this.makeNoiseTexture(128, this.PAST, 0.55);
-    const texGrid = this.makeEggHuntPlayGridTexture(512);
     // Pas de texture ciel : renderer alpha + scene.background null — le sol
     // PillzBot s'étale sur le fond blanc de la vue d'initialisation
     // (--ty-white du body / backdrop centre), comme les panneaux autour.
@@ -626,57 +639,78 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     });
 
     /*
-      Egg Hunt–style playfield (egghunt.merci-michel.com / webgpu showcase):
-      high-contrast navy/teal checkerboard, one square = one R4V3token cell.
-      Square plane for readable quadrillage in first-view incarnation.
+      Day map (see day-map-layout): 1 map = 24 h, 288 small tiles of 5 mn
+      grouped in 24 large tiles of 1 h. Slab tops sit at TY_GROUND_Y so
+      groundYAt()/physics are unchanged; the dark base plane below shows
+      through the gaps as joints.
     */
-    // Flat-shaded Egg Hunt tiles (Basic = true navy/teal, no PBR washout)
+    this.dayNowSlot = currentSlotIndex();
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(TY_GROUND_RADIUS * 2, TY_GROUND_RADIUS * 2, 1, 1),
-      new THREE.MeshBasicMaterial({
-        map: texGrid,
-        color: 0xffffff,
-        toneMapped: false,
-      }),
+      new THREE.PlaneGeometry(MAP_WIDTH, MAP_HEIGHT, 1, 1),
+      new THREE.MeshBasicMaterial({ color: 0x0d2239, toneMapped: false }),
     );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = TY_GROUND_Y;
+    ground.position.y = TY_GROUND_Y - 0.07;
     ground.receiveShadow = false;
     ground.name = 'ground';
     ground.userData['pick'] = true;
     this.ground = ground;
     scene.add(ground);
-    // Thin luminous grid overlay (Egg Hunt tile edges)
-    const gridHelper = new THREE.GridHelper(
-      TY_GROUND_RADIUS * 2,
-      this.lite ? 32 : TY_GRID_DIVISIONS,
-      0x8b9dad,
-      0x39424d,
-    );
-    gridHelper.position.y = TY_GROUND_Y + 0.012;
-    const gMat = gridHelper.material;
-    const mats = Array.isArray(gMat) ? gMat : [gMat];
-    for (const m of mats) {
-      m.transparent = true;
-      m.opacity = 0.45;
-      m.depthWrite = false;
-    }
-    gridHelper.raycast = () => {};
-    scene.add(gridHelper);
     this.registerPick(ground, {
       id: 'ground',
       kind: 'ground',
-      label: 'Sol gameplay Egg Hunt',
-      meta: `Quadrillage ${TY_GRID_DIVISIONS}² · R4V3token / case · cell ${TY_CELL_SIZE.toFixed(3)}`,
+      label: 'Carte du jour · 24 h',
+      meta: `288 carreaux de 5mn · 24 carreaux d'1h · cliquez un carreau`,
     });
 
-    // R4V3chain hexagonal standing coins — one InstancedMesh cell per floor square
-    this.r4v3Tokens.attach(scene, TY_GROUND_Y, {
-      stride: this.lite ? 4 : 1,
-      motion: !this.lite,
+    // Instanced slabs — one per 5mn slot, per-instance colour by state.
+    const slabGeo = new THREE.BoxGeometry(
+      DAY_CELL_SIZE * 0.94,
+      0.07,
+      DAY_CELL_SIZE * 0.94,
+    );
+    const slabMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      metalness: 0.08,
+      roughness: 0.55,
     });
+    const dayTiles = new THREE.InstancedMesh(slabGeo, slabMat, SLOTS_PER_DAY);
+    dayTiles.name = 'day-tiles';
+    dayTiles.instanceColor = new THREE.InstancedBufferAttribute(
+      new Float32Array(SLOTS_PER_DAY * 3),
+      3,
+    );
+    dayTiles.castShadow = false;
+    dayTiles.receiveShadow = false;
+    dayTiles.raycast = () => {};
+    this.dayTiles = dayTiles;
+    scene.add(dayTiles);
+    this.repaintDayTiles();
+
+    // Hour labels + large-tile borders, drawn on a transparent overlay.
+    const labels = new THREE.Mesh(
+      new THREE.PlaneGeometry(MAP_WIDTH, MAP_HEIGHT, 1, 1),
+      new THREE.MeshBasicMaterial({
+        map: this.makeDayLabelsTexture(),
+        transparent: true,
+        toneMapped: false,
+        depthWrite: false,
+      }),
+    );
+    labels.rotation.x = -Math.PI / 2;
+    labels.position.y = TY_GROUND_Y + 0.01;
+    labels.renderOrder = 1;
+    labels.raycast = () => {};
+    scene.add(labels);
+
+    // R4V3 standing coins — one per 5mn slot, gold on the current slot.
+    this.r4v3Tokens.attach(scene, TY_GROUND_Y, {
+      motion: !this.lite,
+      nowSlot: this.dayNowSlot,
+    });
+    if (this.claimedDaySlots.size) this.r4v3Tokens.setClaimed(this.claimedDaySlots);
     this.hint.set(
-      `R4V3token ×${this.r4v3Tokens.tokenCount()} · C first view · * clavier · Espace saute · B build`,
+      `R4V3token ×${this.r4v3Tokens.tokenCount()} · carte 24h · C first view · * clavier · Espace saute · B build`,
     );
 
     const N = this.compact ? 8 : 11;
@@ -714,31 +748,19 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       );
       mesh.add(edge);
 
-      if (i % 2 === 0 || i === this.current) {
-        const beacon = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.09, 0),
-          new THREE.MeshStandardMaterial({
-            color: tone === 'now' ? this.NOW : this.NEXT,
-            emissive: tone === 'now' ? this.NOW : this.NEXT,
-            emissiveIntensity: 0.65,
-            metalness: 0.6,
-            roughness: 0.25,
-          }),
+    }
+
+    // Coins under the stair footprint stay hidden (tiles remain visible).
+    {
+      const masked = new Set<number>();
+      for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
+        const { x, z } = slotToWorld(slot);
+        const under = this.steps.some(
+          (s) => Math.abs(x - s.position.x) < 0.85 && Math.abs(z - s.position.z) < 0.72,
         );
-        beacon.position.set(mesh.position.x + 0.55, mesh.position.y + 0.45, mesh.position.z);
-        beacon.name = `beacon-${i}`;
-        beacon.userData['pick'] = true;
-        beacon.castShadow = !this.lite;
-        scene.add(beacon);
-        this.beacons.push(beacon);
-        this.registerPick(beacon, {
-          id: beacon.name,
-          kind: 'beacon',
-          index: i,
-          label: `Balise ${i + 1}`,
-          meta: 'BAND marker · spatial browsing',
-        });
+        if (under) masked.add(slot);
       }
+      this.r4v3Tokens.setMaskedSlots(masked);
     }
 
     const body = new THREE.Mesh(
@@ -785,7 +807,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     mino.name = 'minotor';
     this.mino = mino;
     const cur = this.steps[this.current];
-    const pickup = this.r4v3Tokens.pickupCell();
+    // Spawn = current-time slot (nearest free tile if it falls under the stairs).
+    const pickup = this.r4v3Tokens.spawnCell() ?? this.r4v3Tokens.pickupCell();
     const spawnX = pickup?.x ?? cur.position.x;
     const spawnZ = pickup?.z ?? cur.position.z;
     const spawnY = TY_GROUND_Y + FOOT_Y;
@@ -794,7 +817,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.minoFree = true;
     scene.add(mino);
     this.spawnGhost(scene);
-    this.spawnPosMarker(scene);
     const proxy = new THREE.Mesh(
       new THREE.SphereGeometry(0.5, 16, 16),
       new THREE.MeshBasicMaterial({ visible: false }),
@@ -809,70 +831,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       meta: 'Coach safe_kind · Apply · claim · weekly dim. 20h',
     });
 
-    // Cerceau Jarvis : enfant du groupe PillzBot, il se transporte avec lui
-    // et l'entoure comme un anneau incliné. Le tube de pick invisible (large)
-    // rend le clic fiable sans voler les clics corps (incarnation inchangée).
-    const hoopSpin = new THREE.Group();
-    hoopSpin.name = 'jarvis-hoop-spin';
-    hoopSpin.position.set(0, 0.12, 0);
-    const hoopTilt = Math.PI / 2 - 0.45;
-    const hoopMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(0.46, 0.035, this.lite ? 6 : 12, this.lite ? 32 : 64),
-      new THREE.MeshStandardMaterial({
-        color: 0xffd98a,
-        emissive: this.NOW,
-        emissiveIntensity: 0.7,
-        metalness: 0.85,
-        roughness: 0.25,
-        transparent: true,
-        opacity: 0.95,
-      }),
-    );
-    hoopMesh.name = 'jarvis-hoop';
-    hoopMesh.userData['pick'] = true;
-    hoopMesh.userData['jarvisHoop'] = true;
-    const hoopHit = new THREE.Mesh(
-      new THREE.TorusGeometry(0.46, 0.17, 6, 24),
-      new THREE.MeshBasicMaterial({ visible: false }),
-    );
-    hoopHit.name = 'jarvis-hoop';
-    hoopHit.userData['pick'] = true;
-    hoopHit.userData['jarvisHoop'] = true;
-    // Plan incliné de l'anneau : tore + étoiles orbitantes. Sans les étoiles,
-    // la rotation du tore uniforme sur son axe est invisible (« ne tourne pas ») ;
-    // les perles asymétriques rendent l'orbite lisible autour de PillzBot.
-    const hoopPlane = new THREE.Group();
-    hoopPlane.rotation.x = hoopTilt;
-    hoopPlane.add(hoopMesh, hoopHit);
-    const starCount = this.lite ? 5 : 10;
-    for (let i = 0; i < starCount; i++) {
-      const a = (i / starCount) * Math.PI * 2;
-      const star = new THREE.Mesh(
-        new THREE.SphereGeometry(i % 2 === 0 ? 0.055 : 0.04, 8, 6),
-        new THREE.MeshStandardMaterial({
-          color: i % 2 === 0 ? 0xffd98a : 0xf4f7fb,
-          emissive: i % 2 === 0 ? 0xffd98a : 0xbfd9ff,
-          emissiveIntensity: 1.4,
-          metalness: 0.4,
-          roughness: 0.3,
-        }),
-      );
-      star.name = 'jarvis-hoop-star';
-      star.position.set(Math.cos(a) * 0.46, Math.sin(a) * 0.46, 0);
-      star.userData['jarvisHoop'] = true;
-      hoopPlane.add(star);
-    }
-    hoopSpin.add(hoopPlane);
-    pillzPivot.add(hoopSpin);
-    this.jarvisHoopSpin = hoopSpin;
-    this.jarvisHoopMat = hoopMesh.material as THREE.MeshStandardMaterial;
-    this.registerPick(hoopHit, {
-      id: 'jarvis-hoop',
-      kind: 'jarvis',
-      label: 'Jarvis',
-      meta: 'Clic sur le cerceau · mode Jarvis',
-    });
-    this.pickables.push(hoopMesh);
     this.applyChimeraPillz();
 
     if (!this.lite) {
@@ -882,36 +840,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.glow = glow;
       scene.add(glow);
     }
-
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.62, 0.045, this.lite ? 6 : 16, this.lite ? 24 : 64),
-      new THREE.MeshStandardMaterial({
-        map: texMetal,
-        color: 0xffffff,
-        metalness: 0.9,
-        roughness: 0.15,
-        emissive: this.NOW,
-        emissiveIntensity: 0.35,
-        transparent: true,
-        opacity: 0.9,
-      }),
-    );
-    ring.rotation.x = Math.PI / 2;
-    ring.position.set(spawnX, TY_GROUND_Y + 0.05, spawnZ);
-    ring.name = 'ring';
-    ring.userData['pick'] = true;
-    ring.castShadow = !this.lite;
-    this.ring = ring;
-    scene.add(ring);
-    this.registerPick(ring, {
-      id: 'ring',
-      kind: 'ring',
-      label: 'Anneau claim',
-      meta: 'NBR_REWARD_M4T3R = 1 · R4V3chain',
-    });
-
-    if (!this.lite) this.spawnDust(scene);
-    if (!this.lite) void this.loadGltfDecor(scene);
 
     this.focusTarget.set(spawnX, spawnY + 0.4, spawnZ);
     this.focusCam.set(spawnX + 0.2, spawnY + 1.45, spawnZ - 2.6);
@@ -997,10 +925,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.applyMoveStick(dt, t);
       this.applyMoveTarget(dt, t);
       this.applyJump(dt, t);
-      this.updatePosMarker(t);
       this.updateGhost(t);
       this.harvestTokens();
       this.r4v3Tokens.tick(dt);
+      this.refreshDayClockIfNeeded(dt);
       this.applyPillzCelebration(dt);
       this.applyIncarnateChaseCam(dt);
       this.updateBotStickAnchor();
@@ -1020,71 +948,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
           this.glow.color.setHex(boosting ? 0xff6040 : this.NOW);
         }
       }
-      if (this.ring && this.steps[this.current]) {
-        const base = this.steps[this.current];
-        if (!this.minoFree) {
-          this.ring.position.x = THREE.MathUtils.lerp(this.ring.position.x, base.position.x, 0.1);
-          this.ring.position.z = THREE.MathUtils.lerp(this.ring.position.z, base.position.z, 0.1);
-        } else if (this.mino) {
-          this.ring.position.x = THREE.MathUtils.lerp(this.ring.position.x, this.mino.position.x, 0.12);
-          this.ring.position.z = THREE.MathUtils.lerp(this.ring.position.z, this.mino.position.z, 0.12);
-        }
-        this.ring.position.y = (this.mino?.position.y ?? base.position.y) - 0.4;
-        this.ring.rotation.z = t * (boosting ? 2.4 : 0.7);
-        if (!this.lite) {
-          const rm = this.ring.material as THREE.MeshStandardMaterial;
-          if (boosting) {
-            this.ring.scale.setScalar(1.18 + Math.sin(t * 10) * 0.1);
-            rm.emissiveIntensity = 0.9 + Math.sin(t * 12) * 0.35;
-            rm.emissive.setHex(0xff6040);
-          } else {
-            this.ring.scale.setScalar(1 + Math.sin(t * 2.1) * 0.05);
-            rm.emissiveIntensity = 0.28 + Math.sin(t * 2.4) * 0.18 + this.pillzBright * 1.2;
-            if (this.pillzBright > 0.05) {
-              rm.emissive.copy(this.pillzAccentColor);
-            } else {
-              rm.emissive.setHex(this.NOW);
-            }
-          }
-        }
-      }
-      if (this.jarvisHoopSpin) {
-        // Cerceau Jarvis : les étoiles orbitent autour de PillzBot, vitesse et
-        // éclat suivent l'état vocal (écoute/speech/thinking/erreur) — l'écho
-        // visuel de l'activation Jarvis, comme le halo du jeton central.
-        const st = this.jarvis.state();
-        let speed = 0.9;
-        let inten = 0.7;
-        if (st === 'wake-listening' || st === 'listening') {
-          speed = 2.4;
-          inten = 1.5 + Math.sin(t * 6) * 0.4;
-        } else if (st === 'speaking') {
-          speed = 1.6;
-          inten = 1.25 + Math.sin(t * 10) * 0.5;
-        } else if (st === 'thinking') {
-          speed = 0.4;
-          inten = 0.95;
-        } else if (st === 'error') {
-          speed = 0.2;
-          inten = 0.5;
-        }
-        if (this.jarvis.muted()) {
-          speed *= 0.35;
-          inten *= 0.5;
-        }
-        this.pillzHoopAngle += dt * speed;
-        this.jarvisHoopSpin.rotation.y = this.pillzHoopAngle;
-        const hoopMat = this.jarvisHoopMat;
-        if (hoopMat) {
-          if (this.pillzBright > 0.05) {
-            hoopMat.emissive.copy(this.pillzAccentColor);
-            hoopMat.emissiveIntensity = inten + this.pillzBright * 1.5;
-          } else {
-            hoopMat.emissive.setHex(st === 'error' ? 0xff5040 : this.NOW);
-            hoopMat.emissiveIntensity = inten;
-          }
-        }
-      }
       for (let i = 0; i < this.steps.length; i++) {
         const step = this.steps[i];
         const baseY = i * 0.38 - 1.18;
@@ -1097,17 +960,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
           const mat = step.material as THREE.MeshStandardMaterial;
           mat.emissiveIntensity = 0.16 + Math.sin(t * 2.5) * 0.08;
         }
-      }
-      for (let i = 0; i < this.beacons.length; i++) {
-        const b = this.beacons[i];
-        b.rotation.y = t * 1.2 + i;
-        b.position.y =
-          (this.steps[b.userData['index'] ?? i]?.position.y ?? b.position.y) +
-          0.45 +
-          Math.sin(t * 2 + i) * 0.04;
-      }
-      if (this.particles) {
-        this.particles.rotation.y = t * 0.05;
       }
       if (this.camera && this.controls) {
         if (
@@ -1157,37 +1009,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (node.index != null) obj.userData['index'] = node.index;
   }
 
-  private spawnDust(scene: THREE.Scene) {
-    const count = this.compact ? 80 : 160;
-    const geo = new THREE.BufferGeometry();
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 14;
-      positions[i * 3 + 1] = Math.random() * 5 - 1;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 14;
-    }
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({
-      color: this.NOW,
-      size: 0.035,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-      sizeAttenuation: true,
-    });
-    const pts = new THREE.Points(geo, mat);
-    pts.name = 'dust';
-    pts.userData['pick'] = true;
-    this.particles = pts;
-    scene.add(pts);
-    this.registerPick(pts, {
-      id: 'dust',
-      kind: 'dust',
-      label: 'M4T3R dust',
-      meta: 'Particules immersives · Or / Baltique',
-    });
-  }
-
   private makeNoiseTexture(size: number, base: number, contrast: number) {
     const c = document.createElement('canvas');
     c.width = c.height = size;
@@ -1219,71 +1040,82 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     return tex;
   }
 
-  private makeGridTexture(size: number) {
-    return this.makeEggHuntPlayGridTexture(size);
+  /** Recolour the 288 slabs from temporal state + backend claims. */
+  private repaintDayTiles(): void {
+    const tiles = this.dayTiles;
+    if (!tiles) return;
+    const now = this.dayNowSlot >= 0 ? this.dayNowSlot : currentSlotIndex();
+    for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
+      const info = slotInfo(slot);
+      const { x, z } = slotToWorld(slot);
+      let hex: number;
+      if (this.claimedDaySlots.has(slot)) hex = 0x2f4f3e;
+      else if (slot === now) hex = 0xd9b340;
+      else if (slot < now) hex = 0x63798a;
+      else hex = (info.grandCol + info.grandRow) % 2 === 0 ? 0x16456f : 0x146b76;
+      this.dayTileColor.setHex(hex);
+      tiles.setColorAt(slot, this.dayTileColor);
+      this.dayTileDummy.position.set(x, TY_GROUND_Y - 0.035, z);
+      this.dayTileDummy.rotation.set(0, 0, 0);
+      this.dayTileDummy.scale.set(1, 1, 1);
+      this.dayTileDummy.updateMatrix();
+      tiles.setMatrixAt(slot, this.dayTileDummy.matrix);
+    }
+    tiles.instanceMatrix.needsUpdate = true;
+    if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
   }
 
-  /**
-   * Egg Hunt / Merci-Michel playfield: navy↔teal macro checker + cell lines.
-   * Macro tiles stay readable under dense R4V3tokens; GridHelper marks cells.
-   * Ref: https://webgpu.com/showcase/addictive-egg-hunt-game/
-   */
-  private makeEggHuntPlayGridTexture(size: number) {
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const ctx = c.getContext('2d')!;
-    // Large Egg Hunt tiles (8×8 in atlas × 2 UV repeats = 16 macros across plane)
-    const cells = 8;
-    const step = size / cells;
-    const navy = '#041628';
-    const teal = '#3af0e8';
-    for (let y = 0; y < cells; y++) {
-      for (let x = 0; x < cells; x++) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? navy : teal;
-        ctx.fillRect(x * step, y * step, step + 0.5, step + 0.5);
-      }
-    }
-    // Inner cell quadrillage (token alignment cue)
-    const sub = 4;
-    ctx.strokeStyle = 'rgba(244, 247, 251, 0.28)';
-    ctx.lineWidth = Math.max(1, size / 512);
-    for (let i = 0; i <= cells * sub; i++) {
-      const p = (i * step) / sub;
-      ctx.beginPath();
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, size);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, p);
-      ctx.lineTo(size, p);
-      ctx.stroke();
-    }
-    // Bold macro edges
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-    ctx.lineWidth = Math.max(2, size / 160);
-    for (let i = 0; i <= cells; i++) {
-      const p = i * step;
-      ctx.beginPath();
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, size);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, p);
-      ctx.lineTo(size, p);
-      ctx.stroke();
-    }
-    // Gold play-boundary (TreeYear Or)
-    ctx.strokeStyle = 'rgba(217, 179, 64, 0.7)';
-    ctx.lineWidth = Math.max(3, size / 96);
-    ctx.strokeRect(step * 0.08, step * 0.08, size - step * 0.16, size - step * 0.16);
+  /** Minute tick: recompute the current slot and repaint (no teleport). */
+  private refreshDayClockIfNeeded(dt: number): void {
+    this.dayClockAcc += dt;
+    if (this.dayClockAcc < 5) return;
+    this.dayClockAcc = 0;
+    const slot = currentSlotIndex();
+    if (slot === this.dayNowSlot) return;
+    this.dayNowSlot = slot;
+    this.r4v3Tokens.setNowSlot(slot);
+    this.repaintDayTiles();
+  }
 
+  /** Transparent overlay: hour label + thick border per large tile. */
+  private makeDayLabelsTexture(): THREE.Texture {
+    const px = 100; // px per small tile
+    const c = document.createElement('canvas');
+    c.width = 16 * px;
+    c.height = 18 * px;
+    const ctx = c.getContext('2d')!;
+    ctx.clearRect(0, 0, c.width, c.height);
+    // Small-tile joints (light line over the slab gaps)
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 16; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * px, 0);
+      ctx.lineTo(i * px, c.height);
+      ctx.stroke();
+    }
+    for (let i = 0; i <= 18; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, i * px);
+      ctx.lineTo(c.width, i * px);
+      ctx.stroke();
+    }
+    // Large tiles: gold border + hour label
+    for (let hour = 0; hour < 24; hour++) {
+      const info = slotInfo(hour * 12);
+      const x = info.col * px;
+      const y = info.row * px;
+      ctx.strokeStyle = 'rgba(217,179,64,0.55)';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(x + 5, y + 5, 4 * px - 10, 3 * px - 10);
+      ctx.font = '700 58px Roboto, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`${String(hour).padStart(2, '0')}h`, x + 16, y + 12);
+    }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 2);
     tex.anisotropy = 8;
-    tex.magFilter = THREE.NearestFilter;
-    tex.minFilter = THREE.NearestMipmapLinearFilter;
     this.textures.push(tex);
     return tex;
   }
@@ -1329,7 +1161,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.camera.fov = this.compact ? 62 : 72;
       this.camera.updateProjectionMatrix();
       if (this.scene) this.scene.fog = new THREE.FogExp2(0xe9eff5, 0.018);
-      this.hint.set('First view · PillzBot · gridded floor · R4V3token');
+      this.hint.set('First view · PillzBot · carte 24h (288×5mn) · R4V3token');
     }
 
     const yaw = this.mino.rotation.y;
@@ -1413,19 +1245,17 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.tryClickPosition(ev);
       return;
     }
-    if (this.isJarvisHoopHit(hit)) {
-      this.toggleJarvisFromHoop();
-      return;
-    }
     const name = this.resolveName(hit);
     const entry = this.nodeMap.get(name);
     if (!entry) {
       this.tryClickPosition(ev);
       return;
     }
-    if (entry.node.kind === 'ground' || entry.node.kind === 'dust') {
+    if (entry.node.kind === 'ground') {
       this.tryClickPosition(ev);
-      this.selectObject(entry.obj, entry.node, false);
+      const point = this.raycastGround(ev);
+      const slotNode = point ? this.daySlotNodeAt(point.x, point.z) : null;
+      this.selectObject(entry.obj, slotNode ?? entry.node, false);
       return;
     }
     if (alt && entry.node.kind === 'step' && entry.node.index != null) {
@@ -1433,7 +1263,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       return;
     }
     if (
-      (entry.node.kind === 'step' || entry.node.kind === 'beacon') &&
+      entry.node.kind === 'step' &&
       entry.node.index != null &&
       !alt
     ) {
@@ -1447,10 +1277,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       return;
     }
     this.selectObject(entry.obj, entry.node, true);
-    if (entry.node.kind === 'beacon' && entry.node.index != null) {
-      const step = this.nodeMap.get(`step-${entry.node.index}`);
-      if (step) this.selectObject(step.obj, step.node, true);
-    }
   };
 
   private inOuterBorder(ev: PointerEvent): boolean {
@@ -1513,15 +1339,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private onDblClick = (ev: MouseEvent) => {
     const hit = this.pick(ev);
     if (!hit) return;
-    if (this.isJarvisHoopHit(hit)) {
-      this.hint.set('Jarvis · cliquez le cerceau pour activer');
-      return;
-    }
     const name = this.resolveName(hit);
     const entry = this.nodeMap.get(name);
     if (!entry) return;
-    this.selectObject(entry.obj, entry.node, true);
-    if (entry.node.kind === 'ground' || entry.node.kind === 'dust') return;
+    const point = entry.node.kind === 'ground' ? this.raycastGround(ev) : null;
+    const slotNode = point ? this.daySlotNodeAt(point.x, point.z) : null;
+    this.selectObject(entry.obj, slotNode ?? entry.node, true);
+    if (entry.node.kind === 'ground') return;
     this.openDetail.emit(entry.node);
   };
 
@@ -1542,19 +1366,18 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.hint.set('Inspect · aucun objet');
       return;
     }
-    if (this.isJarvisHoopHit(hit)) {
-      this.hint.set('Jarvis · cliquez le cerceau pour activer');
-      return;
-    }
     const name = this.resolveName(hit);
     const entry = this.nodeMap.get(name);
     if (!entry) {
       this.hint.set('Inspect · aucun nœud');
       return;
     }
-    this.selectObject(entry.obj, entry.node, false);
-    this.openDetail.emit(entry.node);
-    this.hint.set(`Inspect · ${entry.node.label}`);
+    const point = entry.node.kind === 'ground' ? this.raycastGround(fake) : null;
+    const slotNode = point ? this.daySlotNodeAt(point.x, point.z) : null;
+    const node = slotNode ?? entry.node;
+    this.selectObject(entry.obj, node, false);
+    this.openDetail.emit(node);
+    this.hint.set(`Inspect · ${node.label}`);
   }
 
   private clearInspectLongPress() {
@@ -1683,86 +1506,12 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /** Claim / done → gold ring + glow intensity (immersion feedback). */
+  /** Claim / done → glow intensity (immersion feedback). */
   private paintClaimGlow(active: boolean) {
-    if (this.ring) {
-      const rm = this.ring.material as THREE.MeshStandardMaterial;
-      rm.emissive = new THREE.Color(active ? this.NOW : this.NEXT);
-      rm.emissiveIntensity = active ? 0.85 : 0.2;
-      rm.color = new THREE.Color(active ? this.NOW : this.NEXT);
-    }
     if (this.glow) {
       this.glow.color = new THREE.Color(active ? this.NOW : this.BALTIC);
       this.glow.intensity = active ? 2.2 : 1.2;
     }
-  }
-
-  /** Place CDC GLTF silhouettes (tree / claim star / leaderboard column). */
-  private async loadGltfDecor(scene: THREE.Scene) {
-    const loader = new GLTFLoader();
-    const jobs: Array<{ url: string; pos: THREE.Vector3; scale: number; label: string; kind: SpatialNode['kind'] }> = [
-      {
-        url: '/assets/gltf/07_arbre_year.gltf',
-        pos: new THREE.Vector3(4.2, -0.6, -3.2),
-        scale: 1.8,
-        label: 'Arbre Year',
-        kind: 'beacon',
-      },
-      {
-        url: '/assets/gltf/03_etoile_claim.gltf',
-        pos: new THREE.Vector3(-3.4, 1.2, -1.2),
-        scale: 0.55,
-        label: 'Claim star',
-        kind: 'ring',
-      },
-      {
-        url: '/assets/gltf/06_colonne_leaderboard.gltf',
-        pos: new THREE.Vector3(-4.6, -1.0, -2.4),
-        scale: 1.1,
-        label: 'Colonne leaderboard',
-        kind: 'beacon',
-      },
-      {
-        url: '/assets/gltf/05_capsule_chrono.gltf',
-        pos: new THREE.Vector3(2.8, 0.2, 1.6),
-        scale: 0.7,
-        label: 'Capsule chrono',
-        kind: 'minotor',
-      },
-    ];
-
-    for (const job of jobs) {
-      if (this.disposed) return;
-      try {
-        const gltf = await loader.loadAsync(job.url);
-        if (this.disposed) return;
-        const root = gltf.scene;
-        root.position.copy(job.pos);
-        root.scale.setScalar(job.scale);
-        root.traverse((obj) => {
-          const mesh = obj as THREE.Mesh;
-          if (mesh.isMesh) {
-            mesh.castShadow = !this.lite;
-            mesh.receiveShadow = !this.lite;
-            mesh.userData['pick'] = true;
-          }
-        });
-        root.name = job.label;
-        scene.add(root);
-        this.gltfRoots.push(root);
-        this.registerPick(root, {
-          id: `gltf-${job.label}`,
-          kind: job.kind,
-          label: job.label,
-          meta: 'ASSET_3D · GLTF CDC',
-        });
-      } catch {
-        /* procedural scene remains if asset missing */
-      }
-    }
-    this.hint.set(
-      `GLTF TreeYear · R4V3token ×${this.r4v3Tokens.tokenCount()} · orbite · claim sur l’anneau`,
-    );
   }
 
   /**
@@ -2221,11 +1970,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.moveTarget = new THREE.Vector3(x, Math.max(y, gy + 0.14), z);
     this.minoFree = true;
     this.atPickup = false;
-    this.posPulse = 0;
-    if (this.posMarker) {
-      this.posMarker.visible = true;
-      this.posMarker.position.set(x, gy + 0.02, z);
-    }
     if (stepIndex != null) {
       // Soft occupy for HUD without snapping body yet
       if (stepIndex !== this.current) {
@@ -2238,62 +1982,33 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   private clearMoveTarget() {
     this.moveTarget = null;
-    if (this.posMarker) this.posMarker.visible = false;
   }
 
-  private spawnPosMarker(scene: THREE.Scene) {
-    const group = new THREE.Group();
-    group.name = 'pos-marker';
-    group.visible = false;
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.18, 0.32, 48),
-      new THREE.MeshBasicMaterial({
-        color: this.NOW,
-        transparent: true,
-        opacity: 0.85,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    );
-    ring.rotation.x = -Math.PI / 2;
-    const ripple = new THREE.Mesh(
-      new THREE.RingGeometry(0.2, 0.26, 48),
-      new THREE.MeshBasicMaterial({
-        color: this.NEXT,
-        transparent: true,
-        opacity: 0.55,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    );
-    ripple.rotation.x = -Math.PI / 2;
-    ripple.position.y = 0.01;
-    const core = new THREE.Mesh(
-      new THREE.CircleGeometry(0.08, 24),
-      new THREE.MeshBasicMaterial({
-        color: this.NOW,
-        transparent: true,
-        opacity: 0.9,
-        depthWrite: false,
-      }),
-    );
-    core.rotation.x = -Math.PI / 2;
-    core.position.y = 0.015;
-    group.add(ring, ripple, core);
-    scene.add(group);
-    this.posMarker = group;
-    this.posRipple = ripple;
-  }
-
-  private updatePosMarker(t: number) {
-    if (!this.posMarker?.visible || !this.posRipple) return;
-    this.posPulse += 0.016;
-    const wave = (this.posPulse % 1.1) / 1.1;
-    const s = 1 + wave * 2.4;
-    this.posRipple.scale.setScalar(s);
-    const mat = this.posRipple.material as THREE.MeshBasicMaterial;
-    mat.opacity = 0.55 * (1 - wave);
-    this.posMarker.rotation.y = t * 1.4;
+  /** Nœud spatial d'un carreau 5mn (picking sol → slot backend lié si chargé). */
+  private daySlotNodeAt(x: number, z: number): SpatialNode | null {
+    const slot = worldToSlot(x, z);
+    if (slot == null) return null;
+    const info = slotInfo(slot);
+    const backend = this.ty
+      .slots()
+      .find((s) => s.hour === info.hour && s.block_index === info.sub);
+    const now = this.dayNowSlot >= 0 ? this.dayNowSlot : currentSlotIndex();
+    const state = this.claimedDaySlots.has(slot)
+      ? 'claimed'
+      : backend
+        ? `${backend.band} · ${backend.status}${backend.m4t3r_claimed ? ' · claimed' : ''}`
+        : slot < now
+          ? 'past'
+          : slot === now
+            ? 'now'
+            : 'next';
+    return {
+      id: `day-slot-${slot}`,
+      kind: 'block',
+      label: `${info.start}–${info.end}`,
+      meta: `h${String(info.hour).padStart(2, '0')} bloc ${info.sub + 1}/12 · ${state}`,
+      index: slot,
+    };
   }
 
   /** Traînée R4V3chain : l’O.V.N.I. (PillzBot) ramasse les jetons qu’il traverse. */
@@ -2307,13 +2022,50 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.collectZ = z;
       return;
     }
-    const n = this.r4v3Tokens.collectAlong(this.collectX, this.collectZ, x, z);
+    const picked = this.r4v3Tokens.collectAlongSlots(this.collectX, this.collectZ, x, z);
     this.collectX = x;
     this.collectZ = z;
-    if (n <= 0) return;
-    this.hint.set(n > 1 ? `+${n} M4T3R · R4V3 tokens picked up` : '+1 M4T3R · R4V3 token picked up');
-    const bal = this.auth.user()?.m4t3r_balance;
-    if (bal != null) this.auth.setBalance(bal + n);
+    if (picked.length <= 0) return;
+    this.hint.set(
+      picked.length > 1
+        ? `+${picked.length} M4T3R · R4V3 tokens picked up`
+        : '+1 M4T3R · R4V3 token picked up',
+    );
+    for (const slot of picked) this.handlePickupClaim(slot);
+  }
+
+  /**
+   * Ramassage → done + claim faucet (endpoint atomique game-pickup).
+   * Sans slot backend chargé / sans session : ramassage local de session,
+   * aucun crédit fictif. Échec réseau ou claim refusé : la pièce réapparaît.
+   */
+  private handlePickupClaim(slot: number): void {
+    if (this.claimedDaySlots.has(slot) || this.inflightClaims.has(slot)) return;
+    if (!this.auth.isLoggedIn()) return;
+    const info = slotInfo(slot);
+    const today = parisDayKey();
+    // La liste chargée est celle du jour courant (loadSlots sans date).
+    const backendSlot =
+      this.ty.slots().find((s) => s.hour === info.hour && s.block_index === info.sub) ?? null;
+    const slotId = backendSlot?.id ?? slotIdFor(today, slot);
+    if (backendSlot?.m4t3r_claimed) {
+      this.claimedDaySlots.add(slot);
+      this.repaintDayTiles();
+      return;
+    }
+    this.inflightClaims.add(slot);
+    this.ty.gamePickup(slotId).subscribe((res) => {
+      this.inflightClaims.delete(slot);
+      if (this.disposed) return;
+      if (res) {
+        this.claimedDaySlots.add(slot);
+        this.r4v3Tokens.setClaimed(this.claimedDaySlots);
+        this.repaintDayTiles();
+      } else {
+        this.r4v3Tokens.restoreSlot(slot);
+        this.hint.set('Claim failed · pièce restaurée, retraversez le carreau');
+      }
+    });
   }
 
   private applyMoveTarget(dt: number, t: number) {
@@ -2647,15 +2399,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     return best >= 0 ? best : null;
   }
 
-  private isJarvisHoopHit(hit: THREE.Object3D | null): boolean {
-    let node: THREE.Object3D | null = hit;
-    while (node) {
-      if (node.userData['jarvisHoop']) return true;
-      node = node.parent;
-    }
-    return false;
-  }
-
   /**
    * Célébration ex-jeton central R4V3, même table que `triggerPulse` du jeton :
    * spin (tours entiers, retour à l'orientation de base), pop, hop, éclair
@@ -2689,7 +2432,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /** Joue spin/pop/hop du pivot PillzBot (appelé chaque frame, avant glow/anneau/cerceau). */
+  /** Joue spin/pop/hop du pivot PillzBot (appelé chaque frame). */
   private applyPillzCelebration(dt: number): void {
     const pivot = this.pillzPivot;
     if (!pivot || this.pillzReducedMotion) return;
@@ -2722,18 +2465,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (this.pillzBright > 0.01) this.pillzBright *= Math.pow(0.92, dt * 60);
   }
 
-  /** Clic sur le cerceau autour de PillzBot = mode Jarvis on/off. */
-  private toggleJarvisFromHoop(): void {
-    const mode = this.jarvis.activateFromClick();
-    this.hint.set(
-      mode === 'on'
-        ? 'Jarvis · à votre disposition, monsieur'
-        : mode === 'off'
-          ? 'Jarvis · mode coupé'
-          : 'Jarvis · voix indisponible ici',
-    );
-  }
-
   private selectObject(obj: THREE.Object3D, node: SpatialNode, fly = false) {
     this.selected.set(node);
     this.nodeSelect.emit(node);
@@ -2744,45 +2475,17 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       `$ ${node.meta}`,
     ]);
 
-    // Le cerceau ne s'ouvre pas en drawer : seul le tap direct bascule Jarvis.
-    if (node.kind === 'jarvis') {
-      this.hint.set('Jarvis · cliquez le cerceau autour de PillzBot');
-      return;
-    }
-
-    if (this.outline) {
-      this.outline.parent?.remove(this.outline);
-      this.outline.geometry.dispose();
-      (this.outline.material as THREE.Material).dispose();
-      this.outline = undefined;
-    }
-    const targetMesh =
-      obj instanceof THREE.Mesh
-        ? obj
-        : (obj.children.find((c) => c instanceof THREE.Mesh) as THREE.Mesh | undefined);
-    if (targetMesh?.geometry && node.kind !== 'dust' && node.kind !== 'ground') {
-      const outline = new THREE.LineSegments(
-        new THREE.EdgesGeometry(targetMesh.geometry),
-        new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95 }),
-      );
-      outline.scale.setScalar(1.045);
-      targetMesh.add(outline);
-      this.outline = outline;
-    }
-
     // Incarnate PillzBot → Egg Hunt first-view chase on the token grid
     if (node.kind === 'minotor') {
       this.enterIncarnateChase();
       return;
     }
 
-    if (fly && node.kind !== 'dust') {
+    if (fly) {
       const world = new THREE.Vector3();
       obj.getWorldPosition(world);
       this.focusTarget.copy(world);
       const offset = new THREE.Vector3(1.7, 1.9, 2.9);
-      if (node.kind === 'ring') offset.set(1.05, 2.1, 2.5);
-      if (node.kind === 'beacon') offset.set(1.1, 1.6, 2.2);
       if (node.kind === 'light') offset.set(2.2, 2.5, 3.2);
       this.focusCam.copy(world).add(offset);
       this.flying = true;
@@ -2831,6 +2534,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.incarnateChase = true;
     this.incarnateEntered = true;
     this.setOvniMoveView(true);
-    this.hint.set('First view · PillzBot · gridded floor · R4V3token');
+    this.hint.set('First view · PillzBot · carte 24h (288×5mn) · R4V3token');
   }
 }

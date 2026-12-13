@@ -31,7 +31,7 @@
               @case ('task-list') { Tasks · CRUD }
               @case ('task-form') { Create / edit task }
               @case ('task-detail') { Task detail }
-              @case ('apply') { Apply · rituel 5+1 }
+              @case ('apply') { Apply · rituel 5mn }
               @case ('claim') { Claim faucet · +1 M4T3R }
               @case ('challenge') { Challenge · Versus }
               @case ('skuad') { Skuad / Guild / League }
@@ -195,7 +195,7 @@
 
           @case ('apply') {
             @if (ty.currentSlot(); as s) {
-              <p class="meta mb-2">Focus 5+1 · COD_SLOT</p>
+              <p class="meta mb-2">Focus 5mn · COD_SLOT</p>
               <p class="fw-semibold mb-2" style="font-family:ui-monospace,monospace;font-size:.8rem">{{ s.id }}</p>
               <div class="merise-bar mb-3">
                 <span class="code-chip">{{ s.status }}</span>
@@ -368,9 +368,9 @@
             <div class="merise-bar mb-3">
               <span class="code-chip">TREEYEAR 2027</span>
               <span class="code-chip">Europe/Paris</span>
-              <span class="code-chip">87600 blocs</span>
-              <span class="code-chip">240/j</span>
-              <span class="code-chip">5+1</span>
+              <span class="code-chip">105120 blocs</span>
+              <span class="code-chip">288/j</span>
+              <span class="code-chip">5mn</span>
             </div>
             @if (ty.minotorPrefs(); as pref) {
               <p class="meta mb-1">MINOTOR_PREF</p>

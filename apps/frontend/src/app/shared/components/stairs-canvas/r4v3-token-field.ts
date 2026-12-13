@@ -1,31 +1,34 @@
 /**
- * R4V3 token field — port of R4V3chain `token-cell.service.ts` geometry/material.
+ * R4V3 token field — one standing coin per 5-minute slot of the day map.
  *
- * Source of truth (this machine):
- *   /home/rutkarf/dev/R4V3chain/apps/r4v3chain-frontend/R4V3/src/app/world-map/token-cell.service.ts
- *   createR4v3TokenGeometry() → CylinderGeometry(r,r,thickness,6) + rotateZ(π/2)
- *   InstancedMesh `r4v3-token-instances-mesh` standing coins on each ground cell.
+ * Layout source of truth: `../../day-map-layout` (288 slots, 16×18 tiles).
+ * Geometry/material ported from R4V3chain `token-cell.service.ts`
+ * (hexagonal standing coin, spin + bob, `+1` pickup sprite).
  *
- * TreeYear adaptation: one standing coin centered on every visual grid square
- * of the circular arena floor (CircleGeometry r=11, grid texture 16×4 = 64 cells).
+ * States (repainted on minute change / claim load, not per frame):
+ *  - future slot  → deterministic palette colour, collectable = no (guardrail)
+ *  - past slot    → dimmed grey, still collectable
+ *  - current slot → gold, enlarged (also the OVNI spawn anchor)
+ *  - claimed slot → hidden (backend `m4t3r_claimed`)
+ *  - masked slot  → hidden (under the stairs footprint)
  */
 import * as THREE from 'three';
+import {
+  DAY_CELL_SIZE,
+  SLOTS_PER_DAY,
+  currentSlotIndex,
+  slotInfo,
+  slotToWorld,
+} from '../../day-map-layout';
 
 /** Palette from R4V3chain TokenCellService.R4V3_TOKEN_COLORS */
 export const R4V3_TOKEN_COLORS = [0x8a95a5, 0x7b0d1e, 0x8a95a5, 0xd5a021, 0x18314f] as const;
 
-/** Ground disc matches stairs-canvas CircleGeometry radius. */
-export const TY_GROUND_RADIUS = 11;
+/** Slab tops sit exactly at this Y (stairs-canvas groundYAt stays valid). */
 export const TY_GROUND_Y = -1.42;
+export const TY_CELL_SIZE = DAY_CELL_SIZE;
 
-/**
- * Visual grid: makeGridTexture draws 16 lines, texture.repeat = (4,4)
- * → 64 cells across the disc diameter.
- */
-export const TY_GRID_DIVISIONS = 64;
-export const TY_CELL_SIZE = (TY_GROUND_RADIUS * 2) / TY_GRID_DIVISIONS;
-
-/** R4V3chain defaults scaled to TreeYear cell size (1.25 m → TY_CELL_SIZE). */
+/** R4V3chain defaults scaled to the day-map cell size (1.25 m → 1.2 m). */
 const R4V3_SRC_CELL = 1.25;
 const R4V3_SRC_RADIUS = 0.28;
 const R4V3_SRC_THICKNESS = 0.045;
@@ -39,9 +42,8 @@ const BOB_AMPLITUDE = 0.012;
 const BOB_FREQUENCY = 1.4;
 const PHASE_SPREAD = Math.PI * 2;
 
-/** Open floor in front of the stairs — the coin PillzBot starts on. */
-const PICKUP_ANCHOR = { x: 0.17, z: 1.92 };
-const PICKUP_GOLD = 0xd5a021;
+const PAST_COLOR = 0x6b7683;
+const NOW_COLOR = 0xd5a021;
 const PICKUP_SCALE = 1.7;
 
 function createR4v3TokenGeometry(): THREE.BufferGeometry {
@@ -56,13 +58,22 @@ function createR4v3TokenGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
-function deterministicPhase(gx: number, gz: number): number {
-  return (((gx * 73 + gz * 137) & 0xffff) / 0xffff) * PHASE_SPREAD;
+function deterministicPhase(col: number, row: number): number {
+  return (((col * 73 + row * 137) & 0xffff) / 0xffff) * PHASE_SPREAD;
 }
 
-function deterministicSpeed(gx: number, gz: number): number {
-  const variation = ((gx * 31 + gz * 97) & 0xff) / 0xff;
+function deterministicSpeed(col: number, row: number): number {
+  const variation = ((col * 31 + row * 97) & 0xff) / 0xff;
   return ROTATION_SPEED * (0.8 + variation * 0.4);
+}
+
+interface TokenCell {
+  slot: number;
+  x: number;
+  z: number;
+  phase: number;
+  speed: number;
+  futureColor: number;
 }
 
 export class R4v3TokenField {
@@ -70,17 +81,15 @@ export class R4v3TokenField {
   private mesh: THREE.InstancedMesh | null = null;
   private readonly dummy = new THREE.Object3D();
   private readonly color = new THREE.Color();
-  private readonly cells: Array<{
-    x: number;
-    z: number;
-    phase: number;
-    speed: number;
-    colorHex: number;
-  }> = [];
+  /** Indexed by slot (0..287) — cell order == slot order. */
+  private readonly cells: TokenCell[] = [];
+  private collected = new Uint8Array(SLOTS_PER_DAY);
+  private claimed = new Uint8Array(SLOTS_PER_DAY);
+  private masked = new Uint8Array(SLOTS_PER_DAY);
   private elapsed = 0;
   private motion = true;
-  private pickupIndex = -1;
-  private collected: Uint8Array = new Uint8Array(0);
+  private groundY = TY_GROUND_Y;
+  private nowSlot = 0;
   private plus?: THREE.Sprite;
   private plusLife = 0;
 
@@ -88,44 +97,35 @@ export class R4v3TokenField {
     this.root.name = 'r4v3-token-instances';
   }
 
-  /**
-   * Build standing R4V3 tokens on floor squares inside the disc.
-   * `stride` skips cells (4 → about 1/16 of the field) for low-config GPUs.
-   * `motion` false keeps matrices static so the frame loop does not rewrite them.
-   */
-  attach(scene: THREE.Scene, groundY = TY_GROUND_Y, opts?: { stride?: number; motion?: boolean }): void {
+  attach(
+    scene: THREE.Scene,
+    groundY = TY_GROUND_Y,
+    opts?: { motion?: boolean; nowSlot?: number },
+  ): void {
     this.disposeMesh();
+    this.groundY = groundY;
     this.motion = opts?.motion !== false;
-    const stride = Math.max(1, opts?.stride ?? 1);
-
-    const half = TY_GROUND_RADIUS;
-    const size = TY_CELL_SIZE;
-    const minG = Math.floor(-half / size);
-    const maxG = Math.ceil(half / size);
-    const edgePad = TOKEN_RADIUS * 1.15;
-    const r2 = (half - edgePad) ** 2;
+    this.nowSlot = opts?.nowSlot ?? currentSlotIndex();
+    this.collected = new Uint8Array(SLOTS_PER_DAY);
+    this.claimed = new Uint8Array(SLOTS_PER_DAY);
+    this.masked = new Uint8Array(SLOTS_PER_DAY);
 
     this.cells.length = 0;
-    for (let gz = minG; gz <= maxG; gz += stride) {
-      for (let gx = minG; gx <= maxG; gx += stride) {
-        const x = (gx + 0.5) * size;
-        const z = (gz + 0.5) * size;
-        if (x * x + z * z > r2) continue;
-        this.cells.push({
-          x,
-          z,
-          phase: deterministicPhase(gx, gz),
-          speed: deterministicSpeed(gx, gz),
-          colorHex: R4V3_TOKEN_COLORS[Math.abs(gx * 17 + gz * 5) % R4V3_TOKEN_COLORS.length],
-        });
-      }
+    for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
+      const info = slotInfo(slot);
+      const { x, z } = slotToWorld(slot);
+      this.cells.push({
+        slot,
+        x,
+        z,
+        phase: deterministicPhase(info.col, info.row),
+        speed: deterministicSpeed(info.col, info.row),
+        futureColor:
+          R4V3_TOKEN_COLORS[Math.abs(info.col * 17 + info.row * 5) % R4V3_TOKEN_COLORS.length],
+      });
     }
-    this.ensurePickupCell();
-    this.collected = new Uint8Array(this.cells.length);
 
     const count = this.cells.length;
-    if (count === 0) return;
-
     const geometry = createR4v3TokenGeometry();
     const material = new THREE.MeshStandardMaterial({
       color: 0xede7d9,
@@ -149,27 +149,124 @@ export class R4v3TokenField {
     mesh.renderOrder = 2;
     mesh.raycast = () => {};
 
-    const standingHalfH = TOKEN_RADIUS * HEIGHT_MULTIPLIER;
-    const tokenY = groundY + standingHalfH + VERTICAL_OFFSET;
-
-    for (let i = 0; i < count; i++) {
-      const c = this.cells[i];
-      const s = i === this.pickupIndex ? PICKUP_SCALE : 1;
-      this.dummy.position.set(c.x, tokenY, c.z);
-      this.dummy.rotation.set(0, c.phase, 0);
-      this.dummy.scale.set(s, HEIGHT_MULTIPLIER * s, s);
-      this.dummy.updateMatrix();
-      mesh.setMatrixAt(i, this.dummy.matrix);
-      this.color.setHex(c.colorHex);
-      mesh.setColorAt(i, this.color);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-
     this.mesh = mesh;
     this.root.add(mesh);
     scene.add(this.root);
+    this.refreshState();
+  }
+
+  /** Current slot changed (minute tick) — gold anchor + past/future colours. */
+  setNowSlot(slot: number): void {
+    if (slot === this.nowSlot) return;
+    this.nowSlot = slot;
+    this.refreshState();
+  }
+
+  nowSlotIndex(): number {
+    return this.nowSlot;
+  }
+
+  /** Backend-claimed slots of the day: hidden, and no longer collectable. */
+  setClaimed(slots: ReadonlySet<number>): void {
+    this.claimed = new Uint8Array(SLOTS_PER_DAY);
+    for (const s of slots) {
+      if (s >= 0 && s < SLOTS_PER_DAY) {
+        this.claimed[s] = 1;
+        this.collected[s] = 1;
+      }
+    }
+    this.refreshState();
+  }
+
+  isClaimed(slot: number): boolean {
+    return this.claimed[slot] === 1;
+  }
+
+  /** Slots hidden under the stairs footprint (visual only, slabs remain). */
+  setMaskedSlots(slots: ReadonlySet<number>): void {
+    this.masked = new Uint8Array(SLOTS_PER_DAY);
+    for (const s of slots) {
+      if (s >= 0 && s < SLOTS_PER_DAY) this.masked[s] = 1;
+    }
+    this.refreshState();
+  }
+
+  /** Undo a local pickup (backend claim failed → the coin reappears). */
+  restoreSlot(slot: number): void {
+    if (slot < 0 || slot >= SLOTS_PER_DAY || this.claimed[slot]) return;
+    this.collected[slot] = 0;
+    if (!this.mesh) return;
+    this.placeInstance(slot, this.elapsed);
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** World XZ of the gold coin on the current slot. */
+  pickupCell(): { x: number; z: number } | null {
+    const c = this.cells[this.nowSlot];
+    return c ? { x: c.x, z: c.z } : null;
+  }
+
+  /** Spawn anchor: current slot centre, or nearest unmasked slot if under the stairs. */
+  spawnCell(): { x: number; z: number } | null {
+    const cur = this.cells[this.nowSlot];
+    if (!cur) return null;
+    if (!this.masked[this.nowSlot]) return { x: cur.x, z: cur.z };
+    const info = slotInfo(this.nowSlot);
+    let best: TokenCell | null = null;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const c of this.cells) {
+      if (this.masked[c.slot]) continue;
+      const ci = slotInfo(c.slot);
+      const d = (ci.col - info.col) ** 2 + (ci.row - info.row) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return best ? { x: best.x, z: best.z } : { x: cur.x, z: cur.z };
+  }
+
+  tokenCount(): number {
+    return this.cells.length;
+  }
+
+  /** Static placement (attach / refresh / restore) — no bob. */
+  private placeInstance(i: number, _t: number): void {
+    const mesh = this.mesh;
+    const c = this.cells[i];
+    if (!mesh || !c) return;
+    if (this.hidden(i)) {
+      this.dummy.position.set(c.x, this.groundY - 4, c.z);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.set(0, 0, 0);
+    } else {
+      const s = i === this.nowSlot ? PICKUP_SCALE : 1;
+      const tokenY = this.groundY + TOKEN_RADIUS * HEIGHT_MULTIPLIER + VERTICAL_OFFSET;
+      this.dummy.position.set(c.x, tokenY, c.z);
+      this.dummy.rotation.set(0, c.phase, 0);
+      this.dummy.scale.set(s, HEIGHT_MULTIPLIER * s, s);
+    }
+    this.dummy.updateMatrix();
+    mesh.setMatrixAt(i, this.dummy.matrix);
+  }
+
+  private hidden(i: number): boolean {
+    return this.collected[i] === 1 || this.claimed[i] === 1 || this.masked[i] === 1;
+  }
+
+  private refreshState(): void {
+    const mesh = this.mesh;
+    if (!mesh) return;
+    for (let i = 0; i < this.cells.length; i++) {
+      const c = this.cells[i];
+      const hex =
+        i === this.nowSlot ? NOW_COLOR : i < this.nowSlot ? PAST_COLOR : c.futureColor;
+      this.color.setHex(hex);
+      mesh.setColorAt(i, this.color);
+      this.placeInstance(i, this.elapsed);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 
   /** Near-LOD spin + bob — same motion model as R4V3chain tickVisuals. */
@@ -178,17 +275,16 @@ export class R4v3TokenField {
     const mesh = this.mesh;
     if (!this.motion || !mesh || this.cells.length === 0) return;
     this.elapsed += deltaSeconds;
-    const standingHalfH = TOKEN_RADIUS * HEIGHT_MULTIPLIER;
-    const tokenY = TY_GROUND_Y + standingHalfH + VERTICAL_OFFSET;
+    const tokenY = this.groundY + TOKEN_RADIUS * HEIGHT_MULTIPLIER + VERTICAL_OFFSET;
     const t = this.elapsed;
     for (let i = 0; i < this.cells.length; i++) {
       const c = this.cells[i];
-      if (this.collected[i]) {
+      if (this.hidden(i)) {
         this.dummy.position.set(c.x, tokenY - 4, c.z);
         this.dummy.rotation.set(0, 0, 0);
         this.dummy.scale.set(0, 0, 0);
       } else {
-        const s = i === this.pickupIndex ? PICKUP_SCALE : 1;
+        const s = i === this.nowSlot ? PICKUP_SCALE : 1;
         const bobY = Math.sin(t * BOB_FREQUENCY + c.phase) * BOB_AMPLITUDE;
         this.dummy.position.set(c.x, tokenY + bobY, c.z);
         this.dummy.rotation.set(0, t * c.speed + c.phase, 0);
@@ -201,38 +297,40 @@ export class R4v3TokenField {
   }
 
   /**
-   * Ramasse les jetons croisés par l’O.V.N.I., comme la traînée R4V3chain :
-   * chaque case dont le centre est à portée du segment de déplacement disparaît.
+   * Ramasse les jetons croisés par l'O.V.N.I. : chaque slot passé ou courant
+   * dont le centre est à portée du segment disparaît. Les slots futurs ne
+   * sont jamais ramassables (garde-fou anti-farm, validé au cadrage).
+   * Retourne les slots ramassés pendant ce pas.
    */
-  collectAlong(x0: number, z0: number, x1: number, z1: number): number {
+  collectAlongSlots(x0: number, z0: number, x1: number, z1: number): number[] {
     const step = Math.hypot(x1 - x0, z1 - z0);
-    if (step < 0.02 || step > 1.6) return 0;
+    if (step < 0.02 || step > 1.6) return [];
     const mesh = this.mesh;
-    if (!mesh || this.collected.length !== this.cells.length) return 0;
-    const reach = TY_CELL_SIZE * 0.48;
+    if (!mesh || this.cells.length === 0) return [];
+    const reach = DAY_CELL_SIZE * 0.48;
     const reach2 = reach * reach;
-    let n = 0;
+    const picked: number[] = [];
     let fx = x1;
     let fz = z1;
     for (let i = 0; i < this.cells.length; i++) {
-      if (this.collected[i]) continue;
+      if (this.hidden(i) || i > this.nowSlot) continue;
       const c = this.cells[i];
       if (this.distToSegment2(c.x, c.z, x0, z0, x1, z1) > reach2) continue;
       this.collected[i] = 1;
-      this.dummy.position.set(c.x, TY_GROUND_Y - 4, c.z);
-      this.dummy.rotation.set(0, 0, 0);
-      this.dummy.scale.set(0, 0, 0);
-      this.dummy.updateMatrix();
-      mesh.setMatrixAt(i, this.dummy.matrix);
+      this.placeInstance(i, this.elapsed);
       fx = c.x;
       fz = c.z;
-      n++;
+      picked.push(i);
     }
-    if (n > 0) {
+    if (picked.length > 0) {
       mesh.instanceMatrix.needsUpdate = true;
-      this.flashPlus(fx, fz, n);
+      this.flashPlus(fx, fz, picked.length);
     }
-    return n;
+    return picked;
+  }
+
+  collectAlong(x0: number, z0: number, x1: number, z1: number): number {
+    return this.collectAlongSlots(x0, z0, x1, z1).length;
   }
 
   private distToSegment2(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
@@ -280,7 +378,7 @@ export class R4v3TokenField {
       ctx.fillText(label, 64, 32);
       map.needsUpdate = true;
     }
-    this.plus.position.set(x, TY_GROUND_Y + 0.85, z);
+    this.plus.position.set(x, this.groundY + 0.85, z);
     this.plus.material.opacity = 1;
     this.plus.visible = true;
     this.plusLife = 0.7;
@@ -294,40 +392,6 @@ export class R4v3TokenField {
     this.plus.visible = this.plusLife > 0;
   }
 
-  tokenCount(): number {
-    return this.cells.length;
-  }
-
-  /** World XZ of the gold coin standing on the open floor. */
-  pickupCell(): { x: number; z: number } | null {
-    const cell = this.cells[this.pickupIndex];
-    return cell ? { x: cell.x, z: cell.z } : null;
-  }
-
-  /** Keep one gold coin on the open floor, even when the lite stride skips that cell. */
-  private ensurePickupCell(): void {
-    const size = TY_CELL_SIZE;
-    const gx = Math.floor(PICKUP_ANCHOR.x / size);
-    const gz = Math.floor(PICKUP_ANCHOR.z / size);
-    const x = (gx + 0.5) * size;
-    const z = (gz + 0.5) * size;
-    let idx = this.cells.findIndex((c) => Math.abs(c.x - x) < 1e-4 && Math.abs(c.z - z) < 1e-4);
-    if (idx < 0) {
-      this.cells.push({
-        x,
-        z,
-        phase: deterministicPhase(gx, gz),
-        speed: 0.85,
-        colorHex: PICKUP_GOLD,
-      });
-      idx = this.cells.length - 1;
-    } else {
-      this.cells[idx].colorHex = PICKUP_GOLD;
-      this.cells[idx].speed = 0.85;
-    }
-    this.pickupIndex = idx;
-  }
-
   dispose(): void {
     if (this.plus) {
       this.plus.material.map?.dispose();
@@ -337,7 +401,9 @@ export class R4v3TokenField {
     if (this.root.parent) this.root.parent.remove(this.root);
     this.disposeMesh();
     this.cells.length = 0;
-    this.collected = new Uint8Array(0);
+    this.collected = new Uint8Array(SLOTS_PER_DAY);
+    this.claimed = new Uint8Array(SLOTS_PER_DAY);
+    this.masked = new Uint8Array(SLOTS_PER_DAY);
   }
 
   private disposeMesh(): void {

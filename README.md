@@ -244,9 +244,9 @@ Three WebGL contexts exist. They must not all run at full rate.
 | O.V.N.I. carousel | `organism-carousel.ts` | Same GPU budget. Sleeps when the tab is hidden. Disposed when the drawer closes. |
 | Age-call token | `age-call-gate.ts` | DPR 1. The answer dive is capped at 1280×720. |
 
-`?perf=low` or `isLowPerf()` (integrated GPU, few cores, data saver) uses a token stride of 4 and skips per-frame token motion.
+`?perf=low` or `isLowPerf()` (integrated GPU, few cores, data saver) skips per-frame token motion (all 288 day-map coins stay, statically).
 
-Tokens are one `InstancedMesh` of standing hexagonal coins, ported from R4V3chain `token-cell.service.ts`. Cell size is the arena disc (radius 11) split into 64 divisions. `collectAlong(x0, z0, x1, z1)` hides every coin whose center is within `0.48 × cell` of the movement segment, provided the step is between 0.02 m and 1.6 m. Standing still collects nothing. A reused sprite named `m4t3r-pickup-plus-one` shows the count.
+Tokens are one `InstancedMesh` of standing hexagonal coins, ported from R4V3chain `token-cell.service.ts`. The floor is the day map (`day-map-layout.ts`): 1 map = 24 h, 288 small tiles of 5 mn grouped in 24 large tiles of 1 h (16×18 grid, 1.2 m cells), one coin per slot, colours by temporal state (past/current/future/claimed). PillzBot spawns on the current-time slot. `collectAlongSlots(x0, z0, x1, z1)` hides every coin whose center is within `0.48 × cell` of the movement segment, provided the step is between 0.02 m and 1.6 m — future slots are never collectable. Standing still collects nothing. A reused sprite named `m4t3r-pickup-plus-one` shows the count. Picking a slot up marks it `done` and claims +1 M4T3R via the atomic `treeyear/game-pickup` endpoint (idempotent); without a session the pickup stays local to the session.
 
 Controls, matching the R4V3chain stick model:
 

@@ -1,3 +1,5 @@
+import { SLOTS_PER_DAY, currentSlotIndex } from './day-map-layout';
+
 export type BlockTone = 'past' | 'now' | 'next';
 
 export interface BlockMinute {
@@ -17,40 +19,44 @@ export interface BlockHistory {
   minutes: BlockMinute[];
 }
 
+/**
+ * One block = one 5-minute slot (12/hour, 288/day — see day-map-layout).
+ * `minutes` exposes the 5 one-minute slices inside the slot for the
+ * task-board rail; every slice is focus (the 5+1 pause is retired).
+ */
 export function blockHistory(offset: number, step: number, now = new Date()): BlockHistory {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Paris',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(now);
-  const hourNow = Number(parts.find((part) => part.type === 'hour')?.value ?? 0);
-  const minuteNow = Number(parts.find((part) => part.type === 'minute')?.value ?? 0);
-  const absolute = hourNow * 10 + Math.floor(minuteNow / 6) + offset;
-  const wrapped = ((absolute % 240) + 240) % 240;
-  const hour = Math.floor(wrapped / 10);
-  const block = wrapped % 10;
-  const start = block * 6;
-  const cursor = minuteNow % 6;
+  const absolute = currentSlotIndex(now) + offset;
+  const wrapped = ((absolute % SLOTS_PER_DAY) + SLOTS_PER_DAY) % SLOTS_PER_DAY;
+  const hour = Math.floor(wrapped / 12);
+  const block = wrapped % 12;
+  const start = block * 5;
+  const cursor = minuteOfHour(now) % 5;
   const tone: BlockTone = offset < 0 ? 'past' : offset > 0 ? 'next' : 'now';
   const minutes: BlockMinute[] = [];
-  for (let i = 0; i < 6; i++) {
-    const role: BlockMinute['role'] = i < 5 ? 'focus' : 'pause';
+  for (let i = 0; i < 5; i++) {
     let state: BlockMinute['state'];
     if (tone === 'next') state = 'upcoming';
-    else if (tone === 'past') state = role === 'pause' ? 'pause' : 'held';
-    else if (i < cursor) state = role === 'pause' ? 'pause' : 'held';
+    else if (tone === 'past') state = 'held';
+    else if (i < cursor) state = 'held';
     else if (i === cursor) state = 'in progress';
     else state = 'upcoming';
     minutes.push({
       n: i + 1,
-      role,
+      role: 'focus',
       from: clock(hour, start + i),
       to: clock(hour, start + i + 1),
       state,
     });
   }
   return { step, offset, hour, block, tone, minutes };
+}
+
+function minuteOfHour(now: Date): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Paris',
+    minute: '2-digit',
+  }).formatToParts(now);
+  return Number(parts.find((part) => part.type === 'minute')?.value ?? 0);
 }
 
 function clock(hour: number, minute: number): string {

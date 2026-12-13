@@ -55,10 +55,10 @@ class ClaimService
                 ];
             }
 
-            if ((int) $user['m4t3r_earned_today'] >= 240) {
+            if ((int) $user['m4t3r_earned_today'] >= SlotDayMaterializer::SLOTS_PER_DAY) {
                 $db->transRollback();
 
-                return ['ok' => false, 'status' => 422, 'error' => 'Daily cap of 240 M4T3R reached', 'code' => 'DAILY_CAP'];
+                return ['ok' => false, 'status' => 422, 'error' => 'Daily cap of 288 M4T3R reached', 'code' => 'DAILY_CAP'];
             }
 
             $txid = 'mock_' . bin2hex(random_bytes(8));

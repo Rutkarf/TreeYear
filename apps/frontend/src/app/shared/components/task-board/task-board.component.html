@@ -148,7 +148,7 @@
       <h3 id="pillz-task-title">PillzTask</h3>
       <p class="meta mb-2">Drag and drop · spatial browsing</p>
       @if (history(); as block) {
-        <p class="meta mb-1">Step {{ block.step }} · {{ block.hour }}h · block {{ block.block + 1 }}/10</p>
+        <p class="meta mb-1">Step {{ block.step }} · {{ block.hour }}h · block {{ block.block + 1 }}/12</p>
         <div class="pillz-task__minutes" role="list" aria-label="History of each minute">
           @for (m of block.minutes; track m.n) {
             <button

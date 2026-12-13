@@ -53,7 +53,7 @@ export class DesktopComponent {
     USER: 'COD_USER LIB_PSEUDO EML_EMAIL NBR_M4T3R_BALANCE COD_ROLE COD_AUTH_PROVIDER',
     TASK: 'COD_TASK LIB_TITLE COD_STATUS COD_PRIORITY DAT_DUE TXT_DESCRIPTION FK_USER',
     TAG: 'COD_TAG LIB_NAME · TASK_TAG N-N',
-    TREEYEAR: '2027 Europe/Paris 87600 blocs 240/j 5+1',
+    TREEYEAR: '2027 Europe/Paris 105120 blocs 288/j 5mn',
     BAND: 'SLEEP FOCUS DEEP CREATE SOCIAL LEARN PERSO',
     THEME: 'COD_THEME LIB_LABEL',
     SLOT_BLOCK: 'COD_SLOT COD_BAND NBR_BLOCK_INDEX COD_SLOT_STATUS NBR_REWARD_M4T3R=1',
@@ -118,7 +118,7 @@ export class DesktopComponent {
 
   xpDay(): number {
     const day = this.auth.user()?.m4t3r_earned_today ?? this.ty.dayScore();
-    return Math.min(100, Math.round((day / 240) * 100));
+    return Math.min(100, Math.round((day / 288) * 100));
   }
 
   xpStreak(): number {
