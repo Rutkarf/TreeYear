@@ -555,7 +555,7 @@
     .shell {
       background: color-mix(in srgb, var(--shell-bg) 62%, transparent);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: .85rem; color: var(--shell-green);
+      font-size: calc(.85rem * var(--jarvis-shell-scale, 1)); color: var(--shell-green);
       height: 100%; display: flex; flex-direction: column;
     }
     .shell-bar {
@@ -741,8 +741,8 @@ router-outlet + * { display:flex; flex-direction:column; flex:1; min-height:0; }
    levé au premier plan dès interaction). Le centre ne
    se referme plus (swap-ground et bascule Kanban supprimés) : le sol
    PillzBot reste toujours visible dans son ellipse.
-   « Passer le labo — mes tâches » (panneau O.V.N.I., beside parqué en
-   cover) déplie l'anneau interactif — Kanban inclus — autour du sol. */
+   Le beside parqué en cover déplie l'anneau interactif — Kanban inclus —
+   autour du sol. */
 app-root:has(.ty-preface--beside):not(.ty-center-space) app-shell,
 app-root:has(.ty-preface--beside):not(.ty-center-space) app-mobile {
   display: none !important;
@@ -1290,7 +1290,8 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='nw'] {
   height: 8.6rem !important;
 }
 
-/* Chat uniquement (slot sw) : largeur ×3 (23vw→69vw, 17.5rem→52.5rem),
+/* Chat uniquement (slot sw) : largeur ×3 (23vw→69vw, 17.5rem→52.5rem)
+   puis réduite d'un tiers (69vw→46vw, 52.5rem→35rem),
    hauteur −25 % supplémentaires (×0.75 → ×0.5625 de l'étirement
    50dvh→bas), ancré bas-gauche : un quart de hauteur verticale en moins. */
 app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] {
@@ -1300,7 +1301,7 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] {
   left: max(0.4rem, env(safe-area-inset-left, 0px)) !important;
   right: auto !important;
   translate: 0 0;
-  width: min(69vw, 52.5rem) !important;
+  width: min(46vw, 35rem) !important;
   height: calc((50dvh - 0.3rem - max(0.4rem, env(safe-area-inset-bottom, 0px))) * 0.5625) !important;
 }
 
@@ -1361,6 +1362,62 @@ app-root.ty-center-space app-bg-shell.is-free {
   width: var(--ty-free-width, min(40vw, 16rem)) !important;
   height: var(--ty-free-height, min(28vh, 14rem)) !important;
   cursor: default;
+}
+
+/*
+  Topbar (north) déplacée : elle garde la taille de base de son slot —
+  longue horizontalement, fine verticalement (hauteur auto) — jamais la
+  taille figée au drag (--ty-free-width/height), qui la contractait en
+  rectangle vertical. Mêmes valeurs que les règles du slot nord, par
+  breakpoint ; ce bloc, après la règle free et plus spécifique, gagne
+  aussi sur une ancienne position libre persistée en localStorage.
+*/
+app-root.ty-center-space app-bg-shell[data-bg-slot='north'][data-free='true'],
+app-root.ty-center-space app-bg-shell[data-bg-slot='north'].is-free {
+  width: min(72vw, 70rem) !important;
+  height: auto !important;
+}
+
+@media (max-width: 1599.98px) {
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'][data-free='true'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'].is-free {
+    width: min(56vw, 52rem) !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* Mobile = copie du desktop : la navbar nord garde sa largeur desktop
+     fluide (pleine largeur utile), pas de colonne étroite dédiée. */
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'][data-free='true'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'].is-free {
+    width: min(94vw, 70rem) !important;
+  }
+}
+
+/*
+  Tablette/mobile (< xl) : les panneaux beside passent en cartes/rangées
+  qui recouvrent tout le couloir central — sans cet empilement, l'anneau
+  (app-shell, z3 dans app-root) resterait entièrement sous O.V.N.I./préface
+  (z10009/10010) : navbar nord et shell sw invisibles et inaccessibles,
+  contrairement au desktop où le couloir expose l'anneau au repos et où
+  le premier pointerdown le lève (z31000 inline). Ici pas de couloir à
+  hauteur lisible : l'anneau monte juste au-dessus de la rangée O.V.N.I.
+  (10010) mais reste sous la préface (30000) au repos — comme en desktop.
+  !important requis : le palier d'origine (app-root > :not(×9)…) affiche
+  une spécificité (0,5,6) hors d'atteinte pour un sélecteur simple. Le
+  lever interactif d'origine passe alors en setProperty(...,'important')
+  (31000 inline important > author important) : au pointerdown sur un
+  shell, l'anneau repasse au premier plan (drawer au-dessus de la
+  préface), et le clic sur un contrôle beside le redescend (retrait de
+  l'inline → retour au 10012), exactement comme sur desktop. ≥ xl :
+  aucun changement (ni ce palier, ni le lever en important ne s'y
+  manifestent différemment : 31000 important ≡ 31000 normal au-dessus
+  de tout le reste).
+*/
+@media (max-width: 1199.98px) {
+  app-root.ty-center-space > app-shell.ty-shell-ring {
+    z-index: 10012 !important;
+  }
 }
 
 app-root.ty-center-space app-bg-shell.is-dragging {
@@ -1424,13 +1481,16 @@ app-root.ty-center-space .panel-b {
   app-root.ty-center-space app-bg-shell[data-bg-slot='nw'] {
     width: min(34vw, 11rem) !important;
   }
-  /* Chat (sw) mobile : ×3 de min(34vw, 11rem), plafonné au viewport. */
+  /* Chat (sw) mobile : ×3 de min(34vw, 11rem) réduit d'un tiers
+     (102vw→68vw, 33rem→22rem), plafonné au viewport. */
   app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] {
-    width: min(102vw, 33rem) !important;
+    width: min(68vw, 22rem) !important;
     max-width: calc(100vw - 0.8rem) !important;
   }
+  /* Copie du desktop : navbar nord en pleine largeur fluide (comme le
+     palier de base min(72vw, 70rem), plafonné au viewport phone). */
   app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
-    width: min(46vw, 16rem) !important;
+    width: min(94vw, 70rem) !important;
   }
   app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
     width: min(42vw, 16rem) !important;
@@ -1652,4 +1712,377 @@ app-root:not(.ty-center-space) .stairs-canvas__webgl {
 /* WCAG 2.5.8 (AA) : aucune cible de bouton sous 24px de haut, même en pointeur fin. */
 button {
   min-height: 24px;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   RESPONSIVE < xl (≤1199.98px) — colonne scrollable unique
+   Audit 20 viewports DevTools (280px → 1920px) : sous 1200px, les
+   panneaux beside (cartes/rangées) entraient en collision avec
+   l'anneau fixe (nav nord + shell sw en coords vw) et les hôtes
+   OVNI/préface restaient fixed inset:0 — superposition généralisée,
+   contenus rognés, aucun scroll possible (html/body overflow:hidden).
+   Ici : même contenu empilé en flux vertical scrollable une seule
+   fois, dans l'ordre de lecture desktop adapté à la colonne :
+   nav nord → shell → OVNI → préface ToDoList → arène (stairs en
+   bande) → actions accueil (Reset Spatial). Le desktop ≥1200px
+   n'est pas touché par ce palier. Les hôtes beside et l'arène
+   passent en position relative (plus de fixed inset:0 qui les
+   superposait), l'anneau perd ses coords vw fixes.
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 1199.98px) {
+  html,
+  body {
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    height: auto !important;
+    max-height: none !important;
+  }
+  body { min-height: 100dvh; }
+  app-root {
+    height: auto !important;
+    min-height: 100dvh;
+    max-height: none !important;
+    overflow: visible !important;
+    align-items: stretch;
+  }
+
+  /* — Anneau (nav nord + shell) en tête de colonne, pleine largeur — */
+  app-root.ty-center-space app-shell,
+  app-root.ty-center-space app-desktop {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+    display: block !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  app-root.ty-center-space app-shell { order: 1; z-index: 5 !important; }
+
+  app-root.ty-center-space app-bg-shell,
+  app-root.ty-center-space app-bg-shell[data-free='true'],
+  app-root.ty-center-space app-bg-shell.is-free {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+    translate: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    transform: none !important;
+    filter: none !important;
+    flex: none !important;
+  }
+  /* Slots : spécificité alignée sur les règles de slot ci-dessus
+     (0,3,1) / libre (0,4,1) — sinon left:50% + translate du nord
+     et les largeurs vw des slots restaient en vigueur. */
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='sw'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='west'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='east'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='nw'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='ne'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='se'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='south'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='dock'] {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+    translate: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    transform: none !important;
+    filter: none !important;
+    flex: none !important;
+  }
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'][data-free='true'],
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'].is-free,
+  app-root.ty-center-space app-bg-shell[data-free='true'],
+  app-root.ty-center-space app-bg-shell.is-free {
+    top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+    translate: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  /* Nav nord : la ligne marque + boutons + solde + session se replie proprement */
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'] .ty-nav { flex-wrap: wrap; row-gap: 0.35rem; }
+  app-root.ty-center-space app-bg-shell[data-bg-slot='north'] .navbar-nav { flex-wrap: wrap; }
+  /* Shell (sw) : hauteur bornée, le terminal scrolle en interne */
+  app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] { margin-top: 0.75rem !important; }
+  app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] .ty-bg-shell__body {
+    max-height: min(42dvh, 24rem);
+    overflow-y: auto !important;
+  }
+
+  /* — Hôtes beside : flux relatif, plus de superposition fixed — */
+  app-root > app-organism-select-drawer {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0;
+    overflow: visible;
+    order: 2;
+    z-index: auto !important;
+  }
+  app-root > app-todolist-preface {
+    width: 100% !important;
+    height: auto !important;
+    order: 3;
+  }
+  app-root > app-stairs-canvas { order: 4; }
+  app-root > .ty-home-actions { order: 5; }
+
+  /* OVNI : carte pleine largeur, inclinaison éteinte en colonne */
+  /* Pages auth : la carte de connexion repasse en flux, en tête de
+     colonne (le fixed centré desktop passait sous l'OVNI en flux). */
+  /* Privacy/404 : hôtes routés en flux naturel (le palier centre-espace
+     les figeait à 100dvh — les frères suivants chevauchaient le texte). */
+  app-root > app-privacy,
+  app-root > app-not-found {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  app-root.ty-center-space app-login,
+  app-root.ty-center-space app-register {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+    translate: none !important;
+    width: min(420px, 94vw) !important;
+    max-width: 94vw !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0.75rem auto !important;
+    overflow: visible !important;
+    order: 0;
+    z-index: 6 !important;
+  }
+
+  .fond.fond--beside, .fond.fond--smoked {
+    position: relative !important;
+    inset: auto !important;
+    z-index: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+    padding: 0.5rem 0.5rem 0;
+  }
+  .fond.fond--beside .tiroir, .fond.fond--smoked .tiroir {
+    position: relative !important;
+    z-index: auto !important;
+    top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 0 0.75rem !important;
+    transform: none !important;
+  }
+  .fond.fond--beside .bandeau, .fond.fond--smoked .bandeau { padding-top: 0.5rem !important; }
+  /* Titre du bandeau : retour à la ligne autorisé (le nowrap <xl local
+     le poussait sous les 4 boutons de 44px dès 280px de large). */
+  .fond.fond--beside .titre-bloc h2, .fond.fond--smoked .titre-bloc h2 {
+    white-space: normal !important;
+    overflow-wrap: break-word;
+  }
+  .fond.fond--beside .bandeau-actions, .fond.fond--smoked .bandeau-actions {
+    flex-wrap: wrap; justify-content: flex-end;
+  }
+  .fond .corps { overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; }
+  .fond.fond--beside .stage-wrap, .fond.fond--smoked .stage-wrap {
+    flex: none !important;
+    height: clamp(9rem, 26dvh, 13rem) !important;
+    min-height: 9rem;
+  }
+  /* Poignées d'inclinaison de bord : sans objet en colonne plate */
+  .ty-edge-handle { display: none !important; }
+
+  /* Préface ToDoList : carte pleine largeur sous l'OVNI */
+  .ty-preface.ty-preface--beside {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0.75rem 0.5rem !important;
+    overflow: visible !important;
+  }
+  .ty-preface--beside .ty-preface__stage {
+    transform: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  /* Arène : bande 3D en flux entre préface et shell/actions.
+     Le host, le conteneur et le canvas WebGL quittent le fixed plein
+     cadre pour remplir la bande ; les overlays (sticks/nav) suivent. */
+  app-root > app-stairs-canvas.ty-world {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: clamp(320px, 48dvh, 560px) !important;
+    min-height: 320px;
+    max-height: none !important;
+    margin-top: 0.75rem;
+    pointer-events: auto !important;
+    overflow: hidden;
+  }
+  app-stairs-canvas .stairs-canvas,
+  app-stairs-canvas .stairs-canvas__webgl {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  app-stairs-canvas .stairs-canvas__sticks,
+  app-stairs-canvas .stairs-canvas__orbit {
+    position: absolute !important;
+  }
+  app-stairs-canvas .stairs-canvas__orbit { display: none !important; }
+  /* Nav/hud arène : les règles :host(.ty-world--center) les fixent en
+     nowrap + max-width vw (27vw) — clippés dès 280px. En bande, ils
+     repassent en absolu dans la bande, enveloppants, jamais rognés. */
+  app-stairs-canvas .stairs-canvas__nav {
+    position: absolute !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    max-width: calc(100% - 0.8rem) !important;
+    overflow: visible !important;
+    top: 0.4rem !important; right: auto !important; bottom: auto !important; left: 0.4rem !important;
+  }
+  app-stairs-canvas .stairs-canvas__hud {
+    position: absolute !important;
+    top: auto !important; bottom: 0.4rem !important; left: 0.4rem !important; right: auto !important;
+    width: min(62%, 17rem) !important;
+    max-width: calc(100% - 0.8rem) !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* Actions d'accueil (Reset Spatial) : en fin de colonne, plus en fixed */
+  .ty-home-actions {
+    position: relative !important;
+    left: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: calc(100vw - 1rem) !important;
+    margin: 0.75rem auto calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
+    flex-wrap: wrap;
+  }
+
+  /* — Contenus : plus aucun débordement horizontal subi — */
+  .code-chip { white-space: normal !important; overflow-wrap: anywhere; max-width: 100%; }
+  .ty-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .panel-h { flex-wrap: wrap; }
+  .panel-h h2, .panel-h .h6 { white-space: normal; overflow: visible; text-overflow: clip; }
+
+  /* — Cibles tactiles ≥44px sous xl (les règles locales rapetissent à 36px) — */
+  .ty-tilthandle {
+    width: 44px !important; height: 44px !important;
+    min-width: 44px !important; min-height: 44px !important;
+  }
+  .btn-sm { min-height: 44px !important; }
+  .stairs-canvas__nav-btn { min-width: 44px !important; min-height: 44px !important; width: 44px !important; height: 44px !important; }
+  .stairs-canvas__nav-btn--zoom { width: 44px !important; height: 44px !important; }
+  /* Marque nav, chrome des shells (tilt/inspect rapetissés à 1.83rem en
+     desktop pour le sw) et saisie du terminal : 44px sous xl. */
+  .ty-bg-shell__title-link { min-height: 44px; display: inline-flex; align-items: center; }
+  .ty-nav .nav-link { min-height: 44px !important; min-width: 44px !important; }
+  .ty-bg-shell__tilt, .ty-bg-shell__inspect, .ty-bg-shell__reset {
+    width: 44px !important; height: 44px !important;
+    min-width: 44px !important; min-height: 44px !important;
+  }
+  .shell-input input { min-height: 44px !important; font-size: 1rem !important; }
+
+  /* Saisies des chaînes O.V.N.I. : 44px et 16px (plus de zoom auto iOS,
+     plus de cible de 15px de haut mesurée en audit). */
+  .fond .fil-saisie input, .fond .cherche-cell input {
+    height: auto !important;
+    min-height: 44px !important;
+    padding: 0.35rem 0.4rem !important;
+    font-size: 1rem;
+  }
+  .fond .fil-mini { min-height: 44px !important; min-width: 44px; }
+  /* Carrousel O.V.N.I. (chevrons 35px) et bouton laboratoire (33px) : 44px sous xl */
+  .fond .nav.prev, .fond .nav.next { min-width: 44px !important; }
+  .fond .random-pick { min-height: 44px !important; }
+  .fond .fil-random, .fond .fil-reset, .fond .fil-valider { min-height: 44px !important; min-width: 44px; }
+
+  /* Chaînes O.V.N.I. : passage à la ligne plutôt que libellés rognés */
+  .fond.fond--beside .chaines .fil,
+  .fond.fond--smoked .chaines .fil { flex-wrap: wrap !important; overflow-x: visible !important; }
+  .fond.fond--beside .chaines .fil-chip,
+  .fond.fond--smoked .chaines .fil-chip { flex: 1 1 6.5rem !important; max-width: 11rem !important; min-width: 0; }
+  .fond.fond--beside .fil-valider,
+  .fond.fond--smoked .fil-valider { margin-left: auto !important; }
+}
+
+/* Phone <768 : le Kanban préface passe en 1 colonne (3 colonnes illisibles à 280–430px) */
+@media (max-width: 767.98px) {
+  .ty-board { grid-template-columns: minmax(0, 1fr) !important; }
+  .ty-preface--beside .panel-b .mb-3 { margin-bottom: 0.6rem !important; }
+}
+
+/* Très étroit ≤479 (Galaxy Fold 280, Z Fold 344, SE 375…) : le bandeau
+   OVNI passe en 2 rangées — titre pleine largeur, puis les boutons
+   d'action alignés à droite — au lieu d'une colonne titre de ~40px. */
+@media (max-width: 479.98px) {
+  .fond.fond--beside .bandeau, .fond.fond--smoked .bandeau {
+    grid-template-columns: minmax(0, 1fr) !important;
+    row-gap: 0.4rem;
+  }
+  .fond.fond--beside .bandeau-actions, .fond.fond--smoked .bandeau-actions {
+    grid-column: 1 !important;
+    justify-content: flex-end;
+  }
+}
+
+/* Desktop étroit 1200–1599 : mêmes protections anti-rognage que <xl
+   (titre du tableau préface et libellés des chaînes OVNI tronqués
+   dès 1280px sur les panneaux latéraux ~430–660px). La géométrie
+   beside ≥xl reste inchangée. */
+@media (min-width: 1200px) and (max-width: 1599.98px) {
+  .ty-preface--beside .panel-h { flex-wrap: wrap; }
+  .ty-preface--beside .panel-h h2 { white-space: normal; overflow: visible; text-overflow: clip; }
+  .code-chip { white-space: normal; overflow-wrap: anywhere; }
+  .fond.fond--beside .chaines .fil { flex-wrap: wrap !important; overflow-x: visible !important; }
+  .fond.fond--beside .chaines .fil-chip { flex: 1 1 6.5rem !important; max-width: 11rem !important; min-width: 0; }
+  .fond.fond--beside .chaines .fil-chip small {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
+
+/* Pointeur grossier (Surface, tablettes tactiles ≥xl incluses) :
+   cibles mini 44px et poignées de bord élargies — la souris garde
+   ses densités desktop, le tactile ne vise plus 14–36px. */
+@media (pointer: coarse) {
+  .ty-tilthandle { min-width: 44px !important; min-height: 44px !important; }
+  .stairs-canvas__nav-btn { min-width: 44px; min-height: 44px; }
+  .ty-edge-handle { width: 28px !important; min-width: 28px !important; }
 }

@@ -1,6 +1,6 @@
 <a class="visually-hidden-focusable btn btn-sm btn-gold position-absolute top-0 start-0 m-2 z-3" href="#main">Skip to content</a>
 
-<app-bg-shell slot="north" title="Resurgence" titleLink="/" [brandTitle]="true" [hideGrip]="true" label="Main navigation">
+<app-bg-shell slot="north" title="Resurgences" titleLink="/" [brandTitle]="true" [hideGrip]="true" label="Main navigation">
   <!-- Navbar en une seule ligne : « Resurgence » Fraktur en haut à gauche
        (chrome du shell, sans grip ni « TreeYear »), puis tous les boutons
        de la nav, le solde et la session sur cette même ligne. -->
@@ -14,7 +14,6 @@
       <button type="button" class="nav-link btn btn-link" (click)="quickClaim()">Claim</button>
       <button type="button" class="nav-link btn btn-link" (click)="navAction('export')">Export</button>
       <button type="button" class="nav-link btn btn-link" (click)="navAction('export')">PWA</button>
-      <button type="button" class="nav-link btn btn-link" (click)="navAction('settings')">Settings</button>
     </div>
     <p class="pill-balance ms-auto mb-0 text-nowrap" title="USER.NBR_M4T3R_BALANCE">
       <span>{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</span> M4T3R
@@ -27,7 +26,10 @@
               <span class="ty-nav-auth__name" [title]="u.pseudo">{{ u.pseudo }}</span>
               <span class="ty-nav-auth__mail" [title]="u.email">{{ u.email }}</span>
             </span>
-            <span class="code-chip ty-nav-auth__chip">{{ u.role }}</span>
+            <!-- Rôle PLAYER masqué (pastille inutile) ; les rôles admin restent visibles. -->
+            @if (u.role !== 'PLAYER') {
+              <span class="code-chip ty-nav-auth__chip">{{ u.role }}</span>
+            }
             @if (u.auth_provider) {
               <span class="code-chip ty-nav-auth__chip d-none d-xxl-inline">{{ u.auth_provider }}</span>
             }
@@ -48,98 +50,10 @@
 </app-bg-shell>
 
 <main id="main" class="desktop-main container-fluid" tabindex="-1">
-  <div class="row g-1 flex-nowrap band-top">
-    <!-- Panneau Tasks ouest supprimé : formulaire Title/Status/Priority/Due date,
-         message d'auth et task-board intégrés à ToDoList (préface : création
-         rapide perso + Kanban + task-board embarqué). Championship occupe
-         désormais toute la bande haute. -->
-    <!-- Championship + Arena fusionnés : un seul panneau sur le fond blanc (ellipse) -->
-    <div class="col-12 d-flex min-w-0 min-h-0">
-    <app-bg-shell slot="east" title="Championship · Arena 5mn" chip="LB" label="Championship and Arena merged panel">
-      <section class="panel panel--in-shell w-100 h-100" aria-labelledby="champ-heading">
-        <h2 id="champ-heading" class="visually-hidden">Championship · Arena 5mn — panneau fusionné</h2>
-        <div class="panel-b champ-arena">
-          <div class="champ-arena__champ">
-            <div class="row row-cols-3 g-1 ty-stats" role="group" aria-label="Leaderboards">
-              <div class="col min-w-0">
-                <div class="stat">
-                  <div class="v text-truncate">{{ (auth.user()?.m4t3r_balance ?? 0) | number:'1.0-0':'en-US' }}</div>
-                  <div class="k">All time</div>
-                  <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpAll()"></i></div>
-                </div>
-              </div>
-              <div class="col min-w-0">
-                <div class="stat">
-                  <div class="v text-truncate">{{ auth.user()?.m4t3r_earned_today ?? ty.dayScore() }}</div>
-                  <div class="k">Today</div>
-                  <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpDay()" style="animation-delay:.15s"></i></div>
-                </div>
-              </div>
-              <div class="col min-w-0">
-                <div class="stat">
-                  <div class="v text-truncate">{{ ty.streakScore() }}</div>
-                  <div class="k">streak</div>
-                  <div class="xp-bar" aria-hidden="true"><i [style.width.%]="xpStreak()" style="animation-delay:.3s"></i></div>
-                </div>
-              </div>
-            </div>
-            @if (ty.error()) {
-              <p class="meta text-danger mb-0 text-truncate" role="alert">{{ ty.error() }}</p>
-            }
-            <p class="meta mb-0" aria-live="polite">
-              {{ ty.currentSlot()?.band || 'SLOT' }} · H{{ (ty.currentSlot()?.hour ?? 0) | number:'2.0-0' }}b{{ ty.currentSlot()?.block_index ?? '—' }} · {{ ty.currentSlot()?.status || 'todo' }} · Claim {{ ty.claimedToday() }}/288
-              · year {{ ty.yearEarned() | number:'1.0-0':'en-US' }}/{{ ty.yearTarget }}
-              ({{ ty.yearProgressPct() }}%)
-            </p>
-            <div class="d-flex flex-column gap-1 min-w-0">
-              <div class="versus mb-0">
-                <div class="min-w-0">
-                  <p class="fw-semibold mb-0 text-truncate">you</p>
-                  <p class="meta mb-0">Challenger</p>
-                </div>
-                <div class="vs flex-shrink-0" aria-hidden="true">VS</div>
-                <div class="text-end min-w-0">
-                  <p class="fw-semibold mb-0 text-truncate" style="color:var(--gold-2)">Rutkarf</p>
-                  <p class="meta mb-0">Champion</p>
-                </div>
-              </div>
-              <button type="button" class="btn btn-sm btn-gold" (click)="navAction('challenge')">Start CHALLENGE</button>
-            </div>
-            <div class="ty-line">
-              <span class="meta text-truncate">Wager 1–100 · slots done · Open</span>
-              <span class="code-chip">{{ auth.user()?.m4t3r_earned_today ?? 0 }}/288</span>
-              <span class="code-chip">SKUAD</span>
-              <span class="code-chip">LEAGUE</span>
-              <span class="code-chip">GUILD</span>
-            </div>
-          </div>
-
-          <div class="champ-arena__arena">
-            <div class="stage3d stage3d--live" aria-label="Escalier TreeYear spatial browsing">
-              <div class="stage3d-top">
-                <div class="stage-label text-truncate">Central arena · live scene</div>
-                <div class="m4t3r-hud">NBR_REWARD = 1</div>
-              </div>
-              <div class="stage3d-canvas" aria-hidden="true"></div>
-              <div class="stage3d-bottom">
-                <div class="ty-line">
-                  <strong class="text-truncate">current atom · PillzBit · spatial browse</strong>
-                  <span class="code-chip">{{ ty.currentSlot()?.status || 'todo' }}</span>
-                  <span class="code-chip">CLAIMED {{ ty.currentSlot()?.m4t3r_claimed ?? 0 }}</span>
-                  <span class="code-chip">R4V3chain</span>
-                  <span class="code-chip">AUDIO_REDEEM</span>
-                  <span class="legend-inline"><i class="sw" style="background:var(--past);color:var(--past)"></i>past</span>
-                  <span class="legend-inline"><i class="sw" style="background:var(--gold);color:var(--gold)"></i>now</span>
-                  <span class="legend-inline"><i class="sw" style="background:var(--next);color:var(--next)"></i>soon</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </app-bg-shell>
-    </div>
-  </div>
+  <!-- Championship LB permanent supprimé : son contenu était factice/redondant.
+       L'arène réelle s'ouvre depuis la nav « Arena » (drawer S07 · CHALLENGE).
+       La bande reste un simple espace scénique vide au-dessus du Shell. -->
+  <div class="row g-1 flex-nowrap band-top" aria-hidden="true"></div>
 
   <div class="row g-1 flex-nowrap band-mid">
     <div class="col-12 d-flex min-w-0 min-h-0">
@@ -155,8 +69,22 @@
           </div>
           <div class="shell-input">
             <label class="visually-hidden" for="shell-in">Merise command</label>
-            <span class="cmd" aria-hidden="true">$</span>
-            <input id="shell-in" name="shell" type="text" class="min-w-0" placeholder="merise query… ou « Jarvis, bilan »" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" />
+            <span class="cmd text-nowrap" aria-hidden="true" [title]="linuxShell.prompt()">{{ linuxShell.prompt() }}</span>
+            @if (jarvisSpeaking()) {
+              <button type="button" class="btn btn-sm btn-ghost" (click)="jarvisSilence()">Tais-toi</button>
+              <button type="button" class="btn btn-sm btn-gold" (click)="jarvisRepeat()">Redis</button>
+            }
+            @if (linuxShell.running()) {
+              <button type="button" class="btn btn-sm btn-gold" title="Envoyer Ctrl+C au shell Linux" (click)="linuxShell.interrupt()">Ctrl+C</button>
+            }
+            <span class="shell-field">
+              <input id="shell-in" name="shell" type="text" class="min-w-0" autocomplete="off" spellcheck="false" aria-label="Entrez Votre Texte Ici" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" (keydown)="onShellKey($event)" />
+              @if (!shellInput) {
+                <span class="shell-placeholder" aria-hidden="true">
+                  Entrez Votre Texte Ici<span class="shell-placeholder__dots"><i>.</i><i>.</i><i>.</i></span>
+                </span>
+              }
+            </span>
           </div>
         </div>
       </section>

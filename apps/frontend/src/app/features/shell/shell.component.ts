@@ -1,22 +1,30 @@
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { DesktopComponent } from '../desktop/desktop.component';
-import { MobileComponent } from '../mobile/mobile.component';
 import { DrawerService } from '../../core/services/drawer.service';
 
+/*
+  Affichage UNIQUE = desktop, à toutes les tailles :
+  tablette = écran desktop, mobile = copie du desktop (même structure
+  fluide — navbar nord + shell sw dans le même ordre, aucun layout
+  mobile dédié). L'ancien composant Mobile n'est plus rendu (route
+  /mobile redirigée vers /dashboard) ; les panneaux beside et le
+  couloir spatial sont déjà communs à toutes les largeurs.
+*/
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [CommonModule, DesktopComponent, MobileComponent],
+  imports: [CommonModule, DesktopComponent],
+  /* Classe dédiée du palier tablette/mobile de styles.css : anneau
+     levé à 10012 !important sous 1200px (au-dessus d'O.V.N.I. 10010,
+     sous la préface 30000) ; le lever interactif inline passe en
+     setProperty 'important' (31000) pour rester prioritaire. */
+  host: { class: 'ty-shell-ring' },
   template: `
     <p class="visually-hidden">TreeYear · Resurgence</p>
-    @if (isMobile()) {
-      <app-mobile />
-    } @else {
-      <app-desktop />
-    }
+    <app-desktop />
   `,
   styles: [
     `
@@ -35,20 +43,8 @@ import { DrawerService } from '../../core/services/drawer.service';
           width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
           height 1.15s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      /* xxl keeps 10vw/10vh. Tablet (lg/xl) keeps the side gutter, drops the tall 10vh. */
-      @media (max-width: 1399.98px) {
-        :host {
-          margin: 0.35rem 10vw 3.85rem;
-          height: calc(100dvh - 4.2rem);
-        }
-      }
-      @media (max-width: 767.98px) {
-        :host {
-          margin: 0;
-          width: 100%;
-          height: 100dvh;
-        }
-      }
+      /* Aucun palier tablette/mobile : même cadre desktop fluide partout
+         (en mode spatial ci-dessous, le stage prend de toute façon 100%). */
       /* Spatial: transparent stage — each app-bg-shell pins on Baltic fond */
       :host-context(app-root.ty-center-space) {
         width: 100% !important;
@@ -75,34 +71,23 @@ export class ShellComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly drawer = inject(DrawerService);
-  readonly isMobile = signal(false);
 
   ngOnInit() {
-    this.update();
     this.syncRouteDrawer();
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.syncRouteDrawer());
   }
 
-  @HostListener('window:resize')
-  onResize() {
-    this.update();
-  }
-
-  private update() {
-    /* Bootstrap md: phone uses the mobile shell. lg/xl tablets stay on the desktop columns. */
-    this.isMobile.set(window.matchMedia('(max-width: 767.98px)').matches);
-  }
-
   private syncRouteDrawer() {
+    /* Bords drawer = ceux du desktop, quelle que soit la largeur. */
     const path = this.router.url.split('?')[0];
     if (path.startsWith('/tasks/new') || path.endsWith('/edit')) {
-      this.drawer.show('task-form', null, this.isMobile() ? 'bottom' : 'start');
+      this.drawer.show('task-form', null, 'start');
     } else if (/^\/tasks\/\d+$/.test(path)) {
-      this.drawer.show('task-detail', null, this.isMobile() ? 'bottom' : 'start');
+      this.drawer.show('task-detail', null, 'start');
     } else if (path === '/treeyear' || path === '/treeyear/') {
-      this.drawer.show('slot', null, this.isMobile() ? 'bottom' : 'end');
+      this.drawer.show('slot', null, 'end');
     } else if (path.startsWith('/treeyear/skuad')) {
-      this.drawer.show('skuad', null, this.isMobile() ? 'start' : 'end');
+      this.drawer.show('skuad', null, 'end');
     } else if (path.startsWith('/treeyear/arena')) {
       this.drawer.show('challenge', null, 'end');
     }

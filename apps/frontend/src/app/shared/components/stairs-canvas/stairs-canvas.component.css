@@ -420,9 +420,11 @@
   outline-offset: 2px;
 }
 
-/* Bulle verbale BD de PillzBot : papier clair, bordure encre épaisse, queue
-   pointant sur la tête du bot (ancrée en JS sur la projection tête). */
+/* Bulle verbale BD de PillzBot : affichage visuel supprimé (inutile en
+   surface) — composant, signaux selected/history et dialogue SpatialBus
+   conservés intacts, seul le rendu est masqué. */
 .stairs-canvas__bubble {
+  display: none;
   position: absolute;
   z-index: 6;
   width: min(20rem, 86vw);

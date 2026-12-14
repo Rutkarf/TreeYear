@@ -12,9 +12,12 @@ class AnalyticsController extends BaseApiController
     private const ALLOWED_EVENTS = [
         'preface_continue',
         'lab_skipped_to_tasks',
+        'settings_open',
         'task_created',
         'task_completed',
         'client_error',
+        'jarvis_command',
+        'jarvis_voice_error',
     ];
 
     public function collect()

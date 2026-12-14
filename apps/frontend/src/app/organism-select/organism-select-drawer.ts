@@ -232,10 +232,6 @@ export class OrganismSelectDrawer implements OnDestroy {
   readonly beside = input(false);
   readonly choisi = output<string>();
   readonly ferme = output<void>();
-  /** Accès direct aux tâches sans passer par le laboratoire (bouton hébergé ici, ex-préface). */
-  readonly skipLab = output<void>();
-  /** Déverrouille la sélection O.V.N.I. (bouton hébergé ici, ex-préface). */
-  readonly continueToOvni = output<void>();
 
   private readonly store = inject(InstrumentStore);
   private readonly tokenFx = inject(R4v3TokenFxService);

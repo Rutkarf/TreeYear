@@ -19,10 +19,10 @@ export const GRAND_ROWS = 6;
 export const SUB_COLS = 4;
 export const SUB_ROWS = 3;
 
-/** World size of one small tile (m). Candidate value, validated visually. */
-export const DAY_CELL_SIZE = 1.2;
-export const MAP_WIDTH = MAP_COLS * DAY_CELL_SIZE; // 19.2
-export const MAP_HEIGHT = MAP_ROWS * DAY_CELL_SIZE; // 21.6
+/** World size of one small tile (m) : +1/3 par rapport à 1.2 (cases plus lisibles). */
+export const DAY_CELL_SIZE = 1.6;
+export const MAP_WIDTH = MAP_COLS * DAY_CELL_SIZE; // 25.6
+export const MAP_HEIGHT = MAP_ROWS * DAY_CELL_SIZE; // 28.8
 
 export interface SlotInfo {
   /** 0..287 */

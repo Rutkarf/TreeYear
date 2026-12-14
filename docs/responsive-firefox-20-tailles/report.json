@@ -1,0 +1,3917 @@
+{
+ "360x740": {
+  "vw": 360,
+  "vh": 740,
+  "docScrollW": 360,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 367,
+    "w": 374
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1121,
+    "h": 413
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1105,
+    "h": 397
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 1017,
+    "h": 308
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 1016,
+    "h": 306
+   },
+   {
+    "el": "header.ty-preface__hero",
+    "bottom": 795,
+    "h": 74
+   },
+   {
+    "el": "div.ty-preface__corner-controls",
+    "bottom": 767,
+    "h": 45
+   },
+   {
+    "el": "button.ty-tilthandle",
+    "bottom": 767,
+    "h": 43
+   },
+   {
+    "el": "svg.",
+    "bottom": 755,
+    "h": 20
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 338,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 245,
+   "h": 202
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "360x760": {
+  "vw": 360,
+  "vh": 760,
+  "docScrollW": 360,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 367,
+    "w": 374
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1121,
+    "h": 413
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1105,
+    "h": 397
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 1017,
+    "h": 308
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 1016,
+    "h": 306
+   },
+   {
+    "el": "header.ty-preface__hero",
+    "bottom": 795,
+    "h": 74
+   },
+   {
+    "el": "div.ty-preface__corner-controls",
+    "bottom": 767,
+    "h": 45
+   },
+   {
+    "el": "button.ty-tilthandle",
+    "bottom": 767,
+    "h": 43
+   },
+   {
+    "el": "h1.ty-preface__brand",
+    "bottom": 795,
+    "h": 25
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 338,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 245,
+   "h": 207
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "360x780": {
+  "vw": 360,
+  "vh": 780,
+  "docScrollW": 360,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 367,
+    "w": 374
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1121,
+    "h": 413
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1105,
+    "h": 397
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 1017,
+    "h": 308
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 1016,
+    "h": 306
+   },
+   {
+    "el": "header.ty-preface__hero",
+    "bottom": 795,
+    "h": 74
+   },
+   {
+    "el": "h1.ty-preface__brand",
+    "bottom": 795,
+    "h": 25
+   },
+   {
+    "el": "div.row",
+    "bottom": 1003,
+    "h": 204
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 1003,
+    "h": 188
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 338,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 245,
+   "h": 213
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "360x800": {
+  "vw": 360,
+  "vh": 800,
+  "docScrollW": 360,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 367,
+    "w": 374
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1121,
+    "h": 413
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1105,
+    "h": 397
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 1017,
+    "h": 308
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 1016,
+    "h": 306
+   },
+   {
+    "el": "div.row",
+    "bottom": 1003,
+    "h": 204
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 1003,
+    "h": 188
+   },
+   {
+    "el": "div.panel",
+    "bottom": 1003,
+    "h": 188
+   },
+   {
+    "el": "div.panel-h",
+    "bottom": 888,
+    "h": 72
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 338,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 245,
+   "h": 218
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "375x667": {
+  "vw": 375,
+  "vh": 667,
+  "docScrollW": 375,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 382,
+    "w": 389
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1104,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1088,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 1000,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 998,
+    "h": 289
+   },
+   {
+    "el": "header.ty-preface__hero",
+    "bottom": 794,
+    "h": 74
+   },
+   {
+    "el": "div.ty-preface__corner-controls",
+    "bottom": 767,
+    "h": 45
+   },
+   {
+    "el": "button.ty-tilthandle",
+    "bottom": 767,
+    "h": 43
+   },
+   {
+    "el": "svg.",
+    "bottom": 755,
+    "h": 20
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 353,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 255,
+   "h": 181
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "375x812": {
+  "vw": 375,
+  "vh": 812,
+  "docScrollW": 375,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 382,
+    "w": 389
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1104,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1088,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 1000,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 998,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 986,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 986,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 986,
+    "h": 171
+   },
+   {
+    "el": "div.panel-h",
+    "bottom": 888,
+    "h": 72
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 353,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 255,
+   "h": 222
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "384x854": {
+  "vw": 384,
+  "vh": 854,
+  "docScrollW": 384,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 391,
+    "w": 398
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1075,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1059,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 971,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 970,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 957,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel-h",
+    "bottom": 860,
+    "h": 72
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 361,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 261,
+   "h": 234
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "390x844": {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 398,
+    "w": 405
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1075,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1059,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 971,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 970,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 957,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel-h",
+    "bottom": 860,
+    "h": 72
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 367,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 265,
+   "h": 231
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "393x851": {
+  "vw": 393,
+  "vh": 851,
+  "docScrollW": 393,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 401,
+    "w": 408
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1075,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1059,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 971,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 970,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 957,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel-h",
+    "bottom": 860,
+    "h": 72
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 369,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 267,
+   "h": 233
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "393x852": {
+  "vw": 393,
+  "vh": 852,
+  "docScrollW": 393,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 401,
+    "w": 408
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1075,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1059,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 971,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 970,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 957,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel-h",
+    "bottom": 860,
+    "h": 72
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 369,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 267,
+   "h": 233
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "402x874": {
+  "vw": 402,
+  "vh": 874,
+  "docScrollW": 402,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 410,
+    "w": 418
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1075,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1059,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 971,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 970,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 957,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 957,
+    "h": 171
+   },
+   {
+    "el": "div.panel-b",
+    "bottom": 956,
+    "h": 97
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 378,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 273,
+   "h": 239
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "412x915": {
+  "vw": 412,
+  "vh": 915,
+  "docScrollW": 412,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 420,
+    "w": 428
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1069,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1053,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 965,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 964,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 951,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 951,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 951,
+    "h": 171
+   },
+   {
+    "el": "div.panel-b",
+    "bottom": 950,
+    "h": 97
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 387,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 280,
+   "h": 251
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "414x846": {
+  "vw": 414,
+  "vh": 846,
+  "docScrollW": 414,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 422,
+    "w": 430
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1069,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1053,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 965,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 964,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 951,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 951,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 951,
+    "h": 171
+   },
+   {
+    "el": "div.panel-h",
+    "bottom": 853,
+    "h": 72
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 389,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 282,
+   "h": 231
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "414x896": {
+  "vw": 414,
+  "vh": 896,
+  "docScrollW": 414,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 422,
+    "w": 430
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1069,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1053,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 965,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 964,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 951,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 951,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 951,
+    "h": 171
+   },
+   {
+    "el": "div.panel-b",
+    "bottom": 950,
+    "h": 97
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 389,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 282,
+   "h": 245
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "420x921": {
+  "vw": 420,
+  "vh": 921,
+  "docScrollW": 420,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 428,
+    "w": 435
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1069,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1053,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 965,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 964,
+    "h": 289
+   },
+   {
+    "el": "div.row",
+    "bottom": 951,
+    "h": 187
+   },
+   {
+    "el": "section.col-12",
+    "bottom": 951,
+    "h": 171
+   },
+   {
+    "el": "div.panel",
+    "bottom": 951,
+    "h": 171
+   },
+   {
+    "el": "div.panel-b",
+    "bottom": 950,
+    "h": 97
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 395,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 286,
+   "h": 252
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "428x926": {
+  "vw": 428,
+  "vh": 926,
+  "docScrollW": 428,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 436,
+    "w": 445
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1039,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1023,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 935,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 934,
+    "h": 289
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 943,
+    "h": 946
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 944,
+    "h": 962
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 402,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 291,
+   "h": 254
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "430x932": {
+  "vw": 430,
+  "vh": 932,
+  "docScrollW": 430,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 439,
+    "w": 447
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1039,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1023,
+    "h": 379
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 935,
+    "h": 291
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 934,
+    "h": 289
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 949,
+    "h": 952
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 950,
+    "h": 969
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 404,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 292,
+   "h": 255
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "440x956": {
+  "vw": 440,
+  "vh": 956,
+  "docScrollW": 440,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 448,
+    "w": 457
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1025,
+    "h": 395
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1009,
+    "h": 379
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 973,
+    "h": 977
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 974,
+    "h": 993
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 414,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 299,
+   "h": 262
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "712x1138": {
+  "vw": 712,
+  "vh": 1138,
+  "docScrollW": 712,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 726,
+    "w": 740
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1159,
+    "h": 1163
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1161,
+    "h": 1184
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 669,
+   "h": 137,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 352,
+   "h": 313
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "744x1133": {
+  "vw": 744,
+  "vh": 1133,
+  "docScrollW": 744,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 759,
+    "w": 774
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1153,
+    "h": 1158
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1156,
+    "h": 1178
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 699,
+   "h": 137,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 352,
+   "h": 312
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "768x1024": {
+  "vw": 768,
+  "vh": 1024,
+  "docScrollW": 768,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 783,
+    "w": 799
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1042,
+    "h": 1046
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1044,
+    "h": 1065
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 430,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 353,
+   "h": 281
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "800x1280": {
+  "vw": 800,
+  "vh": 1280,
+  "docScrollW": 800,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 816,
+    "w": 832
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1303,
+    "h": 1308
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1305,
+    "h": 1330
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 448,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 368,
+   "h": 353
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "810x1080": {
+  "vw": 810,
+  "vh": 1080,
+  "docScrollW": 810,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 826,
+    "w": 842
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1099,
+    "h": 1103
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1102,
+    "h": 1123
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 454,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 373,
+   "h": 297
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "820x1180": {
+  "vw": 820,
+  "vh": 1180,
+  "docScrollW": 820,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 836,
+    "w": 853
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1201,
+    "h": 1206
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1203,
+    "h": 1227
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 459,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 377,
+   "h": 325
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "834x1194": {
+  "vw": 834,
+  "vh": 1194,
+  "docScrollW": 834,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 844,
+    "w": 854
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1216,
+    "h": 1222
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1209,
+    "h": 1223
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 467,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 384,
+   "h": 329
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "834x1210": {
+  "vw": 834,
+  "vh": 1210,
+  "docScrollW": 834,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 851,
+    "w": 867
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1232,
+    "h": 1236
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1234,
+    "h": 1258
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 467,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 384,
+   "h": 334
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "960x1848": {
+  "vw": 960,
+  "vh": 1848,
+  "docScrollW": 960,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 979,
+    "w": 998
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1881,
+    "h": 1888
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1885,
+    "h": 1922
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 538,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 442,
+   "h": 513
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1024x1366": {
+  "vw": 1024,
+  "vh": 1366,
+  "docScrollW": 1024,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1044,
+    "w": 1064
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1391,
+    "h": 1395
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1393,
+    "h": 1419
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 573,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 471,
+   "h": 377
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1032x1376": {
+  "vw": 1032,
+  "vh": 1376,
+  "docScrollW": 1032,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1053,
+    "w": 1073
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1401,
+    "h": 1405
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1403,
+    "h": 1431
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 578,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 475,
+   "h": 380
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1280x720": {
+  "vw": 1280,
+  "vh": 720,
+  "docScrollW": 1280,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1284,
+    "w": 1312
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1283,
+    "w": 1286
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 733,
+    "h": 738
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 722,
+    "h": 723
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 717,
+   "h": 137,
+   "z": "3"
+  },
+  "sw": {
+   "w": 560,
+   "h": 196
+  },
+  "yearBtnTop": false,
+  "yearAt": "svg.[object",
+  "pageerrors": []
+ },
+ "1280x800": {
+  "vw": 1280,
+  "vh": 800,
+  "docScrollW": 1280,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1281,
+    "w": 1310
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1292,
+    "w": 1304
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 814,
+    "h": 819
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 807,
+    "h": 815
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 717,
+   "h": 137,
+   "z": "3"
+  },
+  "sw": {
+   "w": 560,
+   "h": 218
+  },
+  "yearBtnTop": false,
+  "yearAt": "svg.[object",
+  "pageerrors": []
+ },
+ "1280x950": {
+  "vw": 1280,
+  "vh": 950,
+  "docScrollW": 1280,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1285,
+    "w": 1312
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1282,
+    "w": 1283
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 967,
+    "h": 974
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 951,
+    "h": 952
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 717,
+   "h": 137,
+   "z": "3"
+  },
+  "sw": {
+   "w": 560,
+   "h": 261
+  },
+  "yearBtnTop": false,
+  "yearAt": "path.[object",
+  "pageerrors": []
+ },
+ "1440x900": {
+  "vw": 1440,
+  "vh": 900,
+  "docScrollW": 1440,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1469,
+    "w": 1498
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 916,
+    "h": 919
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 918,
+    "h": 936
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 806,
+   "h": 199,
+   "z": "3"
+  },
+  "sw": {
+   "w": 560,
+   "h": 246
+  },
+  "yearBtnTop": false,
+  "yearAt": "HEADER.bandeau",
+  "pageerrors": []
+ },
+ "1920x1080": {
+  "vw": 1920,
+  "vh": 1080,
+  "docScrollW": 1920,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1954,
+    "w": 1989
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1099,
+    "h": 1103
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1099,
+    "h": 1119
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 1120,
+   "h": 74,
+   "z": "3"
+  },
+  "sw": {
+   "w": 560,
+   "h": 297
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "3840x2160": {
+  "vw": 3840,
+  "vh": 2160,
+  "docScrollW": 3840,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 3915,
+    "w": 3990
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 2198,
+    "h": 2150
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 2197,
+    "h": 2148
+   },
+   {
+    "el": "aside.tiroir",
+    "bottom": 2198,
+    "h": 2150
+   },
+   {
+    "el": "div.corps",
+    "bottom": 2197,
+    "h": 2092
+   },
+   {
+    "el": "div.stage-glow",
+    "bottom": 2396,
+    "h": 957
+   },
+   {
+    "el": "button.random-pick",
+    "bottom": 2183,
+    "h": 289
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 2199,
+    "h": 2206
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 2202,
+    "h": 2244
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 1120,
+   "h": 74,
+   "z": "3"
+  },
+  "sw": {
+   "w": 560,
+   "h": 2155
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "667x375": {
+  "vw": 667,
+  "vh": 375,
+  "docScrollW": 667,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 672,
+    "w": 678
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 1089,
+    "h": 378
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 1073,
+    "h": 362
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 985,
+    "h": 273
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 984,
+    "h": 271
+   },
+   {
+    "el": "header.ty-preface__hero",
+    "bottom": 801,
+    "h": 77
+   },
+   {
+    "el": "div.ty-preface__corner-controls",
+    "bottom": 774,
+    "h": 46
+   },
+   {
+    "el": "button.ty-tilthandle",
+    "bottom": 774,
+    "h": 42
+   },
+   {
+    "el": "svg.",
+    "bottom": 762,
+    "h": 19
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 627,
+   "h": 182,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 352,
+   "h": 99
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "740x360": {
+  "vw": 740,
+  "vh": 360,
+  "docScrollW": 740,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 743,
+    "w": 759
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 929,
+    "h": 351
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 913,
+    "h": 335
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 825,
+    "h": 246
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 824,
+    "h": 244
+   },
+   {
+    "el": "header.ty-preface__hero",
+    "bottom": 667,
+    "h": 77
+   },
+   {
+    "el": "div.ty-preface__corner-controls",
+    "bottom": 640,
+    "h": 46
+   },
+   {
+    "el": "button.ty-tilthandle",
+    "bottom": 640,
+    "h": 42
+   },
+   {
+    "el": "svg.",
+    "bottom": 629,
+    "h": 19
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 696,
+   "h": 137,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 352,
+   "h": 95
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "760x360": {
+  "vw": 760,
+  "vh": 360,
+  "docScrollW": 760,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 763,
+    "w": 780
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "app-todolist-preface.",
+    "bottom": 928,
+    "h": 351
+   },
+   {
+    "el": "div.ty-preface",
+    "bottom": 912,
+    "h": 335
+   },
+   {
+    "el": "div.ty-preface__stage",
+    "bottom": 824,
+    "h": 246
+   },
+   {
+    "el": "button.ty-edge-handle",
+    "bottom": 823,
+    "h": 244
+   },
+   {
+    "el": "header.ty-preface__hero",
+    "bottom": 667,
+    "h": 78
+   },
+   {
+    "el": "div.ty-preface__corner-controls",
+    "bottom": 640,
+    "h": 46
+   },
+   {
+    "el": "button.ty-tilthandle",
+    "bottom": 640,
+    "h": 42
+   },
+   {
+    "el": "svg.",
+    "bottom": 628,
+    "h": 19
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 714,
+   "h": 137,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 352,
+   "h": 95
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "780x360": {
+  "vw": 780,
+  "vh": 360,
+  "docScrollW": 780,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 849,
+    "w": 317
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 783,
+    "w": 800
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 924,
+    "h": 676
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 471,
+    "h": 222
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 376,
+    "h": 63
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 376,
+    "h": 25
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 376,
+    "h": 25
+   },
+   {
+    "el": "small.",
+    "bottom": 399,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 414,
+    "h": 17
+   },
+   {
+    "el": "input.",
+    "bottom": 414,
+    "h": 17
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 437,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 359,
+   "h": 95
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "800x360": {
+  "vw": 800,
+  "vh": 360,
+  "docScrollW": 800,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 859,
+    "w": 317
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 803,
+    "w": 820
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 801,
+    "w": 802
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 894,
+    "h": 646
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 441,
+    "h": 192
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 376,
+    "h": 63
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 376,
+    "h": 25
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 376,
+    "h": 25
+   },
+   {
+    "el": "small.",
+    "bottom": 399,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 414,
+    "h": 16
+   },
+   {
+    "el": "input.",
+    "bottom": 414,
+    "h": 16
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 448,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 368,
+   "h": 95
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "812x375": {
+  "vw": 812,
+  "vh": 375,
+  "docScrollW": 812,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 865,
+    "w": 316
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 815,
+    "w": 832
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 814,
+    "w": 815
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 894,
+    "h": 645
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 441,
+    "h": 192
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 376,
+    "h": 63
+   },
+   {
+    "el": "small.",
+    "bottom": 399,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 414,
+    "h": 16
+   },
+   {
+    "el": "input.",
+    "bottom": 414,
+    "h": 16
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 441,
+    "h": 26
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 441,
+    "h": 25
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 455,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 374,
+   "h": 99
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "844x390": {
+  "vw": 844,
+  "vh": 390,
+  "docScrollW": 844,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 882,
+    "w": 315
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 848,
+    "w": 866
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 894,
+    "h": 645
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 441,
+    "h": 192
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 441,
+    "h": 64
+   },
+   {
+    "el": "small.",
+    "bottom": 399,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 414,
+    "h": 17
+   },
+   {
+    "el": "input.",
+    "bottom": 414,
+    "h": 17
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 441,
+    "h": 26
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 441,
+    "h": 25
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 473,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 388,
+   "h": 103
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "846x414": {
+  "vw": 846,
+  "vh": 414,
+  "docScrollW": 846,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 883,
+    "w": 315
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 849,
+    "w": 868
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 891,
+    "h": 644
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 438,
+    "h": 192
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 438,
+    "h": 64
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 438,
+    "h": 26
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 438,
+    "h": 25
+   },
+   {
+    "el": "button.fil-random",
+    "bottom": 419,
+    "h": 28
+   },
+   {
+    "el": "svg.",
+    "bottom": 416,
+    "h": 22
+   },
+   {
+    "el": "path.",
+    "bottom": 415,
+    "h": 14
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 474,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 389,
+   "h": 110
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "851x393": {
+  "vw": 851,
+  "vh": 393,
+  "docScrollW": 851,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 886,
+    "w": 315
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 855,
+    "w": 873
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 891,
+    "h": 645
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 438,
+    "h": 192
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 438,
+    "h": 64
+   },
+   {
+    "el": "small.",
+    "bottom": 397,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 412,
+    "h": 17
+   },
+   {
+    "el": "input.",
+    "bottom": 412,
+    "h": 17
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 438,
+    "h": 26
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 438,
+    "h": 25
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 477,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 391,
+   "h": 104
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "852x393": {
+  "vw": 852,
+  "vh": 393,
+  "docScrollW": 852,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 887,
+    "w": 315
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 856,
+    "w": 874
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 891,
+    "h": 645
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 438,
+    "h": 192
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 438,
+    "h": 64
+   },
+   {
+    "el": "small.",
+    "bottom": 397,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 412,
+    "h": 17
+   },
+   {
+    "el": "input.",
+    "bottom": 412,
+    "h": 17
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 438,
+    "h": 26
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 438,
+    "h": 25
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 477,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 392,
+   "h": 104
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "854x384": {
+  "vw": 854,
+  "vh": 384,
+  "docScrollW": 854,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 888,
+    "w": 315
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 859,
+    "w": 877
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 891,
+    "h": 645
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 439,
+    "h": 192
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 439,
+    "h": 64
+   },
+   {
+    "el": "small.",
+    "bottom": 397,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 412,
+    "h": 17
+   },
+   {
+    "el": "input.",
+    "bottom": 412,
+    "h": 17
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 438,
+    "h": 26
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 438,
+    "h": 25
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 478,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 393,
+   "h": 102
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "874x402": {
+  "vw": 874,
+  "vh": 402,
+  "docScrollW": 874,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 900,
+    "w": 315
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 877,
+    "w": 896
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 876,
+    "w": 878
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 887,
+    "h": 644
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 435,
+    "h": 192
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 435,
+    "h": 64
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 408,
+    "h": 17
+   },
+   {
+    "el": "input.",
+    "bottom": 408,
+    "h": 17
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 434,
+    "h": 26
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 434,
+    "h": 25
+   },
+   {
+    "el": "button.fil-random",
+    "bottom": 415,
+    "h": 28
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 489,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 402,
+   "h": 107
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "896x414": {
+  "vw": 896,
+  "vh": 414,
+  "docScrollW": 896,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 914,
+    "w": 314
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 899,
+    "w": 919
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 897,
+    "w": 899
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 887,
+    "h": 644
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 435,
+    "h": 192
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 435,
+    "h": 64
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 434,
+    "h": 26
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 434,
+    "h": 25
+   },
+   {
+    "el": "button.fil-random",
+    "bottom": 415,
+    "h": 28
+   },
+   {
+    "el": "small.",
+    "bottom": 460,
+    "h": 20
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 475,
+    "h": 16
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 502,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 412,
+   "h": 110
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "915x412": {
+  "vw": 915,
+  "vh": 412,
+  "docScrollW": 915,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 926,
+    "w": 314
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 926,
+    "w": 943
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 928,
+    "w": 940
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 850,
+    "h": 607
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 624,
+    "h": 223
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 467,
+    "h": 63
+   },
+   {
+    "el": "small.",
+    "bottom": 426,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 440,
+    "h": 15
+   },
+   {
+    "el": "input.",
+    "bottom": 440,
+    "h": 15
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 466,
+    "h": 25
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 466,
+    "h": 25
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 512,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 421,
+   "h": 109
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "921x420": {
+  "vw": 921,
+  "vh": 420,
+  "docScrollW": 921,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 930,
+    "w": 314
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 925,
+    "w": 945
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 790,
+    "h": 547
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 594,
+    "h": 193
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 467,
+    "h": 63
+   },
+   {
+    "el": "small.",
+    "bottom": 426,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 440,
+    "h": 15
+   },
+   {
+    "el": "input.",
+    "bottom": 440,
+    "h": 15
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 466,
+    "h": 25
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 466,
+    "h": 25
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 516,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 424,
+   "h": 112
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "926x428": {
+  "vw": 926,
+  "vh": 428,
+  "docScrollW": 926,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 933,
+    "w": 314
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 929,
+    "w": 950
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 790,
+    "h": 547
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 594,
+    "h": 193
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 467,
+    "h": 63
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 440,
+    "h": 15
+   },
+   {
+    "el": "input.",
+    "bottom": 440,
+    "h": 15
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 466,
+    "h": 25
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 466,
+    "h": 25
+   },
+   {
+    "el": "span.fil-sep",
+    "bottom": 444,
+    "h": 18
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 519,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 426,
+   "h": 114
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "932x430": {
+  "vw": 932,
+  "vh": 430,
+  "docScrollW": 932,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "span.code-chip",
+    "right": 936,
+    "w": 314
+   },
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 937,
+    "w": 956
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 790,
+    "h": 547
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 594,
+    "h": 193
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 467,
+    "h": 63
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 440,
+    "h": 15
+   },
+   {
+    "el": "input.",
+    "bottom": 440,
+    "h": 15
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 466,
+    "h": 25
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 466,
+    "h": 25
+   },
+   {
+    "el": "span.fil-sep",
+    "bottom": 444,
+    "h": 18
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 522,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 429,
+   "h": 114
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "956x440": {
+  "vw": 956,
+  "vh": 440,
+  "docScrollW": 956,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 959,
+    "w": 980
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 958,
+    "w": 960
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.chaines",
+    "bottom": 790,
+    "h": 547
+   },
+   {
+    "el": "nav.fil",
+    "bottom": 594,
+    "h": 193
+   },
+   {
+    "el": "label.fil-chip",
+    "bottom": 467,
+    "h": 63
+   },
+   {
+    "el": "span.fil-actions",
+    "bottom": 466,
+    "h": 25
+   },
+   {
+    "el": "button.fil-mini",
+    "bottom": 466,
+    "h": 25
+   },
+   {
+    "el": "span.fil-sep",
+    "bottom": 444,
+    "h": 18
+   },
+   {
+    "el": "small.",
+    "bottom": 489,
+    "h": 19
+   },
+   {
+    "el": "span.fil-saisie",
+    "bottom": 504,
+    "h": 16
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 535,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 440,
+   "h": 117
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1024x768": {
+  "vw": 1024,
+  "vh": 768,
+  "docScrollW": 1024,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1028,
+    "w": 1050
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.stage-glow",
+    "bottom": 780,
+    "h": 86
+   },
+   {
+    "el": "div.fiche",
+    "bottom": 1021,
+    "h": 87
+   },
+   {
+    "el": "div.fiche-top",
+    "bottom": 976,
+    "h": 36
+   },
+   {
+    "el": "p.fiche-name",
+    "bottom": 971,
+    "h": 23
+   },
+   {
+    "el": "span.badge",
+    "bottom": 968,
+    "h": 23
+   },
+   {
+    "el": "p.fiche-sci",
+    "bottom": 995,
+    "h": 34
+   },
+   {
+    "el": "p.fiche-tag",
+    "bottom": 1015,
+    "h": 34
+   },
+   {
+    "el": "button.random-pick",
+    "bottom": 1063,
+    "h": 51
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 573,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 471,
+   "h": 209
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1080x810": {
+  "vw": 1080,
+  "vh": 810,
+  "docScrollW": 1080,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1083,
+    "w": 1107
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1084,
+    "w": 1088
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.stage-glow",
+    "bottom": 826,
+    "h": 95
+   },
+   {
+    "el": "div.fiche",
+    "bottom": 1014,
+    "h": 87
+   },
+   {
+    "el": "div.fiche-top",
+    "bottom": 969,
+    "h": 36
+   },
+   {
+    "el": "p.fiche-name",
+    "bottom": 963,
+    "h": 22
+   },
+   {
+    "el": "span.badge",
+    "bottom": 961,
+    "h": 23
+   },
+   {
+    "el": "p.fiche-sci",
+    "bottom": 988,
+    "h": 34
+   },
+   {
+    "el": "p.fiche-tag",
+    "bottom": 1008,
+    "h": 34
+   },
+   {
+    "el": "button.random-pick",
+    "bottom": 1056,
+    "h": 51
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 605,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 497,
+   "h": 221
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1133x744": {
+  "vw": 1133,
+  "vh": 744,
+  "docScrollW": 1133,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1156,
+    "w": 1178
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.stage-glow",
+    "bottom": 761,
+    "h": 97
+   },
+   {
+    "el": "div.fiche",
+    "bottom": 917,
+    "h": 86
+   },
+   {
+    "el": "div.fiche-top",
+    "bottom": 871,
+    "h": 35
+   },
+   {
+    "el": "p.fiche-name",
+    "bottom": 866,
+    "h": 22
+   },
+   {
+    "el": "span.badge",
+    "bottom": 864,
+    "h": 23
+   },
+   {
+    "el": "p.fiche-sci",
+    "bottom": 890,
+    "h": 33
+   },
+   {
+    "el": "p.fiche-tag",
+    "bottom": 910,
+    "h": 33
+   },
+   {
+    "el": "button.random-pick",
+    "bottom": 958,
+    "h": 50
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 634,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 521,
+   "h": 203
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1138x712": {
+  "vw": 1138,
+  "vh": 712,
+  "docScrollW": 1138,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1160,
+    "w": 1183
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.stage-glow",
+    "bottom": 725,
+    "h": 89
+   },
+   {
+    "el": "div.fiche",
+    "bottom": 912,
+    "h": 86
+   },
+   {
+    "el": "div.fiche-top",
+    "bottom": 866,
+    "h": 35
+   },
+   {
+    "el": "p.fiche-name",
+    "bottom": 861,
+    "h": 22
+   },
+   {
+    "el": "span.badge",
+    "bottom": 859,
+    "h": 23
+   },
+   {
+    "el": "p.fiche-sci",
+    "bottom": 886,
+    "h": 33
+   },
+   {
+    "el": "p.fiche-tag",
+    "bottom": 905,
+    "h": 34
+   },
+   {
+    "el": "button.random-pick",
+    "bottom": 953,
+    "h": 51
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 637,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 523,
+   "h": 194
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1180x820": {
+  "vw": 1180,
+  "vh": 820,
+  "docScrollW": 1180,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1182,
+    "w": 1209
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1186,
+    "w": 1191
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.stage-glow",
+    "bottom": 837,
+    "h": 99
+   },
+   {
+    "el": "div.fiche",
+    "bottom": 901,
+    "h": 85
+   },
+   {
+    "el": "div.fiche-top",
+    "bottom": 856,
+    "h": 34
+   },
+   {
+    "el": "p.fiche-name",
+    "bottom": 851,
+    "h": 22
+   },
+   {
+    "el": "span.badge",
+    "bottom": 849,
+    "h": 22
+   },
+   {
+    "el": "p.fiche-sci",
+    "bottom": 876,
+    "h": 32
+   },
+   {
+    "el": "p.fiche-tag",
+    "bottom": 895,
+    "h": 33
+   },
+   {
+    "el": "button.random-pick",
+    "bottom": 943,
+    "h": 49
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 661,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 543,
+   "h": 224
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1194x834": {
+  "vw": 1194,
+  "vh": 834,
+  "docScrollW": 1194,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1206,
+    "w": 1218
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.stage-glow",
+    "bottom": 853,
+    "h": 101
+   },
+   {
+    "el": "div.fiche",
+    "bottom": 905,
+    "h": 85
+   },
+   {
+    "el": "div.fiche-top",
+    "bottom": 859,
+    "h": 34
+   },
+   {
+    "el": "p.fiche-name",
+    "bottom": 854,
+    "h": 22
+   },
+   {
+    "el": "span.badge",
+    "bottom": 852,
+    "h": 22
+   },
+   {
+    "el": "p.fiche-sci",
+    "bottom": 879,
+    "h": 32
+   },
+   {
+    "el": "p.fiche-tag",
+    "bottom": 898,
+    "h": 33
+   },
+   {
+    "el": "button.random-pick",
+    "bottom": 946,
+    "h": 50
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 669,
+   "h": 188,
+   "z": "10012"
+  },
+  "sw": {
+   "w": 549,
+   "h": 228
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ },
+ "1210x834": {
+  "vw": 1210,
+  "vh": 834,
+  "docScrollW": 1210,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1212,
+    "w": 1239
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1217,
+    "w": 1225
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 849,
+    "h": 854
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 839,
+    "h": 844
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 678,
+   "h": 137,
+   "z": "3"
+  },
+  "sw": {
+   "w": 557,
+   "h": 228
+  },
+  "yearBtnTop": false,
+  "yearAt": "svg.[object",
+  "pageerrors": []
+ },
+ "1366x1024": {
+  "vw": 1366,
+  "vh": 1024,
+  "docScrollW": 1366,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1369,
+    "w": 1399
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1374,
+    "w": 1381
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1043,
+    "h": 1049
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1030,
+    "h": 1035
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 765,
+   "h": 137,
+   "z": "3"
+  },
+  "sw": {
+   "w": 560,
+   "h": 281
+  },
+  "yearBtnTop": false,
+  "yearAt": "HEADER.bandeau",
+  "pageerrors": []
+ },
+ "1376x1032": {
+  "vw": 1376,
+  "vh": 1032,
+  "docScrollW": 1376,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1381,
+    "w": 1411
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1378,
+    "w": 1379
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 1051,
+    "h": 1058
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 1033,
+    "h": 1034
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 771,
+   "h": 137,
+   "z": "3"
+  },
+  "sw": {
+   "w": 560,
+   "h": 284
+  },
+  "yearBtnTop": false,
+  "yearAt": "HEADER.bandeau",
+  "pageerrors": []
+ },
+ "1848x960": {
+  "vw": 1848,
+  "vh": 960,
+  "docScrollW": 1848,
+  "desktop": true,
+  "mobile": false,
+  "overflowRight": [
+   {
+    "el": "div.ty-trident-horizon",
+    "right": 1852,
+    "w": 1893
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "right": 1856,
+    "w": 1864
+   }
+  ],
+  "overflowBottom": [
+   {
+    "el": "div.ty-trident-horizon",
+    "bottom": 977,
+    "h": 984
+   },
+   {
+    "el": "div.ty-trident-bloom",
+    "bottom": 964,
+    "h": 968
+   }
+  ],
+  "brand": "Resurgences",
+  "brandEllipsis": false,
+  "north": {
+   "w": 1120,
+   "h": 74,
+   "z": "3"
+  },
+  "sw": {
+   "w": 560,
+   "h": 263
+  },
+  "yearBtnTop": true,
+  "yearAt": "BUTTON.nav-link",
+  "pageerrors": []
+ }
+}

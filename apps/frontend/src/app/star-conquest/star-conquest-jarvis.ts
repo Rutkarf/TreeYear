@@ -44,6 +44,29 @@ export interface JarvisGalaxyPort {
   currentQuestId(): string | null;
 }
 
+/** État TreeYear réel injecté par le service (tâches, slot, solde, OVNI). */
+export interface JarvisAppContext {
+  loggedIn: boolean;
+  pseudo?: string | null;
+  balanceM4T3R: number;
+  earnedToday: number;
+  tasksTotal: number;
+  tasksByStatus: Record<string, number>;
+  tasksOverdue: number;
+  nextTaskTitle?: string | null;
+  currentSlot?: {
+    start: string;
+    end: string;
+    band: string;
+    status: string;
+    claimed: boolean;
+  } | null;
+  claimedToday: number;
+  /** Slot exact sous l'O.V.N.I. (case OR), null inconnu/hors carte. */
+  ovniSlot?: number | null;
+  ovniTime?: string | null;
+}
+
 export interface JarvisContext {
   quests: readonly StarQuest[];
   lang: JarvisLang;
@@ -53,6 +76,7 @@ export interface JarvisContext {
   universeId: StarConquestUniverseId;
   vizMode: JarvisVizMode;
   now?: Date;
+  app?: JarvisAppContext | null;
 }
 
 export type JarvisIntent =
@@ -77,6 +101,19 @@ export type JarvisIntent =
   | { kind: 'time' }
   | { kind: 'set-lang'; lang: JarvisLang }
   | { kind: 'stop-speaking' }
+  | { kind: 'balance' }
+  | { kind: 'current-slot' }
+  | { kind: 'day-summary' }
+  | { kind: 'goto-block'; slot: number }
+  | { kind: 'next-block' }
+  | { kind: 'prev-block' }
+  | { kind: 'inspect'; entity: string }
+  | { kind: 'create-task'; title?: string }
+  | { kind: 'claim-slot' }
+  | { kind: 'forget' }
+  | { kind: 'reset-spatial' }
+  | { kind: 'open-panel'; panel: string }
+  | { kind: 'navigate'; url: string }
   | { kind: 'unknown' };
 
 export interface JarvisParseResult {
@@ -84,7 +121,49 @@ export interface JarvisParseResult {
   reply: string;
   lang: JarvisLang;
   emotion: JarvisEmotion;
+  /** Confiance heuristique 0..1 (calibration v1 : par type d'intention, ajustée en cas d'ambiguïté). */
+  confidence: number;
+  /** Titres des candidates ex æquo quand la cible est ambiguë (à clarifier avant d'agir). */
+  ambiguous?: string[];
 }
+
+const DEFAULT_CONFIDENCE: Record<JarvisIntent['kind'], number> = {
+  'stop-speaking': 0.99,
+  'set-lang': 0.95,
+  time: 0.95,
+  forget: 0.9,
+  balance: 0.9,
+  'current-slot': 0.9,
+  'reset-spatial': 0.9,
+  greet: 0.9,
+  present: 0.9,
+  help: 0.9,
+  repeat: 0.9,
+  announce: 0.9,
+  status: 0.85,
+  'day-summary': 0.85,
+  'create-task': 0.85,
+  'claim-slot': 0.85,
+  universe: 0.85,
+  'viz-mode': 0.85,
+  'goto-block': 0.85,
+  inspect: 0.8,
+  'next-block': 0.8,
+  'prev-block': 0.8,
+  'rarity-list': 0.8,
+  next: 0.8,
+  prev: 0.8,
+  'reset-view': 0.8,
+  'top-reward': 0.75,
+  describe: 0.75,
+  focus: 0.75,
+  complete: 0.7,
+  'focus-family': 0.7,
+  'clear-focus': 0.85,
+  'open-panel': 0.85,
+  navigate: 0.85,
+  unknown: 0.15,
+};
 
 export const JARVIS_WAKE_WORDS: readonly string[] = ['jarvis'];
 
@@ -113,9 +192,15 @@ export function jarvisLangFromLocale(locale: string | null | undefined): JarvisL
 }
 
 /**
- * Langue de l'utilisateur depuis l'hôte : choix stocké → navigateur → OS →
- * session de l'app → clavier → défaut du repo. Seuls fr/en sont parlés ;
- * toute locale non couverte est ignorée au profit de la source suivante.
+ * Langue de l'utilisateur depuis l'hôte : choix explicite stocké → langue
+ * du NAVIGATEUR → OS → session de l'app → clavier → défaut.
+ *
+ * Le navigateur décide : dès qu'il déclare des langues préférées, Jarvis
+ * parle fr si l'une d'elles est fr, en si l'une est en — et en (langue
+ * internationale supportée) si le navigateur est dans une autre langue
+ * (de, es…), plutôt que de retomber sur la langue de session de l'app
+ * (fr-FR codée ici) qui n'a rien à voir avec l'utilisateur. Seul un choix
+ * explicite (« réponds en anglais », persisté) prime sur le navigateur.
  */
 export function detectJarvisLang(
   signals: JarvisLanguageSignals,
@@ -123,10 +208,14 @@ export function detectJarvisLang(
 ): JarvisLang {
   const stored = jarvisLangFromLocale(signals.stored);
   if (stored) return stored;
+  let sawBrowserLanguage = false;
   for (const candidate of signals.browserLanguages ?? []) {
+    if (!candidate) continue;
+    sawBrowserLanguage = true;
     const fromBrowser = jarvisLangFromLocale(candidate);
     if (fromBrowser) return fromBrowser;
   }
+  if (sawBrowserLanguage) return 'en';
   const fromOs = jarvisLangFromLocale(signals.osLocale);
   if (fromOs) return fromOs;
   const fromSession = jarvisLangFromLocale(signals.sessionLocale);
@@ -259,17 +348,21 @@ function questHaystack(quest: StarQuest): { tokens: Set<string>; phrase: string 
   return { tokens, phrase: tokenize(quest.title).join(' ') };
 }
 
-/** Meilleure quête citée dans le texte, ou null si rien d'assez net. */
-export function findJarvisQuest(
+export interface JarvisQuestCandidate {
+  quest: StarQuest;
+  score: number;
+}
+
+/** Quêtes candidates scorées, triées par score décroissant (score ≥ 1). */
+export function findJarvisQuestCandidates(
   normalizedText: string,
   quests: readonly StarQuest[],
-): StarQuest | null {
+): JarvisQuestCandidate[] {
   const wanted = new Set(
     normalizedText.split(' ').filter((t) => t && !STOPWORDS.has(t) && !STOPWORDS.has(stem(t))),
   );
-  if (wanted.size === 0) return null;
-  let best: StarQuest | null = null;
-  let bestScore = 0;
+  if (wanted.size === 0) return [];
+  const scored: JarvisQuestCandidate[] = [];
   for (const quest of quests) {
     const hay = questHaystack(quest);
     let score = 0;
@@ -277,12 +370,17 @@ export function findJarvisQuest(
       if (hay.tokens.has(token) || hay.tokens.has(stem(token))) score += 1;
     }
     if (hay.phrase && normalizedText.includes(hay.phrase)) score += 5;
-    if (score > bestScore) {
-      bestScore = score;
-      best = quest;
-    }
+    if (score >= 1) scored.push({ quest, score });
   }
-  return bestScore >= 1 ? best : null;
+  return scored.sort((a, b) => b.score - a.score);
+}
+
+/** Meilleure quête citée dans le texte, ou null si rien d'assez net. */
+export function findJarvisQuest(
+  normalizedText: string,
+  quests: readonly StarQuest[],
+): StarQuest | null {
+  return findJarvisQuestCandidates(normalizedText, quests)[0]?.quest ?? null;
 }
 
 export function detectJarvisEmotion(normalized: string): JarvisEmotion | null {
@@ -318,23 +416,46 @@ function describeReply(quest: StarQuest, lang: JarvisLang): string {
     : `${questLine(quest, lang)}. ${quest.description}`;
 }
 
+/** Phrase d'état TreeYear réel (tâches/solde/slot/OVNI), '' sans contexte app. */
+function appStatusSentence(ctx: JarvisContext, lang: JarvisLang): string {
+  const app = ctx.app;
+  if (!app) return '';
+  const by = (k: string): number => app.tasksByStatus[k] ?? 0;
+  const slotPart = app.currentSlot
+    ? lang === 'en'
+      ? ` Current slot ${app.currentSlot.start} (${app.currentSlot.band}, ${app.currentSlot.status}), ${app.claimedToday}/288 claimed today.`
+      : ` Slot courant ${app.currentSlot.start} (bande ${app.currentSlot.band}, ${app.currentSlot.status}), ${app.claimedToday}/288 claimés aujourd’hui.`
+    : lang === 'en'
+      ? ' No current slot loaded.'
+      : ' Aucun slot courant chargé.';
+  const ovniPart = app.ovniTime
+    ? lang === 'en'
+      ? ` The OVNI sits on block ${app.ovniTime}.`
+      : ` L’OVNI est sur le bloc ${app.ovniTime}.`
+    : '';
+  return lang === 'en'
+    ? ` Your tasks: ${app.tasksTotal} (${by('A_FAIRE')} to do, ${by('EN_COURS')} in progress, ${by('TERMINE')} done${app.tasksOverdue ? `, ${app.tasksOverdue} overdue` : ''}). Balance: ${app.balanceM4T3R} M4T3R.${slotPart}${ovniPart}`
+    : ` Vos tâches : ${app.tasksTotal} (${by('A_FAIRE')} à faire, ${by('EN_COURS')} en cours, ${by('TERMINE')} terminées${app.tasksOverdue ? `, ${app.tasksOverdue} en retard` : ''}). Solde : ${app.balanceM4T3R} M4T3R.${slotPart}${ovniPart}`;
+}
+
 function statusReply(ctx: JarvisContext, lang: JarvisLang): string {
   const quests = ctx.quests;
   const count = (s: StarQuestStatus): number => quests.filter((q) => q.status === s).length;
   const earned = quests
     .filter((q) => q.status === 'completed')
     .reduce((sum, q) => sum + q.rewardM4T3R, 0);
+  const appPart = appStatusSentence(ctx, lang);
   if (lang === 'en') {
     return (
       `Star Conquest: ${quests.length} quests, sir. ${count('completed')} conquered, ` +
       `${count('available') + count('active')} available, ${count('locked')} locked. ` +
-      `${earned} M4T3R earned so far. The galaxy won't conquer itself — well, almost.`
+      `${earned} M4T3R earned so far.${appPart} The galaxy won't conquer itself — well, almost.`
     );
   }
   return (
     `Star Conquest : ${quests.length} quêtes, monsieur. ${count('completed')} conquises, ` +
     `${count('available') + count('active')} disponibles, ${count('locked')} verrouillées. ` +
-    `${earned} M4T3R engrangés. La galaxie ne se conquiert pas toute seule — quoique, presque.`
+    `${earned} M4T3R engrangés.${appPart} La galaxie ne se conquiert pas toute seule — quoique, presque.`
   );
 }
 
@@ -408,11 +529,17 @@ export function parseJarvisCommand(rawText: string, ctx: JarvisContext): JarvisP
   let emotion: JarvisEmotion = ctx.emotion;
   let n = normalizeJarvisText(raw);
 
-  const finish = (intent: JarvisIntent, reply: string): JarvisParseResult => ({
+  const finish = (
+    intent: JarvisIntent,
+    reply: string,
+    opts?: { confidence?: number; ambiguous?: string[] },
+  ): JarvisParseResult => ({
     intent,
     reply,
     lang,
     emotion,
+    confidence: opts?.confidence ?? DEFAULT_CONFIDENCE[intent.kind],
+    ...(opts?.ambiguous?.length ? { ambiguous: opts.ambiguous } : {}),
   });
 
   if (!raw) return finish({ kind: 'unknown' }, unknownReply(lang));
@@ -420,6 +547,14 @@ export function parseJarvisCommand(rawText: string, ctx: JarvisContext): JarvisP
   // Arrêt immédiat de la voix.
   if (/\b(stop|tais toi|taisez vous|silence|arrete de parler|be quiet|shut up)\b/.test(n)) {
     return finish({ kind: 'stop-speaking' }, '');
+  }
+
+  // Oubli explicite de la mémoire Jarvis (historique, focus, préférences).
+  if (/(oublie|oublier|efface ta memoire|efface la memoire|forget me|forget everything|reinitialise ta memoire)/.test(n)) {
+    return finish(
+      { kind: 'forget' },
+      lang === 'en' ? 'Memory erased, sir. We start fresh.' : 'Mémoire effacée, monsieur. On repart de zéro.',
+    );
   }
 
   // Bascule de langue (« réponds en anglais »…).
@@ -528,6 +663,49 @@ export function parseJarvisCommand(rawText: string, ctx: JarvisContext): JarvisP
     if (top) return finish({ kind: 'top-reward', questId: top.id }, describeReply(top, lang));
   }
 
+  // État TreeYear réel (solde, slot courant, résumé du jour) — avant « bilan ».
+  if (/(solde|balance|combien de m4t3r|ton compte|ton solde|my balance)/.test(n)) {
+    const app = ctx.app;
+    return finish(
+      { kind: 'balance' },
+      app
+        ? lang === 'en'
+          ? `Your balance, sir: ${app.balanceM4T3R} M4T3R (${app.earnedToday} earned today).`
+          : `Votre solde, monsieur : ${app.balanceM4T3R} M4T3R (${app.earnedToday} gagnés aujourd’hui).`
+        : lang === 'en'
+          ? 'I have no account context here, sir — sign in and ask again.'
+          : 'Je n’ai pas votre contexte de compte ici, monsieur — connectez-vous puis redemandez.',
+    );
+  }
+
+  if (/(slot courant|bloc actuel|bloc courant|quel bloc|current slot|what slot)/.test(n) && !/(claim|clame|recolte|recupere)/.test(n)) {
+    const app = ctx.app;
+    return finish(
+      { kind: 'current-slot' },
+      app?.currentSlot
+        ? lang === 'en'
+          ? `Current slot, sir: ${app.currentSlot.start}–${app.currentSlot.end}, ${app.currentSlot.band} band, ${app.currentSlot.status}${app.currentSlot.claimed ? ', already claimed' : ''}.`
+          : `Slot courant, monsieur : ${app.currentSlot.start}–${app.currentSlot.end}, bande ${app.currentSlot.band}, ${app.currentSlot.status}${app.currentSlot.claimed ? ', déjà claimé' : ''}.`
+        : lang === 'en'
+          ? 'No current slot is loaded here, sir.'
+          : 'Aucun slot courant n’est chargé ici, monsieur.',
+    );
+  }
+
+  if (/(resume.*journee|ma journee|resume moi|recap de (la|ma) journee|day summary|summary of my day)/.test(n)) {
+    const app = ctx.app;
+    return finish(
+      { kind: 'day-summary' },
+      app
+        ? lang === 'en'
+          ? `Your day so far, sir:${appStatusSentence(ctx, lang)}${app.nextTaskTitle ? ` Next up: ${app.nextTaskTitle}.` : ''}`
+          : `Votre journée jusqu’ici, monsieur :${appStatusSentence(ctx, lang)}${app.nextTaskTitle ? ` Prochaine tâche : ${app.nextTaskTitle}.` : ''}`
+        : lang === 'en'
+          ? 'No day context here, sir — sign in and ask again.'
+          : 'Pas de contexte de journée ici, monsieur — connectez-vous puis redemandez.',
+    );
+  }
+
   // Bilan / progression.
   if (/(bilan|statut|status|progression|recap|combien|ou en est|resume)/.test(n) && !/(univers|mode)/.test(n)) {
     return finish({ kind: 'status' }, statusReply(ctx, lang));
@@ -563,6 +741,16 @@ export function parseJarvisCommand(rawText: string, ctx: JarvisContext): JarvisP
     );
   }
 
+  // Reset Spatial complet (panneaux + caméra + OVNI au bloc 0), distinct du recentrage galaxie.
+  if (/(reset spatial|reinitialise la vue|remets la vue a zero|retour a l accueil spatial|home reset)/.test(n)) {
+    return finish(
+      { kind: 'reset-spatial' },
+      lang === 'en'
+        ? 'Spatial reset, sir — panels back in place, camera reframed, the OVNI returns to block 0 (00:00).'
+        : 'Reset Spatial, monsieur — panneaux remis en place, caméra recadrée, l’OVNI retourne au bloc 0 (00:00).',
+    );
+  }
+
   if (/(recentre|recentre|reset|remets la vue|centre la vue|recenter)/.test(n)) {
     return finish(
       { kind: 'reset-view' },
@@ -577,19 +765,137 @@ export function parseJarvisCommand(rawText: string, ctx: JarvisContext): JarvisP
     );
   }
 
-  const quest = findJarvisQuest(n, ctx.quests);
+  const questCandidates = findJarvisQuestCandidates(n, ctx.quests);
+  const quest = questCandidates[0]?.quest ?? null;
+  /** Candidates ex æquo avec la cible retenue → clarification avant d'agir. */
+  const ambiguousOf = (questId: string): string[] | undefined =>
+    questCandidates.length > 1 &&
+    questCandidates[0]!.quest.id === questId &&
+    questCandidates[1]!.score === questCandidates[0]!.score
+      ? questCandidates.slice(0, 2).map((c) => c.quest.title)
+      : undefined;
+  const ambiguousSuffix = (titles: string[] | undefined): string =>
+    titles
+      ? lang === 'en'
+        ? ` Which one: “${titles[0]}” or “${titles[1]}”?`
+        : ` Laquelle : « ${titles[0]} » ou « ${titles[1]} » ?`
+      : '';
   const currentById = (id: string | null): StarQuest | undefined =>
     id ? ctx.quests.find((q) => q.id === id) : undefined;
+
+  // Ouverture de panneaux app (drawer) et navigation — actions TreeYear réelles côté service.
+  const panelHit: { panel: string; labelFr: string; labelEn: string } | undefined =
+    /(parametres|settings|reglages)/.test(n)
+      ? { panel: 'settings', labelFr: 'les paramètres', labelEn: 'settings' }
+      : /(connexion|login|auth|session)/.test(n)
+        ? { panel: 'auth', labelFr: 'l’authentification', labelEn: 'auth' }
+        : /(liste des taches|mes taches|task list)/.test(n)
+          ? { panel: 'task-list', labelFr: 'la liste des tâches', labelEn: 'the task list' }
+          : /(arene|challenge|defi)/.test(n)
+            ? { panel: 'challenge', labelFr: 'l’arène', labelEn: 'the arena' }
+            : /(claim|recompense|faucet)/.test(n)
+              ? { panel: 'claim', labelFr: 'le panneau claim', labelEn: 'the claim panel' }
+              : /(export)/.test(n)
+                ? { panel: 'export', labelFr: 'l’export', labelEn: 'export' }
+                : /(skuad|ligue|league)/.test(n)
+                  ? { panel: 'skuad', labelFr: 'le panneau skuad', labelEn: 'the skuad panel' }
+                  : /(shell|console)/.test(n)
+                    ? { panel: 'shell', labelFr: 'le Shell', labelEn: 'the Shell' }
+                    : /(slot|creneau)/.test(n)
+                      ? { panel: 'slot', labelFr: 'le panneau slot', labelEn: 'the slot panel' }
+                      : undefined;
+  if (panelHit && /(ouvre|open|affiche|show|montre|va dans|go to)/.test(n)) {
+    return finish(
+      { kind: 'open-panel', panel: panelHit.panel },
+      lang === 'en' ? `Opening ${panelHit.labelEn}, sir.` : `J’ouvre ${panelHit.labelFr}, monsieur.`,
+    );
+  }
+  const navHit: { url: string; labelFr: string; labelEn: string } | undefined =
+    /(dashboard|tableau de bord)/.test(n)
+      ? { url: '/dashboard', labelFr: 'le dashboard', labelEn: 'the dashboard' }
+      : /(confidentialite|privacy|mentions)/.test(n)
+        ? { url: '/confidentialite', labelFr: 'la confidentialité', labelEn: 'privacy' }
+        : /(inscription|register)/.test(n)
+          ? { url: '/register', labelFr: 'l’inscription', labelEn: 'registration' }
+          : undefined;
+  if (navHit && /(va |aller|ouvre|open|amene|go)/.test(n)) {
+    return finish(
+      { kind: 'navigate', url: navHit.url },
+      lang === 'en' ? `Taking you to ${navHit.labelEn}, sir.` : `Je vous emmène sur ${navHit.labelFr}, monsieur.`,
+    );
+  }
+
+  // Création de tâche guidée (dialogue par slots côté service, confirmation avant création).
+  if (/(cree|creer|nouvelle tache|nouveau tache|ajoute|ajouter|note)\b.*\b(tache|task)\b/.test(n) || /^(tache|task)\s*:/.test(n)) {
+    const titleMatch = raw.match(/(?:t[âa]che|task)\s*:\s*(.+)$/i);
+    const title = titleMatch?.[1]?.trim().slice(0, 120) || undefined;
+    return finish(
+      { kind: 'create-task', ...(title ? { title } : {}) },
+      lang === 'en'
+        ? 'Very well, sir. I will guide you: what is the task title?'
+        : 'Très bien, monsieur. Je vous guide : quel est le titre de la tâche ?',
+    );
+  }
+
+  // Claim du slot courant (confirmation côté service avant tout appel faucet).
+  if (/(claim|clame|recolte|recupere)/.test(n) && /(slot|m4t3r|bloc|jeton|reward|piece)/.test(n)) {
+    return finish(
+      { kind: 'claim-slot' },
+      lang === 'en'
+        ? 'I can claim the current slot for +1 M4T3R — shall I?'
+        : 'Je peux claimer le slot courant pour +1 M4T3R — dois-je y aller ?',
+    );
+  }
 
   // Conquérir / valider une quête (persistance propre à chaque hôte).
   if (/(conquiers|conquer|complete|completes|valide|claim|termine la quete|accomplis|marque.*terminee)/.test(n)) {
     const target = quest ?? currentById(ctx.currentQuestId);
     if (target) {
+      const ambiguous = ambiguousOf(target.id);
       return finish(
         { kind: 'complete', questId: target.id },
-        jarvisCompletionReply(target, target.status === 'completed' ? 'already-claimed' : 'ok', lang, emotion),
+        jarvisCompletionReply(target, target.status === 'completed' ? 'already-claimed' : 'ok', lang, emotion) +
+          ambiguousSuffix(ambiguous),
+        { ambiguous, ...(ambiguous ? { confidence: 0.35 } : {}) },
       );
     }
+  }
+
+  // Navigation spatiale TreeYear : bloc absolu (heure ou numéro), suivant/précédent relatifs à l'OVNI.
+  const blocNumMatch = n.match(/\b(?:bloc|block|case|slot)\s*(\d{1,3})\b/);
+  const blocNum = blocNumMatch ? Number(blocNumMatch[1]) : null;
+  const timeMatch = raw.match(/(\d{1,2})\s*h\s*(\d{0,2})/i);
+  const gotoSlotFromTime =
+    timeMatch && Number(timeMatch[1]) <= 23 && Number(timeMatch[2] || 0) <= 59
+      ? Math.floor((Number(timeMatch[1]) * 60 + Number(timeMatch[2] || 0)) / 5)
+      : null;
+  const gotoSlot =
+    gotoSlotFromTime ??
+    (blocNum != null && blocNum <= 287 && (blocNum === 0 || blocNum > 11) ? blocNum : null);
+  if (
+    gotoSlot != null &&
+    /(va |aller|amene|emmene|deplace|positionne|go to|bring|envoie)/.test(n)
+  ) {
+    const hh = String(Math.floor(gotoSlot / 12)).padStart(2, '0');
+    const mm = String((gotoSlot % 12) * 5).padStart(2, '0');
+    return finish(
+      { kind: 'goto-block', slot: gotoSlot },
+      lang === 'en'
+        ? `On my way, sir — taking the OVNI to block ${gotoSlot} (${hh}:${mm}).`
+        : `En route, monsieur — j’emmène l’OVNI au bloc ${gotoSlot} (${hh}:${mm}).`,
+    );
+  }
+  if (/(bloc|case|slot)\s+(suivant|suivante)/.test(n) || /suivant.*(bloc|case|slot)/.test(n)) {
+    return finish(
+      { kind: 'next-block' },
+      lang === 'en' ? 'To the next block, sir.' : 'Au bloc suivant, monsieur.',
+    );
+  }
+  if (/(bloc|case|slot)\s+(precedent|precedente)/.test(n) || /precedent.*(bloc|case|slot)/.test(n)) {
+    return finish(
+      { kind: 'prev-block' },
+      lang === 'en' ? 'To the previous block, sir.' : 'Au bloc précédent, monsieur.',
+    );
   }
 
   // Quête suivante / précédente.
@@ -630,20 +936,37 @@ export function parseJarvisCommand(rawText: string, ctx: JarvisContext): JarvisP
     );
   }
 
+  // Inspection d'une entité du Shell (réponse via le Shell Merise).
+  const entityMatch = raw.match(/\b([A-Z][A-Z0-9_]{2,})\b/);
+  if (entityMatch && /(inspect|examine|explique|definition|decis|definis|c.est quoi)/.test(n) && (!quest || entityMatch[1]!.includes('_'))) {
+    return finish(
+      { kind: 'inspect', entity: entityMatch[1]! },
+      lang === 'en'
+        ? `Inspecting ${entityMatch[1]} in the Shell, sir.`
+        : `J’inspecte ${entityMatch[1]} dans le Shell, monsieur.`,
+    );
+  }
+
   // Décrire une quête.
   if (quest && /(decris|describe|details|parle moi de|tell me about|c.est quoi|what is)/.test(n)) {
-    return finish({ kind: 'describe', questId: quest.id }, describeReply(quest, lang));
+    const ambiguous = ambiguousOf(quest.id);
+    return finish(
+      { kind: 'describe', questId: quest.id },
+      describeReply(quest, lang) + ambiguousSuffix(ambiguous),
+      { ambiguous, ...(ambiguous ? { confidence: 0.35 } : {}) },
+    );
   }
 
   // Focus explicite, ou mention courte après le nom (conversation Jarvis).
-  const focusVerb = /(montre|affiche|focus|selectionne|select|zoom|ouvre|open|va a|go to|localise|ou est|where is)/.test(n);
+  const focusVerb = /(montre|affiche|focus|selectionne|select|zoom|ouvre|open|va a|go to|show|localise|ou est|where is)/.test(n);
   const bareMention = shortText.length > 0 && shortText.split(' ').length <= 6 && !!quest;
   if (quest && (focusVerb || bareMention)) {
+    const ambiguous = ambiguousOf(quest.id);
     return finish(
       { kind: 'focus', questId: quest.id },
-      lang === 'en'
-        ? `On it, sir. ${questLine(quest, lang)}.`
-        : `Bien reçu, monsieur. ${questLine(quest, lang)}.`,
+      (lang === 'en' ? `On it, sir. ${questLine(quest, lang)}.` : `Bien reçu, monsieur. ${questLine(quest, lang)}.`) +
+        ambiguousSuffix(ambiguous),
+      { ambiguous, ...(ambiguous ? { confidence: 0.35 } : {}) },
     );
   }
 
@@ -664,4 +987,23 @@ export function jarvisNeighborQuest(
   const step = direction === 'next' ? 1 : -1;
   const len = quests.length;
   return quests[((idx + step) % len + len) % len] ?? null;
+}
+
+/**
+ * Parse multi-intentions : découpe sur « et / puis / ensuite / and then / then »
+ * et parse chaque clause. Retombe sur le parse mono complet si une clause est
+ * inconnue (évite les découpes hasardeuses dans les titres/annonces).
+ */
+export function parseJarvisCommands(rawText: string, ctx: JarvisContext): JarvisParseResult[] {
+  const single = parseJarvisCommand(rawText, ctx);
+  const clauses = rawText
+    .split(/\s+(?:et|puis|ensuite|and then|then)\s+/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  if (clauses.length < 2) return [single];
+  const results = clauses.map((clause) => parseJarvisCommand(clause, ctx));
+  if (results.some((r) => r.intent.kind === 'unknown' || r.intent.kind === 'stop-speaking')) {
+    return [single];
+  }
+  return results;
 }

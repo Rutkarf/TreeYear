@@ -44,89 +44,6 @@
         </p>
       </header>
 
-      <div class="row g-3 ty-preface__split">
-
-        <section class="col-12 d-flex" aria-labelledby="preface-offres-titre">
-          <div class="panel ty-preface__card w-100">
-            <div class="panel-h">
-              <h2 id="preface-offres-titre" class="h6 mb-0">Profils gratuits TreeYear</h2>
-              <span class="code-chip">Free</span>
-            </div>
-            <div class="panel-b">
-              <div class="row g-2 align-items-end mb-2 ty-preface__profile">
-                <div class="col-12">
-                  <label class="form-label meta" for="preface-profil">Profile</label>
-                  <select
-                    id="preface-profil"
-                    name="profil"
-                    class="form-select form-select-sm field"
-                    [ngModel]="profileId()"
-                    (ngModelChange)="selectProfile($event)"
-                  >
-                    @for (p of profiles; track p.id) {
-                      <option [value]="p.id">{{ p.label }} · {{ p.short }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-
-              <p class="meta ty-preface__blurb mb-2" aria-live="polite">{{ profile().blurb }}</p>
-
-              <div class="row row-cols-1 row-cols-md-3 g-2 ty-preface__plans" role="group" aria-label="Plans">
-                @for (plan of profile().plans; track plan.code) {
-                  <div class="col">
-                    <article
-                      class="ty-plan h-100"
-                      [class.is-featured]="plan.featured"
-                      [class.is-active]="planCode() === plan.code"
-                    >
-                      <header class="ty-plan__head">
-                        <h3 class="h6 mb-0">{{ plan.name }}</h3>
-                        @if (plan.featured) {
-                          <span class="badge ty-plan__badge">Recommended</span>
-                        }
-                      </header>
-                      <p class="ty-plan__price mb-1">
-                        <span>{{ plan.price }}</span>
-                        <small>{{ plan.note }}</small>
-                      </p>
-                      <ul class="ty-plan__list list-unstyled mb-2">
-                        @for (line of plan.highlights; track $index) {
-                          <li>{{ line }}</li>
-                        }
-                      </ul>
-                      <button
-                        type="button"
-                        class="btn btn-sm w-100"
-                        [class.btn-gold]="planCode() === plan.code"
-                        [class.btn-outline-secondary]="planCode() !== plan.code"
-                        [attr.aria-pressed]="planCode() === plan.code"
-                        (click)="choosePlan(plan)"
-                      >
-                        {{ plan.cta }}
-                      </button>
-                    </article>
-                  </div>
-                }
-              </div>
-
-              <div class="row row-cols-1 row-cols-sm-2 g-2 mt-1 ty-preface__modules">
-                @for (mod of profile().modules; track mod.title) {
-                  <div class="col">
-                    <article class="ty-tile h-100">
-                      <span class="meta">Module</span>
-                      <h3 class="h6 mb-1">{{ mod.title }}</h3>
-                      <p class="meta mb-0">{{ mod.text }}</p>
-                    </article>
-                  </div>
-                }
-              </div>
-              <p class="meta mt-2 mb-0 ty-preface__foot">Tous les profils TreeYear sont gratuits. <a routerLink="/confidentialite">Confidentialité</a></p>
-            </div>
-          </div>
-        </section>
-      </div>
-
       <!-- Tableau Kanban GitHub Project (maquette docs/TreeYear_Client_Board_GitHubAD.png) :
            colonnes = TASK.COD_STATUS (MCD) → table `tasks` (MLD/MPD), une carte = une ligne TASK. -->
       <div class="row g-3 ty-preface__board mt-1">
@@ -140,7 +57,7 @@
               @if (!auth.isLoggedIn()) {
                 <p class="meta mb-0" role="status">
                   Aucune carte sans session — <span class="code-chip">RG02 · T11</span>
-                  connecte-toi ci-dessus pour alimenter le tableau.
+                  connecte-toi (drawer auth / topbar) pour alimenter le tableau.
                 </p>
                 <button type="button" class="btn btn-sm btn-ghost mt-2" (click)="askAuthPerso()">Open auth</button>
               } @else {

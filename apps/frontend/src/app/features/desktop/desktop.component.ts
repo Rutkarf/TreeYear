@@ -2,9 +2,9 @@ import {
   Component,
   ElementRef,
   ViewChild,
+  computed,
   effect,
   inject,
-  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,6 +14,7 @@ import { TasksService } from '../../core/services/tasks.service';
 import { TreeYearService } from '../../core/services/treeyear.service';
 import { DrawerService } from '../../core/services/drawer.service';
 import { SpatialBus } from '../../core/services/spatial-bus.service';
+import { LinuxShellService, routeShellText } from '../../core/services/linux-shell.service';
 import { DrawerComponent } from '../drawer/drawer.component';
 import { BgShellComponent } from '../../shared/components/bg-shell/bg-shell.component';
 import { SpatialNode } from '../../shared/components/stairs-canvas/stairs-canvas.component';
@@ -34,19 +35,24 @@ export class DesktopComponent {
   readonly drawer = inject(DrawerService);
   private readonly jarvis = inject(StarConquestJarvisService);
   private readonly spatial = inject(SpatialBus);
+  readonly linuxShell = inject(LinuxShellService);
   private seenSelect = this.spatial.selectTick()?.seq ?? 0;
   private seenOpen = this.spatial.openTick()?.seq ?? 0;
-  private seenDialogue = this.spatial.dialogueTick()?.seq ?? 0;
+  private seenInspect = this.spatial.inspectTick()?.seq ?? 0;
 
   @ViewChild('shellLog') shellLog?: ElementRef<HTMLDivElement>;
 
   shellInput = '';
-  shellLines = signal<string[]>([
-    '# Merise shell · TreeYear live',
-    '$ inspect SLOT_BLOCK',
-    'COD_SLOT · BAND RESURGENCES · reward 1 M4T3R',
-    'PillzBit> Un seul bloc. Cinq minutes. Je suis avec toi.',
-  ]);
+  readonly jarvisSpeaking = computed(() => this.jarvis.state() === 'speaking');
+  jarvisSilence(): void {
+    this.jarvis.cancelSpeech();
+  }
+  jarvisRepeat(): void {
+    const reply = this.jarvis.lastReply();
+    if (reply) this.jarvis.speakText(reply, { display: false });
+  }
+  /** Historique Shell unique (SpatialBus) — partagé avec le drawer. */
+  readonly shellLines = this.spatial.shellLines;
 
   private readonly entities: Record<string, string> = {
     HELP: 'USER TASK TAG TREEYEAR BAND THEME SLOT_BLOCK FAUCET_CLAIM CHALLENGE LEADERBOARD_CACHE SKUAD LEAGUE GUILD ASSET_3D AUDIO_REDEEM PLAYER_SEED NAME_MIRROR MINOTOR_PREF DISCORD_PUNCH WEEKLY_EXPORT',
@@ -90,13 +96,18 @@ export class DesktopComponent {
       this.seenOpen = tick.seq;
       this.onSpatialOpen(tick.node);
     });
-    // Bulle verbale de PillzBot → lignes `$ dialogue` du shell Ubuntu.
+    // Toute nouvelle ligne du Shell unique (dialogue PillzBot, Jarvis parlé, tapé) : auto-scroll.
     effect(() => {
-      const tick = this.spatial.dialogueTick();
-      if (!tick || tick.seq === this.seenDialogue) return;
-      this.seenDialogue = tick.seq;
-      this.shellLines.update((lines) => [...lines, ...tick.lines].slice(-60));
+      void this.spatial.shellLines();
       this.scrollShell();
+    });
+    // Jarvis « inspecte X » : réponse Merise dans le Shell unique.
+    effect(() => {
+      const tick = this.spatial.inspectTick();
+      if (!tick || tick.seq === this.seenInspect) return;
+      this.seenInspect = tick.seq;
+      const resp = this.entities[tick.entity.toUpperCase()] || this.entities['HELP'];
+      this.spatial.pushShellLines([`$ inspect ${tick.entity}`, resp]);
     });
     this.auth.refresh().subscribe((res) => {
       this.ty.loadCatalog();
@@ -111,42 +122,77 @@ export class DesktopComponent {
     });
   }
 
-  xpAll(): number {
-    const bal = this.auth.user()?.m4t3r_balance ?? this.ty.yearEarned();
-    return Math.min(100, Math.round((bal / this.ty.yearTarget) * 1000) / 10);
-  }
-
-  xpDay(): number {
-    const day = this.auth.user()?.m4t3r_earned_today ?? this.ty.dayScore();
-    return Math.min(100, Math.round((day / 288) * 100));
-  }
-
-  xpStreak(): number {
-    return Math.min(100, Math.round((this.ty.streakScore() / 30) * 100));
-  }
-
   onShellEnter() {
     const q = this.shellInput.trim();
     if (!q) return;
     this.shellInput = '';
 
-    // « Jarvis, bilan » dans le shell-chat : Jarvis répond dans le shell.
+    // « Jarvis, bilan » dans le shell-chat : Jarvis répond à voix haute ET
+    // dans le shell (affichage via SpatialBus, aucun doublon manuel ici).
     if (isJarvisChatCommand(q)) {
-      this.shellLines.update((lines) => [...lines, `$ ${q}`]);
+      this.spatial.pushShellLines([`$ ${q}`]);
       this.scrollShell();
-      void this.jarvis.hear(q, { speak: false }).then((reply) => {
-        if (reply) {
-          this.shellLines.update((lines) => [...lines, `Jarvis> ${reply}`]);
-        }
-        this.scrollShell();
-      });
+      void this.jarvis.hear(q).then(() => this.scrollShell());
       return;
     }
 
     const key = q.replace(/^inspect\s+/i, '').toUpperCase();
-    const resp = this.entities[key] || this.entities['HELP'];
-    this.shellLines.update((lines) => [...lines, `$ ${q}`, resp]);
-    this.scrollShell();
+    const resp = this.entities[key];
+    if (resp) {
+      this.spatial.pushShellLines([`$ ${q}`, resp]);
+      this.scrollShell();
+      return;
+    }
+
+    // « inspect X » inconnu : ancien repli HELP, inchangé.
+    if (/^inspect(\s|$)/i.test(q)) {
+      this.spatial.pushShellLines([`$ ${q}`, this.entities['HELP']]);
+      this.scrollShell();
+      return;
+    }
+
+    // Langage naturel (salutations, questions, phrases) → Jarvis répond à
+    // voix haute ET par écrit dans le shell : l'IA est à disposition ici
+    // même. Seules les vraies commandes partent au bash sandboxé
+    // (`!ls` force bash ; un dialogue Jarvis en cours capte ses réponses).
+    const route = routeShellText(q, { pendingJarvis: this.jarvis.pendingDialog() !== null });
+    if (route.target === 'jarvis') {
+      this.spatial.pushShellLines([`$ ${q}`]);
+      this.scrollShell();
+      void this.jarvis.hear(q).then(() => this.scrollShell());
+      return;
+    }
+
+    // Vrai shell Linux (bash sandboxé persistant). Si le serveur ne
+    // l'offre pas, ancien repli HELP.
+    void this.linuxShell.handle(route.command).then((handled) => {
+      if (!handled) this.spatial.pushShellLines([`$ ${q}`, this.entities['HELP']]);
+      this.scrollShell();
+    });
+  }
+
+  /** Touches du vrai shell : ↑/↓ historique, Tab complétion, Ctrl+C, Ctrl+L. */
+  onShellKey(ev: KeyboardEvent) {
+    if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const h = this.linuxShell.historyUp(this.shellInput);
+      if (h !== null) this.shellInput = h;
+    } else if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      const h = this.linuxShell.historyDown();
+      if (h !== null) this.shellInput = h;
+    } else if (ev.key === 'Tab') {
+      ev.preventDefault();
+      void this.linuxShell.complete(this.shellInput).then((completed) => {
+        if (completed !== null) this.shellInput = completed;
+      });
+    } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'c' && this.linuxShell.running()) {
+      ev.preventDefault();
+      void this.linuxShell.interrupt();
+    } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'l') {
+      ev.preventDefault();
+      void this.linuxShell.handle('clear').then(() => this.scrollShell());
+    }
   }
 
   private scrollShell(): void {

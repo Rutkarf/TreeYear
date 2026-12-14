@@ -3,10 +3,12 @@ import { Injectable } from '@angular/core';
 export type FunnelEvent =
   | 'preface_continue'
   | 'home_view_reset'
-  | 'lab_skipped_to_tasks'
+  | 'settings_open'
   | 'task_created'
   | 'task_completed'
-  | 'client_error';
+  | 'client_error'
+  | 'jarvis_command'
+  | 'jarvis_voice_error';
 
 type FunnelEntry = { name: FunnelEvent; ts: string; data?: Record<string, unknown> };
 

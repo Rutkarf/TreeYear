@@ -6,11 +6,15 @@
  * (hexagonal standing coin, spin + bob, `+1` pickup sprite).
  *
  * States (repainted on minute change / claim load, not per frame):
- *  - future slot  → deterministic palette colour, collectable = no (guardrail)
- *  - past slot    → dimmed grey, still collectable
- *  - current slot → gold, enlarged (also the OVNI spawn anchor)
+ *  - future slot  → deterministic palette colour, collectable on crossing
+ *  - past slot    → dimmed grey, collectable on crossing
+ *  - current slot → gold, enlarged (also the OVNI spawn anchor at boot)
  *  - claimed slot → hidden (backend `m4t3r_claimed`)
  *  - masked slot  → hidden (under the stairs footprint)
+ *
+ * Accessible = traversable par l'O.V.N.I. sans être masqué/claimé/déjà
+ * ramassé : l'heure du slot ne bloque plus le ramassage (le plafond
+ * quotidien et l'idempotence backend par slot bornent le gain).
  */
 import * as THREE from 'three';
 import {
@@ -297,9 +301,10 @@ export class R4v3TokenField {
   }
 
   /**
-   * Ramasse les jetons croisés par l'O.V.N.I. : chaque slot passé ou courant
-   * dont le centre est à portée du segment disparaît. Les slots futurs ne
-   * sont jamais ramassables (garde-fou anti-farm, validé au cadrage).
+   * Ramasse les jetons croisés par l'O.V.N.I. : chaque slot accessible
+   * (ni masqué sous les escaliers, ni claimé, ni déjà ramassé) dont le
+   * centre est à portée du segment disparaît — passé, courant ou futur :
+   * dès que l'O.V.N.I. passe sur le bloc, la pièce dessus se ramasse.
    * Retourne les slots ramassés pendant ce pas.
    */
   collectAlongSlots(x0: number, z0: number, x1: number, z1: number): number[] {
@@ -313,7 +318,7 @@ export class R4v3TokenField {
     let fx = x1;
     let fz = z1;
     for (let i = 0; i < this.cells.length; i++) {
-      if (this.hidden(i) || i > this.nowSlot) continue;
+      if (this.hidden(i)) continue;
       const c = this.cells[i];
       if (this.distToSegment2(c.x, c.z, x0, z0, x1, z1) > reach2) continue;
       this.collected[i] = 1;

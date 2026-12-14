@@ -1,0 +1,50 @@
+import * as THREE from 'three';
+import { slotToWorld } from '../../day-map-layout';
+import { R4v3TokenField, TY_GROUND_Y } from './r4v3-token-field';
+
+/** Segment (1 m) qui traverse le centre du slot donné. */
+function segmentAcross(slot: number): [number, number, number, number] {
+  const { x, z } = slotToWorld(slot);
+  return [x - 0.5, z, x + 0.5, z];
+}
+
+function makeField(nowSlot = 10): R4v3TokenField {
+  const field = new R4v3TokenField();
+  field.attach(new THREE.Scene(), TY_GROUND_Y, { motion: false, nowSlot });
+  return field;
+}
+
+describe('R4v3TokenField — ramassage M4T3R sur bloc traversé', () => {
+  it('ramasse la pièce d’un slot futur traversé par l’OVNI', () => {
+    const field = makeField(10);
+    expect(field.collectAlongSlots(...segmentAcross(200))).toEqual([200]);
+    field.dispose();
+  });
+
+  it('ramasse la pièce du bloc 0 (00:00) et des slots passés', () => {
+    const field = makeField(10);
+    expect(field.collectAlongSlots(...segmentAcross(0))).toEqual([0]);
+    expect(field.collectAlongSlots(...segmentAcross(5))).toEqual([5]);
+    field.dispose();
+  });
+
+  it('ne ramasse pas deux fois la même pièce ni un pas < 0,02 m', () => {
+    const field = makeField(10);
+    const seg = segmentAcross(42);
+    expect(field.collectAlongSlots(...seg)).toEqual([42]);
+    expect(field.collectAlongSlots(...seg)).toEqual([]);
+    const { x, z } = slotToWorld(43);
+    expect(field.collectAlongSlots(x, z, x + 0.01, z)).toEqual([]);
+    field.dispose();
+  });
+
+  it('un bloc masqué (sous les escaliers) ou claimé n’est pas accessible', () => {
+    const field = makeField(10);
+    field.setMaskedSlots(new Set([200]));
+    field.setClaimed(new Set([201]));
+    expect(field.collectAlongSlots(...segmentAcross(200))).toEqual([]);
+    expect(field.collectAlongSlots(...segmentAcross(201))).toEqual([]);
+    expect(field.collectAlongSlots(...segmentAcross(202))).toEqual([202]);
+    field.dispose();
+  });
+});

@@ -61,7 +61,7 @@ import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js
  * - monté à la racine (app.html) sous les panneaux inclinés, actif en
  *   beside autour du jeton central, détruit à l'entrée du laboratoire
  *   pour ne pas cumuler un contexte WebGL plein écran avec la scène stairs ;
- * - Jarvis (`star-conquest-jarvis.service`, Alt+J / « Jarvis, … ») pilote
+ * - Jarvis (`star-conquest-jarvis.service`, Alt+J / Shell tapé) pilote
  *   focus, univers, modes et conquêtes via les API publiques du graphe —
  *   aucun changement visuel, la galaxie reste celle ci-dessus au repos.
  */
@@ -229,7 +229,7 @@ export class ParticleBackgroundComponent implements OnDestroy {
         currentVizMode: () => this.graph?.getVisualizationMode() ?? 'hybrid',
         currentQuestId: () => this.graph?.getFocusId() ?? null,
       });
-      // Alt+J / wake-word : liés par App (toujours monté), pas par ce fond
+      // Alt+J (parole Jarvis) : lié par App (toujours monté), pas par ce fond
       // conditionnel — sinon Jarvis meurt quand le graphe est démonté.
       this.relayout();
       requestAnimationFrame(() => {

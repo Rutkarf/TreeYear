@@ -1,7 +1,6 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { DrawerService } from '../core/services/drawer.service';
 import { TasksService } from '../core/services/tasks.service';
@@ -11,13 +10,10 @@ import type { StagePhase } from '../core/services/stage-entry';
 import { Task, TaskPriority, TaskStatus } from '../core/models/models';
 import { TaskBoardComponent } from '../shared/components/task-board/task-board.component';
 import { R4v3TokenFxService } from '../core/services/r4v3-token-fx.service';
-import { TODO_PROFILES, TodoPlan, ProfileId } from './todolist-pricing';
-
-const PLAN_KEY = 'ty.preface.plan';
 const STATUSES: TaskStatus[] = ['A_FAIRE', 'EN_COURS', 'TERMINE'];
 
 /**
- * Préface « ToDoList » (patron Niha0 : offres) — première destination
+ * Préface « ToDoList » — première destination
  * après la séquence d’appel centrale, avant le choix O.V.N.I. Plus de
  * sign-in interne ici : l'accès passe par le drawer auth / la navbar.
  * Les deux
@@ -29,7 +25,7 @@ const STATUSES: TaskStatus[] = ['A_FAIRE', 'EN_COURS', 'TERMINE'];
  */
 @Component({
   selector: 'app-todolist-preface',
-  imports: [CommonModule, FormsModule, DragTiltDirective, RouterLink, TaskBoardComponent],
+  imports: [CommonModule, FormsModule, DragTiltDirective, TaskBoardComponent],
   templateUrl: './todolist-preface.html',
   styleUrl: './todolist-preface.css',
 })
@@ -49,10 +45,6 @@ export class TodolistPreface {
   private readonly tokenFx = inject(R4v3TokenFxService);
   /** Fusion « CRUD perso » : même tiroir auth que le panneau PillzBit d'origine. */
   private readonly drawer = inject(DrawerService);
-
-  readonly profiles = TODO_PROFILES;
-  readonly profileId = signal<ProfileId>('personnel');
-  readonly planCode = signal(this.readStoredPlan() ?? 'ESSENTIEL');
 
   // ── Tableau Kanban TASK (bas du panneau, GitHub Project) ──
   readonly columns: { id: TaskStatus; label: string }[] = [
@@ -77,8 +69,6 @@ export class TodolistPreface {
   tDue = '';
   tDesc = '';
 
-  readonly profile = computed(() => this.profiles.find((p) => p.id === this.profileId()) ?? this.profiles[0]);
-
   constructor() {
     this.auth.refresh().subscribe();
     // Session ouverte → alimente le tableau du bas (RG02 : anonyme = aucun appel).
@@ -89,36 +79,6 @@ export class TodolistPreface {
         this.ty.loadSlots().subscribe();
       }
     });
-  }
-
-  selectProfile(id: string): void {
-    const next = this.profiles.find((p) => p.id === id);
-    if (!next) return;
-    this.profileId.set(next.id);
-    this.planCode.set((next.plans.find((p) => p.featured) ?? next.plans[0]).code);
-    this.tokenFx.celebrate('axis', { origin: 'preface', accent: 0xd9b340 });
-  }
-
-  selectPlan(code: string): void {
-    this.planCode.set(code);
-    try {
-      window.localStorage.setItem(PLAN_KEY, code);
-    } catch {
-      /* stockage indisponible */
-    }
-  }
-
-  choosePlan(plan: TodoPlan): void {
-    this.tokenFx.celebrate('plan', { origin: 'preface', accent: 0xd9b340, big: true });
-    this.selectPlan(plan.code);
-    if (this.auth.isLoggedIn()) {
-      this.proceed.emit();
-      return;
-    }
-    // Sign-in interne supprimé de la préface (« Session open · Signed in »
-    // n'existe plus ici) : l'auth passe par le drawer, comme le bouton
-    // « Open auth » du tableau quand la session est anonyme.
-    this.askAuthPerso();
   }
 
   logout(): void {
@@ -420,11 +380,4 @@ export class TodolistPreface {
     this.ty.loadSlots().subscribe();
   }
 
-  private readStoredPlan(): string | null {
-    try {
-      return window.localStorage.getItem(PLAN_KEY);
-    } catch {
-      return null;
-    }
-  }
 }

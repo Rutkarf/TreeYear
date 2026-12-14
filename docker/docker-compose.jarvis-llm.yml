@@ -1,0 +1,37 @@
+# Jarvis LLM local gratuit (Ollama) — profil optionnel, aucun coût, aucune clé.
+#
+# Lancement (depuis la racine du dépôt) :
+#   docker compose -f docker/docker-compose.jarvis-llm.yml --profile llm up -d
+# Le service jarvis-llm-init tire le modèle une fois (volume persistant).
+# Par défaut, le backend vise la chaîne gratuite hébergée (aucune
+# installation utilisateur) ; pour utiliser ce profil Ollama local,
+# définir explicitement dans l'environnement du backend :
+#   JARVIS_LLM_URL=http://jarvis-llm:11434/v1/chat/completions
+#   JARVIS_LLM_MODEL=qwen2.5:3b
+# (URL explicite = ce moteur seul, aucun repli externe.)
+#
+# Modèle par défaut : qwen2.5:3b (multilingue, ~2 Go). Autres choix gratuits :
+#   JARVIS_LLM_MODEL=llama3.2:3b docker compose -f docker/docker-compose.jarvis-llm.yml --profile llm up -d
+
+services:
+  jarvis-llm:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - jarvis-llm-data:/root/.ollama
+
+  jarvis-llm-init:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    depends_on:
+      - jarvis-llm
+    environment:
+      OLLAMA_HOST: http://jarvis-llm:11434
+    entrypoint: ["sh", "-c", "until ollama list >/dev/null 2>&1; do sleep 2; done; ollama pull ${JARVIS_LLM_MODEL:-qwen2.5:3b}"]
+    volumes:
+      - jarvis-llm-data:/root/.ollama
+
+volumes:
+  jarvis-llm-data:

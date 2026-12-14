@@ -32,6 +32,9 @@ apps/backend/writable/database/*
 **/coverage/
 **/out-tsc/
 
+# Graphify knowledge graph (régénérable : graphify update .)
+graphify-out/
+
 # IDE / OS
 .idea/
 .vscode/

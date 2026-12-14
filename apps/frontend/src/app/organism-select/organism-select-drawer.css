@@ -888,62 +888,6 @@
   animation: none;
 }
 
-/* Accès ex-préface hébergés dans ce choix O.V.N.I. : même rangée d'actions
-   que l'entrée laboratoire ci-dessous — fantôme pour quitter vers les tâches,
-   or pour continuer/déverrouiller la sélection. */
-.ovni-access-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.15rem;
-  flex-shrink: 0;
-}
-
-.ovni-access-actions__skip,
-.ovni-access-actions__continue {
-  flex: 1 1 10rem;
-  min-height: 2.5rem;
-  padding: 0.45rem 0.65rem;
-  font-family: var(--display);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease, filter 0.16s ease;
-}
-
-.ovni-access-actions__skip {
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
-}
-
-.ovni-access-actions__skip:hover,
-.ovni-access-actions__skip:focus-visible {
-  border-color: rgba(245, 245, 242, 0.45);
-  color: var(--blanc);
-}
-
-.ovni-access-actions__continue {
-  border: 1px solid rgba(217, 179, 64, 0.65);
-  background: linear-gradient(180deg, #e3bf55, #d9b340);
-  color: #121212;
-}
-
-.ovni-access-actions__continue:hover,
-.ovni-access-actions__continue:focus-visible {
-  border-color: var(--gold, #d9b340);
-  filter: brightness(1.08);
-}
-
-.ovni-access-actions__skip:focus-visible,
-.ovni-access-actions__continue:focus-visible {
-  outline: 2px solid var(--gold, #d9b340);
-  outline-offset: 2px;
-}
-
 .chaines {
   position: relative;
   z-index: 1;

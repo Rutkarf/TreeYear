@@ -127,10 +127,10 @@ export class TaskBoardComponent {
     }
   }
 
-  /** État vide : CTA première tâche (formulaire en drawer, comme le shell). */
+  /** État vide : CTA première tâche (formulaire en drawer, comme le shell).
+   *  Bord desktop partout : mobile = copie du desktop, pas de sheet bas. */
   createTask(): void {
-    const mobile = window.matchMedia('(max-width: 767.98px)').matches;
-    this.drawer.show('task-form', null, mobile ? 'bottom' : 'start');
+    this.drawer.show('task-form', null, 'start');
   }
 
   readonly openTask = output<Task>();

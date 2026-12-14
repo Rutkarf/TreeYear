@@ -31,12 +31,15 @@ import {
 import { R4v3TokenField, TY_GROUND_Y } from './r4v3-token-field';
 import {
   DAY_CELL_SIZE,
+  MAP_COLS,
   MAP_HEIGHT,
+  MAP_ROWS,
   MAP_WIDTH,
   SLOTS_PER_DAY,
   currentSlotIndex,
   parisDayKey,
   slotIdFor,
+  slotIndexFromCell,
   slotInfo,
   slotToWorld,
   worldToSlot,
@@ -75,6 +78,12 @@ const RUN_MULTIPLIER = 3; // R4V3chain MOVE_JOYSTICK_CONFIG.runMultiplier
 const WALK_SPEED = 1.55;
 const RUN_SPEED = WALK_SPEED * RUN_MULTIPLIER;
 const FOOT_Y = 0.58;
+/**
+ * OVNI visuel : volume global −1/3 (échelle uniforme ∛(2/3) ≈ 0,874).
+ * On ne touche qu'au pivot visuel : le proxy de clic, la lumière et les
+ * déplacements (racine `mino`) restent inchangés.
+ */
+const PILLZ_VISUAL_SCALE = Math.cbrt(2 / 3);
 const JUMP_SPEED = 5.4;
 const GRAVITY = 18;
 /** Mini stick offset from PillzBot projected head (px). */
@@ -231,17 +240,24 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private collectX = Number.NaN;
   private collectZ = Number.NaN;
   private ground?: THREE.Mesh;
-  /** Instanced day-map slabs (288 × 5mn) — colours repainted on minute/claim change. */
+  /** Instanced day-map slabs (288 × 5mn) — repainted on minute/claim change and when the OVNI crosses a tile. */
   private dayTiles?: THREE.InstancedMesh;
   private readonly dayTileDummy = new THREE.Object3D();
   private readonly dayTileColor = new THREE.Color();
   private dayNowSlot = -1;
+  /** Slot exact sous l'O.V.N.I. (sa case est OR) ; -1 = hors carte / pas encore posé. */
+  private dayOvniSlot = -1;
+  private seenGotoSeq = 0;
   private dayClockAcc = 0;
   /** Slots of today already claimed on the backend (`m4t3r_claimed`). */
   private claimedDaySlots = new Set<number>();
   private readonly inflightClaims = new Set<number>();
   private readonly chaseCamDesired = new THREE.Vector3();
   private readonly chaseLookAt = new THREE.Vector3();
+  /** Zoom de la chase cam : molette (desktop) + pincement deux doigts (mobile). */
+  private chaseZoom = 1;
+  private readonly chaseBaseBehind = 3.15;
+  private readonly chaseBaseHeight = 1.85;
   /** Egg Hunt–style chase cam when PillzBot is incarnated (free move). */
   private incarnateChase = false;
   /** Session incarnée ouverte (clic PillzBot / C), fermée par resetView (R/Home/⌖). */
@@ -256,6 +272,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private stickMove: MoveInput = { x: 0, y: 0, magnitude: 0, active: false };
   private stickView: ViewInput = { yaw: 0, pitch: 0, magnitude: 0, active: false };
   private moveInput: MoveInput = { x: 0, y: 0, magnitude: 0, active: false };
+  /** Déplacement clavier OVNI : une case 5 min à la fois (glisse 25 %/frame). */
+  private gridMove: { from: THREE.Vector3; to: THREE.Vector3 } | null = null;
+  /** Curseur de case : carreau doré devant PillzBot, orienté par la caméra. */
+  private gridCursor?: THREE.Group;
+  private gridCursorMat?: THREE.MeshBasicMaterial;
+  private gridCursorEdgeMat?: THREE.LineBasicMaterial;
+  private readonly gridFwd = new THREE.Vector3();
+  private readonly gridRight = new THREE.Vector3();
   private viewInput: ViewInput = { yaw: 0, pitch: 0, magnitude: 0, active: false };
   private readonly viewSmoother = new ViewJoystickSmoother();
   private readonly camFwd = new THREE.Vector3();
@@ -361,12 +385,19 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.pillzPulseSeq = pulse.seq;
       this.triggerPillzPulse(pulse);
     });
+    // Jarvis → OVNI : goto demandé (bloc absolu/suivant/précédent).
+    effect(() => {
+      const tick = this.spatialBus.gotoTick();
+      if (!tick || tick.seq === this.seenGotoSeq) return;
+      this.seenGotoSeq = tick.seq;
+      this.goToSlot(tick.slot);
+    });
     // Micro greffé sur PillzBot : même état que l'ancien bouton du bandeau
-    // O.V.N.I. (wake-listening/listening/speaking = Jarvis en écoute).
+    // O.V.N.I. (speaking = Jarvis est en train de parler).
     effect(() => {
       const state = this.jarvis.state();
       const muted = this.jarvis.muted();
-      this.micLive = ['wake-listening', 'listening', 'speaking'].includes(state);
+      this.micLive = state === 'speaking';
       this.paintMicGraft(muted);
     });
   }
@@ -405,6 +436,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const canvas = this.canvasRef?.nativeElement;
     canvas?.removeEventListener('pointerdown', this.onPointerDown);
     canvas?.removeEventListener('pointerup', this.onPointerUp);
+    canvas?.removeEventListener('pointercancel', this.onPointerCancel);
     canvas?.removeEventListener('pointermove', this.onPointerMove);
     canvas?.removeEventListener('dblclick', this.onDblClick);
     canvas?.removeEventListener('contextmenu', this.onContextMenu);
@@ -471,22 +503,34 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Retour à la view d'initialisation (bouton Accueil spatial) : overview
-   * + PillzBot reposé sur son spawn (slot courant), comme au premier
-   * affichage. Le ⌖/R/Home (`resetView`) ne téléporte pas le bot ; ce
-   * reset d'accueil si — la position initiale de l'élément fait partie
-   * de la vue saine à restaurer.
+   * Reset Spatial (bouton « Reset Spatial » de l'Accueil spatial) :
+   * PillzBot reposé sur le bloc 0 (00:00–00:05, slot 0 = premier carreau
+   * de la carte 24 h), caméra cadrée dessus. Le spawn du premier
+   * affichage (`init`, slot courant) ne change pas ; le ⌖/R/Home
+   * (`resetView`) ne téléporte pas le bot, ce reset-ci si.
    */
   resetHomeView() {
     this.resetView();
     if (!this.mino) return;
-    const cur = this.steps[this.current];
-    const pickup = this.r4v3Tokens.spawnCell() ?? this.r4v3Tokens.pickupCell();
-    const spawnX = pickup?.x ?? cur?.position.x;
-    const spawnZ = pickup?.z ?? cur?.position.z;
-    if (spawnX == null || spawnZ == null) return;
+    const { x: spawnX, z: spawnZ } = slotToWorld(0);
     this.clearMoveTarget();
-    this.mino.position.set(spawnX - 0.42, TY_GROUND_Y + FOOT_Y, spawnZ);
+    this.gridMove = null;
+    this.mino.position.set(spawnX, TY_GROUND_Y + FOOT_Y, spawnZ);
+    // Cadrage du bloc 0 : on translate le cadrage overview posé par
+    // resetView (focusCam/focusTarget + flying) du centre de carte
+    // vers le bloc 0 — sinon l'O.V.N.I. reposé dans le coin partirait
+    // hors champ. En chase incarnée, applyIncarnateChaseCam suit déjà
+    // le bot reposé.
+    const dy = TY_GROUND_Y + FOOT_Y + 0.4 - this.focusTarget.y;
+    const dx = spawnX - this.focusTarget.x;
+    const dz = spawnZ - this.focusTarget.z;
+    this.focusTarget.x += dx;
+    this.focusTarget.y += dy;
+    this.focusTarget.z += dz;
+    this.focusCam.x += dx;
+    this.focusCam.y += dy;
+    this.focusCam.z += dz;
+    this.hint.set('Reset Spatial · OVNI sur le bloc 0 (00:00–00:05)');
     this.mino.rotation.y = Math.PI;
     this.mino.scale.set(1, 1, 1);
     this.minoFree = true;
@@ -494,14 +538,46 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.jumpVel = 0;
     this.grounded = true;
     this.aimYaw = Math.PI;
+    // Le bloc 0 passe OR (suivant baltique, précédent — slot 287 — granit).
+    this.refreshOvniTileColors(true);
     // Pas de ramassage de jetons fantôme entre l'ancienne et la nouvelle position.
     this.collectX = Number.NaN;
     this.collectZ = Number.NaN;
     if (this.glow) this.glow.position.copy(this.mino.position);
   }
 
+  /** Déplace instantanément l'OVNI sur un slot (demande Jarvis) — pas de ramassage fantôme en route. */
+  goToSlot(slot: number) {
+    if (!this.mino) return;
+    const wrapped = ((Math.trunc(slot) % SLOTS_PER_DAY) + SLOTS_PER_DAY) % SLOTS_PER_DAY;
+    const { x, z } = slotToWorld(wrapped);
+    this.clearMoveTarget();
+    this.gridMove = null;
+    this.mino.position.set(x, TY_GROUND_Y + FOOT_Y, z);
+    this.mino.rotation.y = Math.PI;
+    this.mino.scale.set(1, 1, 1);
+    this.minoFree = true;
+    this.atPickup = false;
+    this.jumpVel = 0;
+    this.grounded = true;
+    this.aimYaw = Math.PI;
+    this.collectX = Number.NaN;
+    this.collectZ = Number.NaN;
+    this.refreshOvniTileColors(true);
+    const info = slotInfo(wrapped);
+    this.hint.set(`OVNI · bloc ${wrapped} (${info.start}–${info.end})`);
+    if (this.glow) this.glow.position.copy(this.mino.position);
+  }
+
   zoomBy(factor: number) {
     if (!this.camera || !this.controls) return;
+    // Vue OVNI (PillzBot libre sur la grille / chase cam) : le zoom passe par
+    // `chaseZoom`. Un dolly `flying` serait annulé au ré-engagement de la
+    // chase (retour à la distance de base) — boutons +/− et touches +/− semblaient morts.
+    if (this.incarnateChase || this.minoFree) {
+      this.zoomChase(factor);
+      return;
+    }
     const origin = this.flying ? this.focusCam : this.camera.position;
     const offset = origin.clone().sub(this.controls.target);
     const current = offset.length();
@@ -512,6 +588,33 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.focusTarget.copy(this.controls.target);
     this.flying = true;
     this.hint.set(factor > 1 ? 'Zoom out · PillzBit' : 'Zoom in · PillzBit');
+  }
+
+  /** Molette / pincement en vue OVNI : éloigne ou rapproche la chase cam. */
+  private zoomChase(factor: number): void {
+    this.chaseZoom = THREE.MathUtils.clamp(this.chaseZoom * factor, 0.6, 2.8);
+    this.hint.set(
+      `Vue OVNI · ${this.chaseZoom < 1 ? 'zoom in' : 'zoom out'} · ${Math.round(this.chaseZoom * 100)} %`,
+    );
+  }
+
+  /** Pincement hors chase : dolly manuel autour de la cible OrbitControls. */
+  private zoomCameraBy(ratio: number): void {
+    if (!this.camera || !this.controls) return;
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const current = offset.length();
+    if (current < 0.001) return;
+    const dist = THREE.MathUtils.clamp(
+      current * ratio,
+      this.controls.minDistance,
+      this.controls.maxDistance,
+    );
+    offset.setLength(dist);
+    this.camera.position.copy(this.controls.target).add(offset);
+    this.focusCam.copy(this.camera.position);
+    this.focusTarget.copy(this.controls.target);
+    this.flying = false;
+    this.hint.set(ratio < 1 ? 'Pinch · zoom in' : 'Pinch · zoom out');
   }
 
   toggleModify() {
@@ -762,6 +865,42 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     labels.raycast = () => {};
     scene.add(labels);
 
+    // Curseur de case : carreau doré qui illumine la case devant PillzBot.
+    const cursor = new THREE.Group();
+    cursor.name = 'grid-cursor';
+    const cursorGeo = new THREE.PlaneGeometry(DAY_CELL_SIZE * 0.9, DAY_CELL_SIZE * 0.9);
+    this.gridCursorMat = new THREE.MeshBasicMaterial({
+      color: 0xffd764,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+    });
+    const cursorPlane = new THREE.Mesh(cursorGeo, this.gridCursorMat);
+    cursorPlane.renderOrder = 3;
+    cursorPlane.raycast = () => {};
+    this.gridCursorEdgeMat = new THREE.LineBasicMaterial({
+      color: 0xffe7a8,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const cursorEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(cursorGeo),
+      this.gridCursorEdgeMat,
+    );
+    cursorEdges.renderOrder = 4;
+    cursorEdges.raycast = () => {};
+    cursor.add(cursorPlane, cursorEdges);
+    cursor.rotation.x = -Math.PI / 2;
+    cursor.position.y = TY_GROUND_Y + 0.035;
+    cursor.visible = false;
+    scene.add(cursor);
+    this.gridCursor = cursor;
+
     // R4V3 standing coins — one per 5mn slot, gold on the current slot.
     this.r4v3Tokens.attach(scene, TY_GROUND_Y, {
       motion: !this.lite,
@@ -860,6 +999,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     // que spin/pop/hop des pulses FX (le facing gameplay reste sur `mino`).
     const pillzPivot = new THREE.Group();
     pillzPivot.name = 'pillz-celebration-pivot';
+    pillzPivot.scale.setScalar(PILLZ_VISUAL_SCALE);
     pillzPivot.add(body, hornL, hornR);
     mino.add(pillzPivot);
     this.pillzPivot = pillzPivot;
@@ -878,6 +1018,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     mino.rotation.y = Math.PI;
     this.minoFree = true;
     scene.add(mino);
+    // Sa case de spawn passe OR (suivante baltique, précédente granit).
+    this.refreshOvniTileColors(true);
     this.spawnGhost(scene);
     const proxy = new THREE.Mesh(
       new THREE.SphereGeometry(0.5, 16, 16),
@@ -929,7 +1071,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     controls.mouseButtons.LEFT = -1 as never;
     controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
     controls.touches.ONE = -1 as never;
-    controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+    // Pinch custom (zoom chase + free cam) : OrbitControls ne doit pas dolly.
+    controls.touches.TWO = -1 as never;
     controls.target.copy(this.focusTarget);
     controls.addEventListener('start', this.onControlsStart);
     controls.addEventListener('end', this.onControlsEnd);
@@ -953,6 +1096,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('pointercancel', this.onPointerCancel);
     canvas.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('dblclick', this.onDblClick);
     canvas.addEventListener('contextmenu', this.onContextMenu);
@@ -984,11 +1128,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
       this.mergeControlInputs();
       this.applyViewStick(dt);
+      this.applyGridStep(dt);
       this.applyMoveStick(dt, t);
       this.applyMoveTarget(dt, t);
       this.applyJump(dt, t);
       this.updateGhost(t);
+      this.updateGridCursor(t);
       this.harvestTokens();
+      this.refreshOvniTileColors();
       this.r4v3Tokens.tick(dt);
       this.refreshDayClockIfNeeded(dt);
       this.applyPillzCelebration(dt);
@@ -1103,17 +1250,28 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     return tex;
   }
 
-  /** Recolour the 288 slabs from temporal state + backend claims. */
+  /**
+   * Recolour the 288 slabs. Priorité aux couleurs relatives à l'O.V.N.I. :
+   * sa case exacte en OR, la suivante (slot +1, cyclique sur 288) en bleu
+   * baltique, la précédente (slot −1) en gris granit — y compris sur un
+   * slot claimé, le trio reste lisible. Hors trio : claimés (vert), passés
+   * (gris-bleu), futurs (damier bleu/vert-bleu) selon l'heure courante.
+   */
   private repaintDayTiles(): void {
     const tiles = this.dayTiles;
     if (!tiles) return;
     const now = this.dayNowSlot >= 0 ? this.dayNowSlot : currentSlotIndex();
+    const ovni = this.dayOvniSlot;
+    const next = ovni >= 0 ? (ovni + 1) % SLOTS_PER_DAY : -1;
+    const prev = ovni >= 0 ? (ovni - 1 + SLOTS_PER_DAY) % SLOTS_PER_DAY : -1;
     for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
       const info = slotInfo(slot);
       const { x, z } = slotToWorld(slot);
       let hex: number;
-      if (this.claimedDaySlots.has(slot)) hex = 0x2f4f3e;
-      else if (slot === now) hex = 0xd9b340;
+      if (slot === ovni) hex = this.NOW;
+      else if (slot === next) hex = this.BALTIC;
+      else if (slot === prev) hex = this.PAST;
+      else if (this.claimedDaySlots.has(slot)) hex = 0x2f4f3e;
       else if (slot < now) hex = 0x63798a;
       else hex = (info.grandCol + info.grandRow) % 2 === 0 ? 0x16456f : 0x146b76;
       this.dayTileColor.setHex(hex);
@@ -1128,6 +1286,26 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
   }
 
+  /** Slot exact sous l'O.V.N.I. d'après sa position XZ, -1 hors carte. */
+  private ovniSlotNow(): number {
+    if (!this.mino) return -1;
+    return worldToSlot(this.mino.position.x, this.mino.position.z) ?? -1;
+  }
+
+  /**
+   * Si l'O.V.N.I. est passé sur une autre case, repeint le trio
+   * (or / baltique / granit) sur la nouvelle case. Appelé chaque frame
+   * après les déplacements, et en force après spawn/téléport (init/Reset).
+   */
+  private refreshOvniTileColors(force = false): void {
+    const slot = this.ovniSlotNow();
+    if (!force && slot === this.dayOvniSlot) return;
+    this.dayOvniSlot = slot;
+    // Grounding Jarvis : le slot exact de l'OVNI est publié en continu.
+    this.spatialBus.ovniSlot.set(slot >= 0 ? slot : null);
+    this.repaintDayTiles();
+  }
+
   /** Minute tick: recompute the current slot and repaint (no teleport). */
   private refreshDayClockIfNeeded(dt: number): void {
     this.dayClockAcc += dt;
@@ -1140,9 +1318,12 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.repaintDayTiles();
   }
 
-  /** Transparent overlay: hour label + thick border per large tile. */
+  /**
+   * Transparent overlay: thick gold border per large tile + the HH:MM
+   * start time written on every small tile (its 5mn slot), centred.
+   */
   private makeDayLabelsTexture(): THREE.Texture {
-    const px = 100; // px per small tile
+    const px = 128; // px per small tile
     const c = document.createElement('canvas');
     c.width = 16 * px;
     c.height = 18 * px;
@@ -1163,7 +1344,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       ctx.lineTo(c.width, i * px);
       ctx.stroke();
     }
-    // Large tiles: gold border + hour label
+    // Large tiles: thick gold border (1 h)
     for (let hour = 0; hour < 24; hour++) {
       const info = slotInfo(hour * 12);
       const x = info.col * px;
@@ -1171,10 +1352,21 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       ctx.strokeStyle = 'rgba(217,179,64,0.55)';
       ctx.lineWidth = 10;
       ctx.strokeRect(x + 5, y + 5, 4 * px - 10, 3 * px - 10);
-      ctx.font = '700 58px Roboto, sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.textBaseline = 'top';
-      ctx.fillText(`${String(hour).padStart(2, '0')}h`, x + 16, y + 12);
+    }
+    // Every small tile carries its slot start time (HH:MM, 5mn). Dark
+    // stroke under white fill keeps it readable on gold/baltic/granite.
+    ctx.font = `700 ${Math.round(px * 0.28)}px Roboto, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = Math.max(3, Math.round(px * 0.045));
+    ctx.strokeStyle = 'rgba(4,18,32,0.6)';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
+      const info = slotInfo(slot);
+      const x = (info.col + 0.5) * px;
+      const y = (info.row + 0.5) * px;
+      ctx.strokeText(info.start, x, y);
+      ctx.fillText(info.start, x, y);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -1228,11 +1420,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
 
     const yaw = this.mino.rotation.y;
-    // Tight over-shoulder chase (Merci-Michel Egg Hunt feel)
-    const behind = 1.85;
-    const height = 1.12;
-    const lookAhead = 1.35;
-    const lookY = 0.55;
+    // Troisième personne large : OVNI entier visible au-dessus de la grille.
+    const behind = this.chaseBaseBehind * this.chaseZoom;
+    const height = this.chaseBaseHeight * this.chaseZoom;
+    const lookAhead = 1.05;
+    const lookY = 0.5;
     this.chaseCamDesired.set(
       this.mino.position.x - Math.sin(yaw) * behind,
       this.mino.position.y + height,
@@ -1266,10 +1458,35 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private slideLast = { x: 0, y: 0 };
   private slideCarry = 0;
 
+  /** Deux doigts : pinch zoom (mobile), indépendant d'OrbitControls. */
+  private readonly pinchPoints = new Map<number, { x: number; y: number }>();
+  private pinchDistance = 0;
+  private pinching = false;
+
   private inspectLongPress: ReturnType<typeof setTimeout> | null = null;
   private inspectPointer: { id: number; x: number; y: number } | null = null;
 
+  private pinchSpan(): number {
+    const pts = [...this.pinchPoints.values()];
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
   private onPointerDown = (ev: PointerEvent) => {
+    if (ev.pointerType === 'touch') {
+      this.pinchPoints.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (this.pinchPoints.size >= 2) {
+        this.pinching = true;
+        this.pinchDistance = this.pinchSpan();
+        this.clearInspectLongPress();
+        this.inspectPointer = null;
+        this.pointerDown = null;
+        this.gesturing = false;
+        this.hint.set('Pinch · rapprochez/écartez les doigts pour zoomer');
+        ev.preventDefault();
+        return;
+      }
+    }
     if (ev.button !== 0) return;
     this.pointerDown = { x: ev.clientX, y: ev.clientY, alt: ev.altKey || this.modifyMode() };
     this.slideLast = { x: ev.clientX, y: ev.clientY };
@@ -1289,6 +1506,19 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   };
 
   private onPointerUp = (ev: PointerEvent) => {
+    const wasPinch = this.pinching || this.pinchPoints.size > 1;
+    if (this.pinchPoints.delete(ev.pointerId)) {
+      if (this.pinchPoints.size < 2) {
+        this.pinching = false;
+        this.pinchDistance = 0;
+      }
+      if (wasPinch) {
+        this.pointerDown = null;
+        this.clearInspectLongPress();
+        this.inspectPointer = null;
+        return;
+      }
+    }
     if (this.inspectPointer?.id === ev.pointerId) {
       this.clearInspectLongPress();
       this.inspectPointer = null;
@@ -1315,16 +1545,15 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       return;
     }
     if (entry.node.kind === 'jarvis') {
-      // Clic sur le micro greffé à PillzBot = le bouton vocal Jarvis on/off.
+      // Clic sur le micro greffé à PillzBot : Jarvis parle (salut + Shell)
+      // ou se tait s'il est en train de parler — jamais d'écoute micro.
       const mode = this.jarvis.activateFromClick();
       this.tokenFx.celebrate('token', { origin: 'ovni', accent: this.NOW });
       this.selectObject(entry.obj, entry.node, false);
       this.hint.set(
         mode === 'off'
-          ? 'Micro O.V.N.I. · Jarvis en pause'
-          : mode === 'unsupported'
-            ? 'Micro O.V.N.I. · voix indisponible dans ce navigateur'
-            : 'Micro O.V.N.I. · Jarvis à votre écoute',
+          ? 'Micro O.V.N.I. · Jarvis se tait'
+          : 'Micro O.V.N.I. · Jarvis vous parle — répondez-lui dans le Shell',
       );
       return;
     }
@@ -1367,7 +1596,33 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     );
   }
 
+  private onPointerCancel = (ev: PointerEvent) => {
+    this.pinchPoints.delete(ev.pointerId);
+    if (this.pinchPoints.size < 2) {
+      this.pinching = false;
+      this.pinchDistance = 0;
+    }
+    this.pointerDown = null;
+    this.clearInspectLongPress();
+    this.inspectPointer = null;
+  };
+
   private onPointerMove = (ev: PointerEvent) => {
+    if (this.pinchPoints.has(ev.pointerId)) {
+      this.pinchPoints.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (this.pinching && this.pinchPoints.size >= 2) {
+        const span = this.pinchSpan();
+        if (this.pinchDistance > 4 && span > 4) {
+          const ratio = this.pinchDistance / span;
+          this.pinchDistance = span;
+          if (this.incarnateChase || this.minoFree) this.zoomChase(ratio);
+          else this.zoomCameraBy(ratio);
+        }
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        return;
+      }
+    }
     if (this.inspectPointer && ev.pointerId === this.inspectPointer.id) {
       const dx = Math.abs(ev.clientX - this.inspectPointer.x);
       const dy = Math.abs(ev.clientY - this.inspectPointer.y);
@@ -1400,16 +1655,37 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   };
 
   private onWheel = (ev: WheelEvent) => {
-    const target = ev.target instanceof Element ? ev.target : null;
     const canvas = this.canvasRef?.nativeElement;
-    const overCanvas = !!(canvas && target && (target === canvas || canvas.contains(target) || target.closest('app-stairs-canvas')));
-    if (!overCanvas) return;
-    if (target?.closest('input, textarea, select, .offcanvas-body, .panel, .panel-b, .task-board, .drawer-panel, .shell, .dock')) {
-      return;
-    }
+    if (!canvas) return;
+    // Le wheel vise la map si le canvas est dans la pile de hit-test au pointeur.
+    // Les hosts plein écran transparents (drawer OVNI beside, préface cover)
+    // restent au-dessus du canvas dans le corridor central : s'en tenir à
+    // `ev.target` laisserait l'événement mourir sur le host du drawer, sans
+    // jamais atteindre ni ce handler ni OrbitControls (canvas hors du chemin).
+    const stack = document.elementsFromPoint(ev.clientX, ev.clientY);
+    const canvasIndex = stack.indexOf(canvas);
+    if (canvasIndex < 0) return;
+    // Au-dessus du canvas : seuls les vrais interactifs bloquent le zoom
+    // (panneaux shell/dock, boutons, sticks, bulle, tiroir OVNI et son
+    // carrousel, préface). Le host transparent lui-même au-dessus ne bloque pas.
+    const ovniHost = document.querySelector('app-organism-select-drawer');
+    const prefaceHost = document.querySelector('app-todolist-preface');
+    const blocked = stack.slice(0, canvasIndex).some(
+      (el) =>
+        el.closest(
+          'input, textarea, select, button, a[href], .joy-stick-slot, .stairs-canvas__bubble, .offcanvas-body, .panel, .panel-b, .task-board, .drawer-panel, .shell, .dock, .tiroir',
+        ) ||
+        (el !== ovniHost && !!el.closest('app-organism-select-drawer')) ||
+        (el !== prefaceHost && !!el.closest('app-todolist-preface')),
+    );
+    if (blocked) return;
     ev.preventDefault();
     ev.stopPropagation();
     if (ev.deltaY === 0) return;
+    if (this.incarnateChase) {
+      this.zoomChase(ev.deltaY > 0 ? 1.12 : 0.9);
+      return;
+    }
     this.zoomBy(ev.deltaY > 0 ? 1.14 : 0.88);
   };
 
@@ -1472,6 +1748,15 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private onKey = (ev: KeyboardEvent) => {
     if (this.isTypingTarget(ev.target)) return;
     const k = ev.key;
+    // Hors build : flèches / WASD = déplacement OVNI case par case.
+    if (!this.modifyMode()) {
+      const cell = this.keyGridDir(k);
+      if (cell) {
+        ev.preventDefault();
+        if (!ev.repeat) this.stepGridCell(cell.dc, cell.dr);
+        return;
+      }
+    }
     if (this.bindMoveKey(k, true)) {
       ev.preventDefault();
       this.clearMoveTarget();
@@ -1675,7 +1960,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
    * Enfant du pivot de célébration (comme corps/chimère) : il suit facing,
    * saut et pulses, et survit aux changements de chimère (`applyChimeraPillz`
    * ne retire que `pillz-chimera`/`pillz-body`/cornes). Cliquer la tête du
-   * micro = le bouton Jarvis on/off, allumé doré quand Jarvis écoute.
+   * micro = le bouton parole Jarvis, allumé doré quand Jarvis parle.
    */
   private buildMicGraft(pivot: THREE.Group): void {
     const seg = this.lite ? 6 : 12;
@@ -1797,7 +2082,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     // Petite onde vocale : 3 arcs ))) centrés sur la tête du micro + anneau
     // ripple. Au repos elle est pâle et fixe (« clique-moi, je suis le
-    // vocal ») ; quand Jarvis écoute, elle pulse dorée en séquence et
+    // vocal ») ; quand Jarvis parle, elle pulse dorée en séquence et
     // l'anneau s'étend en boucle — le on/off du vocal se voit d'un coup d'œil.
     const wave = new THREE.Group();
     wave.name = 'pillz-mic-voice-wave';
@@ -1875,7 +2160,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       id: 'jarvis-mic',
       kind: 'jarvis',
       label: 'Micro O.V.N.I.',
-      meta: 'Jarvis voice · grafted on PillzBot · click the mic to toggle — gold wave = listening',
+      meta: 'Jarvis voice · grafted on PillzBot · click to make Jarvis speak or silence him — replies also written in the Shell',
     });
     this.paintMicGraft(this.jarvis.muted());
   }
@@ -1897,7 +2182,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     return mesh;
   }
 
-  /** État du micro greffé : doré quand Jarvis écoute/parle, éteint si muté. */
+  /** État du micro greffé : doré quand Jarvis parle, éteint si muté. */
   private paintMicGraft(muted: boolean): void {
     if (!this.micHeadMat || !this.micRingMat || !this.micLedMat) return;
     const on = this.micLive && !muted;
@@ -1913,7 +2198,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   /**
    * Pulsation de l'anneau + onde vocale du micro (par frame).
-   * En écoute : les arcs ))) partent de la tête du micro en séquence
+   * Quand Jarvis parle : les arcs ))) partent de la tête du micro en séquence
    * (grandissent + s'estompent) et un anneau ripple s'étend en boucle.
    * Au repos : onde pâle fixe, à peine respirante — « clique-moi ».
    * Muté : onde quasi éteinte. Reduced-motion : onde fixe, aucun voyage.
@@ -2338,6 +2623,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   private setMoveTarget(x: number, y: number, z: number, stepIndex?: number) {
+    this.gridMove = null;
     const gy = this.groundYAt(x, z);
     this.moveTarget = new THREE.Vector3(x, Math.max(y, gy + 0.14), z);
     this.minoFree = true;
@@ -2383,7 +2669,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     };
   }
 
-  /** Traînée R4V3chain : l’O.V.N.I. (PillzBot) ramasse les jetons qu’il traverse. */
+  /**
+   * Traînée R4V3chain : l’O.V.N.I. (PillzBot) ramasse les jetons qu’il
+   * traverse. Les micro-déplacements (< 0,02 m/frame, stick à peine poussé)
+   * ne sont pas perdus : la base de collecte reste inchangée tant que le
+   * cumul n'atteint pas 0,02 m, sinon un déplacement lent qui traverse un
+   * bloc ne ramasserait jamais sa pièce. À l'arrêt, rien ne se cumule :
+   * rester immobile ne ramasse toujours rien.
+   */
   private harvestTokens(): void {
     const body = this.mino;
     if (!body) return;
@@ -2394,6 +2687,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.collectZ = z;
       return;
     }
+    const dx = x - this.collectX;
+    const dz = z - this.collectZ;
+    if (dx * dx + dz * dz < 0.0004) return;
     const picked = this.r4v3Tokens.collectAlongSlots(this.collectX, this.collectZ, x, z);
     this.collectX = x;
     this.collectZ = z;
@@ -2464,6 +2760,166 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.mino.position.z += (dz / dist) * step;
     this.mino.rotation.y = Math.atan2(dx, dz);
     this.aimYaw = this.mino.rotation.y;
+  }
+
+  /**
+   * Sens cardinaux de la grille vus par la caméra : « devant » = direction
+   * horizontale du regard, « droite » = droite écran. On quantifie sur les
+   * deux axes de la carte 16×18 pour obtenir une case voisine, jamais une
+   * diagonale.
+   */
+  private gridCameraDirs(): {
+    forward: { dc: number; dr: number };
+    right: { dc: number; dr: number };
+  } {
+    const fallbackYaw = this.mino?.rotation.y ?? Math.PI;
+    this.gridFwd.set(Math.sin(fallbackYaw), 0, Math.cos(fallbackYaw));
+    this.gridRight.set(this.gridFwd.z, 0, -this.gridFwd.x);
+    if (this.camera) {
+      this.camera.getWorldDirection(this.gridFwd);
+      this.gridFwd.y = 0;
+      if (this.gridFwd.lengthSq() > 1e-5) {
+        this.gridFwd.normalize();
+        this.gridRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
+        this.gridRight.y = 0;
+        if (this.gridRight.lengthSq() > 1e-5) this.gridRight.normalize();
+        else this.gridRight.set(this.gridFwd.z, 0, -this.gridFwd.x);
+      }
+    }
+    const card = (x: number, z: number) =>
+      Math.abs(x) >= Math.abs(z)
+        ? { dc: Math.sign(x) || 1, dr: 0 }
+        : { dc: 0, dr: Math.sign(z) || 1 };
+    const forward = card(this.gridFwd.x, this.gridFwd.z);
+    let right = card(this.gridRight.x, this.gridRight.z);
+    if (right.dc === forward.dc && right.dr === forward.dr) {
+      right = { dc: -forward.dr, dr: forward.dc };
+    }
+    return { forward, right };
+  }
+
+  /** Flèches / WASD → vecteur de case, relatif à l'orientation caméra. */
+  private keyGridDir(key: string): { dc: number; dr: number } | null {
+    const { forward, right } = this.gridCameraDirs();
+    switch (key) {
+      case 'ArrowUp':
+      case 'w':
+      case 'W':
+      case 'z':
+      case 'Z':
+        return forward;
+      case 'ArrowDown':
+      case 's':
+      case 'S':
+        return { dc: -forward.dc, dr: -forward.dr };
+      case 'ArrowLeft':
+      case 'a':
+      case 'A':
+      case 'q':
+      case 'Q':
+        return { dc: -right.dc, dr: -right.dr };
+      case 'ArrowRight':
+      case 'd':
+      case 'D':
+        return right;
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Un appui = une case 5 min (25 % de la largeur d'un bloc d'1h).
+   * Bornes de carte respectées ; départ depuis la case réelle courante.
+   */
+  private stepGridCell(dc: number, dr: number): void {
+    if (!this.mino || this.gridMove) return;
+    const slot = worldToSlot(this.mino.position.x, this.mino.position.z);
+    if (slot == null) {
+      this.hint.set('Hors carte · revenez sur une case');
+      return;
+    }
+    const info = slotInfo(slot);
+    const nextCol = info.col + dc;
+    const nextRow = info.row + dr;
+    const nextSlot = slotIndexFromCell(nextCol, nextRow);
+    if (nextSlot == null) {
+      this.hint.set(
+        dc !== 0
+          ? `Bord de carte · colonne ${dc > 0 ? 'droite' : 'gauche'} bloquée`
+          : `Bord de carte · ligne ${dr > 0 ? 'basse' : 'haute'} bloquée`,
+      );
+      return;
+    }
+    const { x, z } = slotToWorld(nextSlot);
+    const from = this.mino.position.clone();
+    this.gridMove = {
+      from,
+      to: new THREE.Vector3(x, from.y, z),
+    };
+    this.clearMoveTarget();
+    this.minoFree = true;
+    this.atPickup = false;
+    this.mino.rotation.y = Math.atan2(x - from.x, z - from.z);
+    this.aimYaw = this.mino.rotation.y;
+    this.hint.set(
+      `Case ${nextCol + 1}/${MAP_COLS} · ${nextRow + 1}/${MAP_ROWS} · prochaine case illuminée`,
+    );
+  }
+
+  /**
+   * Glisse d'une case à l'autre : 25 % de la distance restante par frame
+   * (référence 60 fps, indépendant du framerate), puis aimantation au centre.
+   */
+  private applyGridStep(dt: number): void {
+    const move = this.gridMove;
+    if (!move || !this.mino) return;
+    const alpha = 1 - Math.pow(0.75, Math.max(0, dt) * 60);
+    this.mino.position.x += (move.to.x - this.mino.position.x) * alpha;
+    this.mino.position.z += (move.to.z - this.mino.position.z) * alpha;
+    const dx = move.to.x - this.mino.position.x;
+    const dz = move.to.z - this.mino.position.z;
+    if (dx * dx + dz * dz < 0.0003) {
+      this.mino.position.x = move.to.x;
+      this.mino.position.z = move.to.z;
+      this.gridMove = null;
+      this.hint.set('Case atteinte · flèches / WASD · la case devant est illuminée');
+    }
+  }
+
+  /** Halo doré sur la case voisine devant PillzBot, orienté par la caméra. */
+  private updateGridCursor(t: number): void {
+    const cursor = this.gridCursor;
+    if (!cursor || !this.mino) return;
+    const busy =
+      !!this.gridMove ||
+      this.modifyMode() ||
+      this.moveInput.active ||
+      !!this.moveTarget;
+    if (busy) {
+      cursor.visible = false;
+      return;
+    }
+    const slot = worldToSlot(this.mino.position.x, this.mino.position.z);
+    if (slot == null) {
+      cursor.visible = false;
+      return;
+    }
+    const info = slotInfo(slot);
+    const { forward } = this.gridCameraDirs();
+    const nextSlot = slotIndexFromCell(info.col + forward.dc, info.row + forward.dr);
+    if (nextSlot == null) {
+      cursor.visible = false;
+      return;
+    }
+    const { x, z } = slotToWorld(nextSlot);
+    cursor.position.set(x, this.groundYAt(x, z) + 0.04, z);
+    cursor.visible = true;
+    if (this.gridCursorMat) {
+      this.gridCursorMat.opacity = 0.24 + Math.sin(t * 3.4) * 0.09;
+    }
+    if (this.gridCursorEdgeMat) {
+      this.gridCursorEdgeMat.opacity = 0.62 + Math.sin(t * 3.4) * 0.22;
+    }
   }
 
   private spawnGhost(scene: THREE.Scene) {
@@ -2566,6 +3022,12 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (!this.mino || !this.camera || !this.steps[this.current]) return;
     const base = this.steps[this.current];
     const move = this.moveInput;
+
+    // Case-par-case : le stick/le pad ne reprennent la main qu'en bougeant.
+    if (this.gridMove) {
+      if (move.active && move.magnitude >= MOVE_DEAD) this.gridMove = null;
+      else return;
+    }
 
     if (!move.active || move.magnitude < MOVE_DEAD) {
       if (this.moveTarget) {
@@ -2880,6 +3342,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private enterIncarnateChase() {
     if (!this.mino || !this.camera || !this.controls) return;
     this.clearMoveTarget();
+    this.gridMove = null;
     this.minoFree = true;
     this.flying = false;
     this.gesturing = false;
@@ -2890,9 +3353,9 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (this.scene) this.scene.fog = new THREE.FogExp2(0xe9eff5, 0.018);
     const yaw = this.mino.rotation.y;
     this.camera.position.set(
-      this.mino.position.x - Math.sin(yaw) * 1.85,
-      this.mino.position.y + 1.12,
-      this.mino.position.z - Math.cos(yaw) * 1.85,
+      this.mino.position.x - Math.sin(yaw) * this.chaseBaseBehind * this.chaseZoom,
+      this.mino.position.y + this.chaseBaseHeight * this.chaseZoom,
+      this.mino.position.z - Math.cos(yaw) * this.chaseBaseBehind * this.chaseZoom,
     );
     this.controls.target.set(
       this.mino.position.x + Math.sin(yaw) * 1.35,

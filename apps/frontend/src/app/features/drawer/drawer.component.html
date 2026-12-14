@@ -326,15 +326,18 @@
                 <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
                 <span class="ms-2">PillzBit · safe_kind · MINOTOR_PREF</span>
               </div>
-              <div class="shell-body" style="max-height:12rem;overflow:auto">
+              <div class="shell-body" #shellLog style="max-height:12rem;overflow:auto">
                 @for (line of shellLines(); track $index) {
                   <div [class.muted]="!$first && !line.startsWith('$')" [class.cmd]="line.startsWith('$')">{{ line }}</div>
                 }
               </div>
               <div class="shell-input">
                 <label class="visually-hidden" for="drawer-shell-in">Commande Merise</label>
-                <span class="cmd" aria-hidden="true">$</span>
-                <input id="drawer-shell-in" name="shell" type="text" placeholder="inspect SLOT_BLOCK… ou « Jarvis, bilan »" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" />
+                <span class="cmd text-nowrap" aria-hidden="true" [title]="linuxShell.prompt()">{{ linuxShell.prompt() }}</span>
+                @if (linuxShell.running()) {
+                  <button type="button" class="btn btn-sm btn-gold" title="Envoyer Ctrl+C au shell Linux" (click)="linuxShell.interrupt()">Ctrl+C</button>
+                }
+                <input id="drawer-shell-in" name="shell" type="text" autocomplete="off" spellcheck="false" placeholder="écrivez à Jarvis (« bonjour », une question…) ou une commande Linux (ls, pwd…) ou « inspect SLOT_BLOCK… »" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" (keydown)="onShellKey($event)" />
               </div>
             </div>
             @if (ty.minotorPrefs(); as pref) {
@@ -365,6 +368,63 @@
 
           @case ('settings') {
             <p class="meta mb-2">Settings · PWA · PLAYER_SEED · NAME_MIRROR · AUDIO_REDEEM · DISCORD_PUNCH</p>
+            <div class="mb-3">
+              <p class="meta mb-2">
+                Jarvis · parole seule (aucun micro)
+                @if (jarvisState() === 'speaking') {
+                  <span class="code-chip">en train de parler</span>
+                }
+              </p>
+              <div class="drawer-actions mb-2">
+                <button type="button" class="btn btn-sm" [class.btn-gold]="!jarvisMuted()" [class.btn-ghost]="jarvisMuted()" (click)="toggleJarvisMute()">
+                  Parole {{ jarvisMuted() ? 'muette' : 'activée' }}
+                </button>
+                <button type="button" class="btn btn-sm" [class.btn-gold]="jarvisUi().proactive" [class.btn-ghost]="!jarvisUi().proactive" [attr.aria-pressed]="jarvisUi().proactive" (click)="toggleJarvisProactive()">
+                  Annonces proactives
+                </button>
+                <button type="button" class="btn btn-sm" [class.btn-gold]="jarvisUi().llmEnabled" [class.btn-ghost]="!jarvisUi().llmEnabled" [attr.aria-pressed]="jarvisUi().llmEnabled" (click)="toggleJarvisLlm()">
+                  LLM (proxy serveur)
+                </button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="forgetJarvis()">Oublier Jarvis</button>
+              </div>
+              <p class="meta mb-2">LLM activé par défaut : les questions que le cerveau local ne comprend pas partent au proxy serveur (moteurs gratuits hébergés, libre d'accès sans compte, rien à installer ni régler) — contexte minimisé, aucun titre de tâche, aucun historique ; désactivez ici pour tout garder en local. Réponses toujours aussi écrites dans le Shell.</p>
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label meta" for="jarvis-verbosity">Verbosité</label>
+                  <select id="jarvis-verbosity" class="form-select form-select-sm field" [ngModel]="jarvisUi().verbosity" (ngModelChange)="setJarvisVerbosity($event)">
+                    <option value="detailed">Détaillée</option>
+                    <option value="short">Courte (1 phrase)</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label meta" for="jarvis-rate">Vitesse de parole</label>
+                  <select id="jarvis-rate" class="form-select form-select-sm field" [ngModel]="jarvisUi().rateScale" (ngModelChange)="setJarvisRate($event)">
+                    <option value="0.8">0,8×</option>
+                    <option value="1">1×</option>
+                    <option value="1.2">1,2×</option>
+                    <option value="1.5">1,5×</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label meta" for="jarvis-voice">Voix</label>
+                  <select id="jarvis-voice" class="form-select form-select-sm field" [ngModel]="jarvisUi().voiceName || ''" (ngModelChange)="setJarvisVoice($event)">
+                    <option value="">Automatique (langue)</option>
+                    @for (name of jarvisVoices(); track name) {
+                      <option [value]="name">{{ name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label meta" for="jarvis-shell-scale">Taille du texte du Shell</label>
+                  <select id="jarvis-shell-scale" class="form-select form-select-sm field" [ngModel]="jarvisUi().shellScale" (ngModelChange)="setJarvisShellScale($event)">
+                    <option value="0.9">Petite</option>
+                    <option value="1">Normale</option>
+                    <option value="1.15">Grande</option>
+                    <option value="1.3">Très grande</option>
+                  </select>
+                </div>
+              </div>
+            </div>
             <div class="merise-bar mb-3">
               <span class="code-chip">TREEYEAR 2027</span>
               <span class="code-chip">Europe/Paris</span>

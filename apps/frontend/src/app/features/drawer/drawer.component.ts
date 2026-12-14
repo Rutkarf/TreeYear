@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, ViewChild, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -10,6 +10,8 @@ import { AudioService } from '../../core/services/audio.service';
 import { Task, TaskPriority, TaskStatus } from '../../core/models/models';
 import { TaskBoardComponent } from '../../shared/components/task-board/task-board.component';
 import { DragTiltDirective } from '../../core/directives/drag-tilt.directive';
+import { SpatialBus } from '../../core/services/spatial-bus.service';
+import { LinuxShellService, routeShellText } from '../../core/services/linux-shell.service';
 import { isJarvisChatCommand } from '../../star-conquest/star-conquest-jarvis';
 import { StarConquestJarvisService } from '../../star-conquest/star-conquest-jarvis.service';
 
@@ -27,8 +29,41 @@ export class DrawerComponent {
   readonly ty = inject(TreeYearService);
   readonly audio = inject(AudioService);
   private readonly jarvis = inject(StarConquestJarvisService);
+  readonly jarvisUi = this.jarvis.uiSettings;
+  readonly jarvisMuted = this.jarvis.muted;
+  readonly jarvisState = this.jarvis.state;
+  readonly jarvisVoices = this.jarvis.voiceOptions;
+
+  toggleJarvisMute(): void {
+    this.jarvis.setMuted(!this.jarvis.muted());
+  }
+  setJarvisVerbosity(v: string): void {
+    this.jarvis.setUiSettings({ verbosity: v === 'short' ? 'short' : 'detailed' });
+  }
+  setJarvisRate(v: string): void {
+    this.jarvis.setUiSettings({ rateScale: Number(v) || 1 });
+  }
+  setJarvisVoice(v: string): void {
+    this.jarvis.setUiSettings({ voiceName: v || null });
+  }
+  setJarvisShellScale(v: string): void {
+    this.jarvis.setUiSettings({ shellScale: Number(v) || 1 });
+  }
+  toggleJarvisProactive(): void {
+    this.jarvis.setUiSettings({ proactive: !this.jarvis.uiSettings().proactive });
+  }
+  toggleJarvisLlm(): void {
+    this.jarvis.setUiSettings({ llmEnabled: !this.jarvis.uiSettings().llmEnabled });
+  }
+  forgetJarvis(): void {
+    this.jarvis.forgetEverything();
+    this.jarvis.speakText('Mémoire Jarvis effacée, monsieur.');
+  }
+  private readonly spatial = inject(SpatialBus);
+  readonly linuxShell = inject(LinuxShellService);
 
   @ViewChild('panel') panelRef?: ElementRef<HTMLElement>;
+  @ViewChild('shellLog') shellLog?: ElementRef<HTMLDivElement>;
 
   constructor() {
     effect(() => {
@@ -59,6 +94,14 @@ export class DrawerComponent {
       if (id) {
         queueMicrotask(() => this.focusPanel());
       }
+    });
+    // Toute nouvelle ligne du Shell unique : auto-scroll du corps du Shell drawer.
+    effect(() => {
+      void this.spatial.shellLines();
+      queueMicrotask(() => {
+        const el = this.shellLog?.nativeElement;
+        if (el) el.scrollTop = el.scrollHeight;
+      });
     });
   }
 
@@ -116,11 +159,8 @@ export class DrawerComponent {
   wager = 10;
   skuadName = '';
   shellInput = '';
-  readonly shellLines = signal<string[]>([
-    '# Merise shell · TreeYear',
-    '$ help',
-    'USER TASK SLOT_BLOCK FAUCET_CLAIM CHALLENGE BAND THEME SKUAD LEAGUE ASSET_3D MINOTOR_PREF',
-  ]);
+  /** Historique Shell unique (SpatialBus) — partagé avec le desktop. */
+  readonly shellLines = this.spatial.shellLines;
 
   private readonly entities: Record<string, string> = {
     HELP: 'USER TASK TAG SESSION LOGIN_ATTEMPT TREEYEAR BAND THEME SLOT_BLOCK FAUCET_CLAIM CHALLENGE LEADERBOARD_CACHE SKUAD LEAGUE GUILD ASSET_3D AUDIO_REDEEM PLAYER_SEED NAME_MIRROR MINOTOR_PREF DISCORD_PUNCH WEEKLY_EXPORT',
@@ -345,19 +385,66 @@ export class DrawerComponent {
     if (!q) return;
     this.shellInput = '';
 
-    // « Jarvis, bilan » dans le shell-chat du drawer : réponse Jarvis locale.
+    // « Jarvis, bilan » dans le shell-chat du drawer : Jarvis répond à voix
+    // haute ET dans le shell (affichage via SpatialBus, aucun doublon manuel).
     if (isJarvisChatCommand(q)) {
-      this.shellLines.update((lines) => [...lines, `$ ${q}`]);
-      void this.jarvis.hear(q, { speak: false }).then((reply) => {
-        if (reply) {
-          this.shellLines.update((lines) => [...lines, `Jarvis> ${reply}`]);
-        }
-      });
+      this.spatial.pushShellLines([`$ ${q}`]);
+      void this.jarvis.hear(q);
       return;
     }
 
     const key = q.replace(/^inspect\s+/i, '').toUpperCase();
-    const resp = this.entities[key] || this.entities['HELP'];
-    this.shellLines.update((lines) => [...lines, `$ ${q}`, resp]);
+    const resp = this.entities[key];
+    if (resp) {
+      this.spatial.pushShellLines([`$ ${q}`, resp]);
+      return;
+    }
+
+    // « inspect X » inconnu : ancien repli HELP, inchangé.
+    if (/^inspect(\s|$)/i.test(q)) {
+      this.spatial.pushShellLines([`$ ${q}`, this.entities['HELP']]);
+      return;
+    }
+
+    // Langage naturel (salutations, questions, phrases) → Jarvis répond à
+    // voix haute ET par écrit dans le shell : l'IA est à disposition ici
+    // même. Seules les vraies commandes partent au bash sandboxé
+    // (`!ls` force bash ; un dialogue Jarvis en cours capte ses réponses).
+    const route = routeShellText(q, { pendingJarvis: this.jarvis.pendingDialog() !== null });
+    if (route.target === 'jarvis') {
+      this.spatial.pushShellLines([`$ ${q}`]);
+      void this.jarvis.hear(q);
+      return;
+    }
+
+    // Vrai shell Linux (bash sandboxé persistant). Si le serveur ne
+    // l'offre pas, ancien repli HELP.
+    void this.linuxShell.handle(route.command).then((handled) => {
+      if (!handled) this.spatial.pushShellLines([`$ ${q}`, this.entities['HELP']]);
+    });
+  }
+
+  /** Touches du vrai shell : ↑/↓ historique, Tab complétion, Ctrl+C, Ctrl+L. */
+  onShellKey(ev: KeyboardEvent) {
+    if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const h = this.linuxShell.historyUp(this.shellInput);
+      if (h !== null) this.shellInput = h;
+    } else if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      const h = this.linuxShell.historyDown();
+      if (h !== null) this.shellInput = h;
+    } else if (ev.key === 'Tab') {
+      ev.preventDefault();
+      void this.linuxShell.complete(this.shellInput).then((completed) => {
+        if (completed !== null) this.shellInput = completed;
+      });
+    } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'c' && this.linuxShell.running()) {
+      ev.preventDefault();
+      void this.linuxShell.interrupt();
+    } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'l') {
+      ev.preventDefault();
+      void this.linuxShell.handle('clear');
+    }
   }
 }

@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, ViewChild, computed, effect, injec
 import { Router, RouterOutlet } from '@angular/router';
 import { AnalyticsService } from './core/services/analytics.service';
 import { AuthService } from './core/services/auth.service';
+import { DrawerService } from './core/services/drawer.service';
 import { SpatialBus } from './core/services/spatial-bus.service';
 import {
   SpatialNode,
@@ -23,9 +24,9 @@ import { StarConquestJarvisService } from './star-conquest/star-conquest-jarvis.
  * L'ancienne clé de mode persistant est nettoyée au boot, jamais relue.
  */
 const LEGACY_HOME_MODE_KEY = 'ty.home.mode.v1';
-/** Labo passé (« Passer le labo — mes tâches ») : persistant, sinon un
-    rechargement / redémarrage navigateur ressuscite les panneaux beside
-    par-dessus l'anneau et le panneau Championship redevient invisible. */
+/** Ancien « Passer le labo — mes tâches » (bouton retiré du choix O.V.N.I.) :
+    clé persistée historiquement — encore relue au boot pour les sessions
+    existantes (beside parqué en cover), purgée par Reset Spatial. */
 const LAB_SKIPPED_KEY = 'ty-lab-skipped.v1';
 /** Événement global du bouton « Accueil spatial » : chaque composant
  *  déplaçable/inclinable y remet sa géométrie initiale de slot. */
@@ -57,6 +58,7 @@ export class App {
   private readonly router = inject(Router);
   private readonly analytics = inject(AnalyticsService);
   private readonly auth = inject(AuthService);
+  private readonly drawer = inject(DrawerService);
   readonly ovni = inject(OvniEntryService);
   readonly preface = inject(PrefaceEntryService);
   /** Toujours ON : le centre spatial ne s'éteint plus — c'est la vue
@@ -80,6 +82,7 @@ export class App {
    */
   readonly showHomeActions = computed(() => true);
   private ovniPushed = false;
+  private seenResetSeq = 0;
   @ViewChild('stairsCanvas') private stairsCanvas?: StairsCanvasComponent;
 
   /** Retour à l'unique Accueil spatial : composition beside diagonale
@@ -87,7 +90,7 @@ export class App {
       /dashboard en anneau servant de fond global dans la zone blanche.
       Le Kanban n'est plus une vue séparée : il est fusionné dans cette
       même scène (panneau tâches de l'anneau, déplié dès que le beside
-      est parqué en cover via onPrefaceSkipLab). */
+      est parqué en cover). */
   openHomeBeside(): void {
     this.analytics.track('home_view_reset');
     this.ovni.close();
@@ -112,8 +115,8 @@ export class App {
    * 2. instances vivantes via HOME_RESET_EVENT — shells de l'anneau
    *    (BgShell.resetToSlot) et panneaux beside/drawer (DragTilt.resetAll)
    *    reviennent à leur géométrie initiale de slot/thème ;
-   * 3. scène sol : caméra en overview, incarnation/build/orbite coupés,
-   *    PillzBot reposé sur son spawn initial ;
+   * 3. scène sol : caméra cadrée sur le bloc 0, incarnation/build/orbite
+   *    coupés, PillzBot (l'O.V.N.I.) reposé sur le bloc 0 (00:00) ;
    * 4. anneau revenu à son z initial (plus de surélévation beside).
    * Ne touche ni à la session, ni aux données, ni à la chimère choisie.
    */
@@ -131,6 +134,20 @@ export class App {
     window.dispatchEvent(new Event(HOME_RESET_EVENT));
     this.stairsCanvas?.resetHomeView();
     this.lowerShellRing();
+  }
+
+  /**
+   * Engrenage de l'accès rapide (à droite d'« Accueil spatial ») : ouvre le
+   * panneau Settings du drawer quand une session est ouverte. Anonyme :
+   * la page de connexion, le drawer n'étant monté que dans le shell.
+   */
+  openSettingsDrawer(): void {
+    this.analytics.track('settings_open');
+    if (!this.auth.isLoggedIn()) {
+      void this.router.navigateByUrl('/login');
+      return;
+    }
+    this.drawer.show('settings', null, 'end');
   }
 
   /**
@@ -156,29 +173,8 @@ export class App {
     }
   }
 
-  /** A1 : accès direct aux tâches sans passer par le laboratoire.
-      « Passer le labo » affiche TOUJOURS la bonne scène — l'Accueil
-      spatial complet, la même en permanence partout : beside parqué en
-      cover (panneaux en anneau interactifs, Kanban fusionné inclus),
-      centre spatial forcé ON, sol PillzBot plein cadre toujours visible
-      (PillzBot, R4V3tokens posés sur le quadrillage, paliers à passer),
-      jamais la vue plate secondaire ni le sol rogné/gelé. */
-  onPrefaceSkipLab(): void {
-    this.analytics.track('lab_skipped_to_tasks');
-    try {
-      localStorage.setItem(LAB_SKIPPED_KEY, '1');
-    } catch {
-      /* ignore */
-    }
-    this.ovniReleased.set(true);
-    this.preface.parkAsCover();
-    this.setCenterSpace();
-    this.ovni.close();
-    void this.router.navigateByUrl('/dashboard');
-  }
-
   constructor() {
-    // Jarvis global : Alt+J / wake-word liés ici (App toujours monté), jamais
+    // Jarvis global : Alt+J (Jarvis parle/se tait) lié ici (App toujours monté), jamais
     // par le fond galactique conditionnel — la voix survit à son démontage.
     this.jarvis.bindToggleKey();
     // Télémétrie d'erreurs minimale (AUD-29) : message tronqué, aucune donnée perso.
@@ -212,6 +208,13 @@ export class App {
       if (!this.preface.beside()) return;
       if (this.auth.isLoggedIn() || this.ovniReleased()) this.ovni.unlock();
       else this.ovni.showSmoked();
+    });
+    // Jarvis « reset spatial » : même chemin que le bouton Reset Spatial.
+    effect(() => {
+      const tick = this.spatial.resetTick();
+      if (!tick || tick.seq === this.seenResetSeq) return;
+      this.seenResetSeq = tick.seq;
+      this.openHomeBeside();
     });
   }
 
@@ -279,7 +282,10 @@ export class App {
     if (this.isBesideInteractive(ev)) return;
     if (!this.preface.beside() && !document.querySelector('.ty-preface--beside, .fond--beside')) return;
     const ring = document.querySelector('app-shell') as HTMLElement | null;
-    if (ring) ring.style.zIndex = '31000';
+    /* 'important' : doit rester prioritaire sur le palier tablette/mobile
+       de styles.css (anneau à 10012 !important sous 1200px, sinon ce
+       lever deviendrait inopérant aux petites largeurs). */
+    if (ring) ring.style.setProperty('z-index', '31000', 'important');
   }
 
   private isBesideInteractive(ev: Event): boolean {

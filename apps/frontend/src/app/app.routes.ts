@@ -10,9 +10,11 @@ export const routes: Routes = [
       import('./features/shell/shell.component').then((m) => m.ShellComponent),
   },
   {
+    /* Mobile = copie du desktop : l'ancien affichage mobile dédié est
+       abandonné, /mobile ouvre le même dashboard que /desktop. */
     path: 'mobile',
-    loadComponent: () =>
-      import('./features/mobile/mobile.component').then((m) => m.MobileComponent),
+    pathMatch: 'full',
+    redirectTo: 'dashboard',
   },
   {
     path: 'desktop',

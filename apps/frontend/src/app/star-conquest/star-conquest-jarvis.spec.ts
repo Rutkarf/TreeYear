@@ -1,4 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+
+import { AuthService } from '../core/services/auth.service';
+import { TasksService } from '../core/services/tasks.service';
+import { TreeYearService } from '../core/services/treeyear.service';
 
 import {
   JARVIS_LANG_STORAGE_KEY,
@@ -12,9 +17,11 @@ import {
   type JarvisContext,
 } from './star-conquest-jarvis';
 import { StarConquestJarvisService } from './star-conquest-jarvis.service';
+import { SpatialBus } from '../core/services/spatial-bus.service';
 import {
+  JarvisVoiceIO,
   jarvisEmotionProsody,
-  jarvisSpeechRecognitionSupported,
+  jarvisSpeechSynthesisSupported,
   pickJarvisVoice,
 } from './star-conquest-jarvis-voice';
 import { STAR_CONQUEST_MOCK_QUESTS } from './star-conquest.mock';
@@ -129,11 +136,15 @@ describe('Jarvis Star Conquest — cerveau local', () => {
 });
 
 describe('Jarvis Star Conquest — langue de l’hôte', () => {
-  it('suit la priorité stocké → navigateur → OS → session → clavier → défaut', () => {
+  it('suit la priorité choix explicite stocké → langue du navigateur → OS → session → clavier → défaut', () => {
     expect(detectJarvisLang({ stored: 'en', browserLanguages: ['fr-FR'] })).toBe('en');
     expect(detectJarvisLang({ browserLanguages: ['en-US', 'fr-FR'] })).toBe('en');
+    expect(detectJarvisLang({ browserLanguages: ['fr-FR', 'en-US'] })).toBe('fr');
     expect(detectJarvisLang({ browserLanguages: ['de-DE', 'fr-BE'] })).toBe('fr');
-    expect(detectJarvisLang({ browserLanguages: ['es-ES'], osLocale: 'fr_CA' })).toBe('fr');
+    // Navigateur dans une langue non supportée (de/es…) : Jarvis parle en
+    // anglais — jamais le fr de session/OS par défaut de l'app.
+    expect(detectJarvisLang({ browserLanguages: ['es-ES'], osLocale: 'fr_CA' })).toBe('en');
+    expect(detectJarvisLang({ browserLanguages: ['de-DE'], sessionLocale: 'fr-FR' })).toBe('en');
     expect(detectJarvisLang({ sessionLocale: 'en-GB' })).toBe('en');
     expect(detectJarvisLang({ keyboardLayout: 'fr' })).toBe('fr');
     expect(detectJarvisLang({}, 'en')).toBe('en');
@@ -189,12 +200,120 @@ describe('Jarvis Star Conquest — voix', () => {
     expect(pickJarvisVoice(voices, 'en')?.name).toBe('EN');
   });
 
-  it('ne plante pas si la reconnaissance vocale est absente', () => {
-    expect(typeof jarvisSpeechRecognitionSupported()).toBe('boolean');
+  it('ne plante pas si la synthèse vocale est absente', () => {
+    expect(typeof jarvisSpeechSynthesisSupported()).toBe('boolean');
+  });
+
+  it('diffère speak() après cancel() (Chrome avale l’énoncé dans le même tick)', () => {
+    vi.useFakeTimers();
+    class FakeUtterance {
+      lang = '';
+      rate = 1;
+      pitch = 1;
+      voice: unknown = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(public text: string) {}
+    }
+    const spoken: FakeUtterance[] = [];
+    const synth: any = {
+      speaking: true,
+      pending: false,
+      cancel: vi.fn(() => {
+        synth.speaking = false;
+      }),
+      getVoices: () => [{ lang: 'fr-FR', name: 'FR', default: true }],
+      speak: vi.fn((u: FakeUtterance) => {
+        spoken.push(u);
+        synth.speaking = true;
+      }),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    (globalThis as any).SpeechSynthesisUtterance = FakeUtterance;
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    try {
+      const io = new JarvisVoiceIO({ getLang: () => 'fr' });
+      expect(io.speak('Bonjour monsieur', { emotion: 'calm', lang: 'fr' })).toBe(true);
+      expect(synth.cancel).toHaveBeenCalled();
+      expect(synth.speak).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(60);
+      expect(synth.speak).toHaveBeenCalledTimes(1);
+      expect((spoken[0]!.voice as any)?.name).toBe('FR');
+
+      // Un second cancelSpeak avant le départ différé annule bien l'énoncé.
+      io.speak('Deuxième phrase', { emotion: 'calm', lang: 'fr' });
+      const calls = synth.speak.mock.calls.length;
+      io.cancelSpeak();
+      vi.advanceTimersByTime(200);
+      expect(synth.speak.mock.calls.length).toBe(calls);
+      io.dispose();
+    } finally {
+      vi.useRealTimers();
+      delete (window as any).speechSynthesis;
+      delete (globalThis as any).SpeechSynthesisUtterance;
+    }
+  });
+
+  it('découpe les longs textes en phrases et les enchaîne sans couper le précédent', () => {
+    class FakeUtterance {
+      lang = '';
+      rate = 1;
+      pitch = 1;
+      voice: unknown = null;
+      onend: (() => void) | null = null;
+      onerror: ((e: { error?: string }) => void) | null = null;
+      constructor(public text: string) {}
+    }
+    const spoken: FakeUtterance[] = [];
+    const synth: any = {
+      speaking: false,
+      pending: false,
+      cancel: vi.fn(() => {
+        synth.speaking = false;
+      }),
+      getVoices: () => [{ lang: 'fr-FR', name: 'FR', default: true }],
+      speak: vi.fn((u: FakeUtterance) => {
+        spoken.push(u);
+        synth.speaking = true;
+      }),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    (globalThis as any).SpeechSynthesisUtterance = FakeUtterance;
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    try {
+      const io = new JarvisVoiceIO({ getLang: () => 'fr' });
+      const s1 = `${'Première phrase de test. '.repeat(5)}`;
+      const s2 = `${'Deuxième phrase aussi longue. '.repeat(5)}`;
+      const s3 = `${'Troisième phrase pour finir. '.repeat(4)}`;
+      const longText = `${s1}${s2}${s3}`.trim();
+      expect(longText.length).toBeGreaterThan(360);
+      expect(io.speak(longText, { emotion: 'calm', lang: 'fr' })).toBe(true);
+      // Un seul chunk à la fois : la file enchaîne à chaque onend.
+      expect(spoken).toHaveLength(1);
+      expect(spoken[0]!.text.length).toBeLessThanOrEqual(180);
+      let guard = 0;
+      while (spoken.length < 10 && guard++ < 10) {
+        const current = spoken[spoken.length - 1]!;
+        synth.speaking = false;
+        current.onend?.();
+      }
+      expect(spoken.length).toBeGreaterThanOrEqual(3);
+      expect(spoken.map((u) => u.text).join(' ')).toContain('Première phrase');
+      expect(spoken.map((u) => u.text).join(' ')).toContain('Troisième phrase');
+      io.dispose();
+    } finally {
+      delete (window as any).speechSynthesis;
+      delete (globalThis as any).SpeechSynthesisUtterance;
+    }
   });
 });
 
 describe('Jarvis Star Conquest — service + port scène', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
   it('exécute les commandes sur le port sans toucher au rendu', async () => {
     TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
     const service = TestBed.inject(StarConquestJarvisService);
@@ -237,15 +356,21 @@ describe('Jarvis Star Conquest — service + port scène', () => {
     service.detach();
   });
 
-  it('bascule au clic token/cerceau sans parler quand il est muet', async () => {
+  it('clic micro : Jarvis salue dans le Shell sans aucune écoute (muet = texte seul)', () => {
     TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
     const service = TestBed.inject(StarConquestJarvisService);
+    const bus = TestBed.inject(SpatialBus);
+    service.setLang('fr');
     service.setMuted(true);
+
     const mode = service.activateFromClick();
-    expect(['on', 'off', 'unsupported']).toContain(mode);
-    if (mode === 'on') {
-      expect(service.toggleVoiceMode()).toBe('off');
-    }
+    expect(mode).toBe('on');
+    // Aucun mode d'écoute : l'état reste idle (muet), le salut est affiché.
+    expect(service.state()).toBe('idle');
+    expect(bus.dialogueTick()?.lines).toEqual([
+      expect.stringContaining('À votre disposition, monsieur.'),
+    ]);
+    expect(bus.dialogueTick()?.lines[0]).toContain('dans le Shell');
     expect(service.speakText('test')).toBe(false);
   });
 
@@ -275,5 +400,310 @@ describe('Jarvis Star Conquest — service + port scène', () => {
       expect(refused).toContain('hors écran');
       expect(refused).not.toContain('Conquise');
     }
+  });
+
+  it('écrit chaque réponse parlée dans le Shell (SpatialBus), sans doublon pour le tapé', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    const bus = TestBed.inject(SpatialBus);
+    service.setLang('fr');
+    service.setMuted(false);
+
+    const reply = await service.hear('Jarvis, bilan');
+    expect(reply).toContain('quêtes');
+    expect(bus.dialogueTick()?.lines).toEqual([`Jarvis> ${reply}`]);
+
+    // Chemin tapé (speak:false) : le Shell appelant affiche déjà — aucun doublon bus.
+    const seq = bus.dialogueTick()!.seq;
+    await service.hear('Jarvis, bilan', { speak: false });
+    expect(bus.dialogueTick()!.seq).toBe(seq);
+  });
+
+  it('répond à voix haute et par écrit à un simple « hello » tapé dans le Shell (sans préfixe)', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    const bus = TestBed.inject(SpatialBus);
+    service.setLang('fr');
+    service.setMuted(false);
+
+    // Le routage (routeShellText) envoie le langage naturel à hear() tel quel :
+    // salutation → intent greet du cerveau local, dite ET écrite (sayInShell).
+    const reply = await service.hear('hello');
+    expect(reply).toBe('À votre disposition, monsieur.');
+    expect(bus.dialogueTick()?.lines).toEqual([`Jarvis> À votre disposition, monsieur.`]);
+
+    const replyFr = await service.hear('bonjour Jarvis, comment ça va ?');
+    expect(replyFr.length).toBeGreaterThan(0);
+    expect(bus.dialogueTick()?.lines[0]).toBe(`Jarvis> ${replyFr}`);
+  });
+
+  it('répond dans la langue du navigateur, sauf choix explicite stocké', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    service.setLang('fr'); // choix explicite persisté
+    const original = Object.getOwnPropertyDescriptor(window.navigator, 'languages');
+    try {
+      Object.defineProperty(window.navigator, 'languages', { value: ['en-US'], configurable: true });
+      // Choix explicite stocké prioritaire sur le navigateur.
+      service.syncLangWithBrowser();
+      expect(service.lang()).toBe('fr');
+      // Sans choix stocké : la langue du navigateur s'impose, en direct.
+      localStorage.removeItem('star-conquest-jarvis-lang');
+      service.syncLangWithBrowser();
+      expect(service.lang()).toBe('en');
+      const reply = await service.hear('hello', { speak: false });
+      expect(reply).toBe('At your service, sir.');
+    } finally {
+      if (original) Object.defineProperty(window.navigator, 'languages', original);
+      else delete (window.navigator as { languages?: unknown }).languages;
+    }
+  });
+
+  it('un second clic pendant que Jarvis parle le fait se taire', () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    service.setLang('fr');
+    service.setMuted(false);
+
+    class FakeUtterance {
+      lang = '';
+      rate = 1;
+      pitch = 1;
+      voice: unknown = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(public text: string) {}
+    }
+    const synth: any = {
+      speaking: false,
+      pending: false,
+      cancel: vi.fn(() => {
+        synth.speaking = false;
+      }),
+      getVoices: () => [{ lang: 'fr-FR', name: 'FR', default: true }],
+      speak: vi.fn(() => {
+        synth.speaking = true;
+      }),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    (globalThis as any).SpeechSynthesisUtterance = FakeUtterance;
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    try {
+      expect(service.activateFromClick()).toBe('on');
+      expect(service.state()).toBe('speaking');
+      expect(service.activateFromClick()).toBe('off');
+      expect(synth.cancel).toHaveBeenCalled();
+      expect(service.state()).toBe('idle');
+      service.detach();
+    } finally {
+      delete (window as any).speechSynthesis;
+      delete (globalThis as any).SpeechSynthesisUtterance;
+    }
+  });
+
+  it('répond avec le vrai état TreeYear (tâches, solde, slot) et pas le catalogue mock', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    const auth = TestBed.inject(AuthService);
+    const tasks = TestBed.inject(TasksService);
+    const ty = TestBed.inject(TreeYearService);
+    service.setLang('fr');
+    auth.user.set({
+      id: 1,
+      pseudo: 'Ada',
+      email: 'ada@example.fr',
+      role: 'PLAYER',
+      m4t3r_balance: 1234,
+      m4t3r_earned_today: 7,
+    } as any);
+    tasks.tasks.set([
+      { id: 1, user_id: 1, title: 'Rendre le rapport', status: 'A_FAIRE', priority: 'HAUTE', due_date: '2020-01-01' },
+      { id: 2, user_id: 1, title: 'Relire le chapitre', status: 'TERMINE', priority: 'BASSE', due_date: null },
+    ] as any);
+    const slot = {
+      id: '2026-12-13_h14_b1',
+      user_id: 1,
+      slot_date: '2026-12-13',
+      hour: 14,
+      block_index: 1,
+      band: 'CREATE',
+      status: 'doing',
+      reward_m4t3r: 1,
+      m4t3r_claimed: 0,
+    };
+    ty.currentSlot.set(slot as any);
+    ty.slots.set([{ ...slot, m4t3r_claimed: 1 }] as any);
+
+    const balance = await service.hear('Jarvis, quel est mon solde ?', { speak: false });
+    expect(balance).toContain('1234 M4T3R');
+
+    const bilan = await service.hear('Jarvis, bilan', { speak: false });
+    expect(bilan).toContain('Vos tâches : 2');
+    expect(bilan).toContain('Solde : 1234 M4T3R');
+    expect(bilan).toContain('14:05');
+    expect(bilan).toContain('1/288');
+    expect(service.history().length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('crée une tâche par dialogue guidé, seulement après confirmation', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    const auth = TestBed.inject(AuthService);
+    const tasks = TestBed.inject(TasksService);
+    service.setLang('fr');
+    auth.user.set({
+      id: 1,
+      pseudo: 'Ada',
+      email: 'ada@example.fr',
+      role: 'PLAYER',
+      m4t3r_balance: 0,
+      m4t3r_earned_today: 0,
+    } as any);
+    const createSpy = vi.spyOn(tasks, 'create').mockImplementation(
+      (payload: any) =>
+        of({ ok: true, task: { id: 42, user_id: 1, description: null, created_at: '', updated_at: '', ...payload } }) as any,
+    );
+
+    let reply = await service.hear('Jarvis, crée une tâche');
+    expect(reply).toContain('titre');
+    reply = await service.hear('Rendre le rapport');
+    expect(reply).toContain('statut');
+    reply = await service.hear('à faire');
+    expect(reply).toContain('priorité');
+    reply = await service.hear('haute');
+    expect(reply).toContain('échéance');
+    reply = await service.hear('aucune');
+    expect(reply).toContain('Créer la tâche');
+    expect(reply).toContain('confirmer');
+    expect(createSpy).not.toHaveBeenCalled();
+
+    reply = await service.hear('oui');
+    expect(reply).toContain('Tâche créée');
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Rendre le rapport', status: 'A_FAIRE', priority: 'HAUTE', due_date: null }),
+    );
+  });
+
+  it('confirme avant de claimer le slot courant', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    const auth = TestBed.inject(AuthService);
+    const ty = TestBed.inject(TreeYearService);
+    service.setLang('fr');
+    auth.user.set({
+      id: 1,
+      pseudo: 'Ada',
+      email: 'ada@example.fr',
+      role: 'PLAYER',
+      m4t3r_balance: 10,
+      m4t3r_earned_today: 0,
+    } as any);
+    const fakeSlot = {
+      id: '2026-12-13_h00_b0',
+      user_id: 1,
+      slot_date: '2026-12-13',
+      hour: 0,
+      block_index: 0,
+      band: 'SLEEP',
+      status: 'done',
+      reward_m4t3r: 1,
+      m4t3r_claimed: 0,
+    };
+    vi.spyOn(ty, 'claimableSlot').mockReturnValue(fakeSlot as any);
+    const claimSpy = vi
+      .spyOn(ty, 'claim')
+      .mockReturnValue(of({ ok: true, amount: 1, balance: 777, earned_today: 1 }) as any);
+
+    const ask = await service.hear('Jarvis, claim le slot courant');
+    expect(ask).toContain('Claimer le slot 00:00');
+    expect(claimSpy).not.toHaveBeenCalled();
+
+    const done = await service.hear('oui');
+    expect(done).toContain('777');
+    expect(claimSpy).toHaveBeenCalledWith(fakeSlot.id);
+  });
+
+  it('goto un bloc absolu puis le suivant relatif à l’OVNI', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    const bus = TestBed.inject(SpatialBus);
+    service.setLang('fr');
+
+    await service.hear('Jarvis, va au bloc 14h05', { speak: false });
+    expect(bus.gotoTick()?.slot).toBe(169);
+
+    bus.ovniSlot.set(169);
+    await service.hear('Jarvis, bloc suivant', { speak: false });
+    expect(bus.gotoTick()?.slot).toBe(170);
+  });
+
+  it('exécute plusieurs intentions dans une même phrase', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    service.setLang('fr');
+
+    const reply = await service.hear('Jarvis, bilan et quelle heure est-il ?', { speak: false });
+    expect(reply).toContain('quêtes');
+    expect(reply).toContain('Il est');
+  });
+
+  it('clarifie les quêtes ex æquo avant d’agir', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    service.setLang('fr');
+    const base = STAR_CONQUEST_MOCK_QUESTS[0]!;
+    const quests: StarQuest[] = [
+      { ...base, id: 'q-alpha', title: 'Swap Alpha' },
+      { ...base, id: 'q-beta', title: 'Swap Beta' },
+    ];
+    const focused: (string | null)[] = [];
+    service.attach({
+      quests: () => quests,
+      focusQuest: (id) => focused.push(id),
+      setUniverse: () => undefined,
+      setVisualizationMode: () => undefined,
+      resetView: () => undefined,
+      completeQuest: () => 'ok',
+      currentUniverseId: () => 'agent-swarm' as never,
+      currentVizMode: () => 'hybrid',
+      currentQuestId: () => focused[focused.length - 1] ?? null,
+    });
+
+    const ask = await service.hear('Jarvis, montre la quête swap', { speak: false });
+    expect(ask).toContain('Laquelle');
+    expect(focused).toEqual([]);
+
+    const choice = await service.hear('Swap Beta', { speak: false });
+    expect(choice).toContain('Swap Beta');
+    expect(focused).toEqual(['q-beta']);
+    service.detach();
+  });
+
+  it('oublie tout sur commande explicite (historique, focus, réglages)', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    service.setLang('fr');
+    service.setUiSettings({ proactive: true, rateScale: 1.5 });
+    await service.hear('Jarvis, bilan', { speak: false });
+    expect(service.history().length).toBeGreaterThan(0);
+
+    const reply = await service.hear('Jarvis, oublie-moi', { speak: false });
+    expect(reply).toContain('Mémoire effacée');
+    expect(service.history()).toEqual([]);
+    expect(service.focus()).toBeNull();
+    expect(service.uiSettings().proactive).toBe(false);
+    expect(service.uiSettings().rateScale).toBe(1);
+  });
+
+  it('verbosité courte tronque la réponse à la première phrase', async () => {
+    TestBed.configureTestingModule({ providers: [StarConquestJarvisService] });
+    const service = TestBed.inject(StarConquestJarvisService);
+    service.setLang('fr');
+    service.setUiSettings({ verbosity: 'short' });
+
+    const reply = await service.hear('Jarvis, bilan', { speak: false });
+    expect(reply).not.toContain('Vos tâches');
+    expect(reply.endsWith('.')).toBe(true);
   });
 });

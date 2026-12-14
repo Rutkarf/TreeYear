@@ -116,3 +116,7 @@ public/null/
 # Runtime analytics journal (never commit)
 writable/funnel.jsonl
 writable/backups/
+
+# Sessions du shell Linux sandboxé (homes utilisateurs éphémères)
+writable/shell/*
+!writable/shell/index.html

@@ -291,6 +291,29 @@ const SLOT_INSPECT: Record<
         }
       }
 
+      /* Marque Fraktur fluidifiée : même ligne unique qu'en desktop,
+         taille réduite aux largeurs phone pour laisser la place aux boutons. */
+      @media (max-width: 767.98px) {
+        .ty-bg-shell__brand {
+          font-size: 1.05rem;
+        }
+      }
+
+      /* Navbar nord resserrée (< xxl, panneau 56vw) : trop étroit pour
+         marque + 7 boutons + solde + session + contrôles sur une ligne —
+         la marque passait en ellipsis (« R… ») dès 1280px. Le chrome
+         passe en repli propre (même ordre, même ligne desktop quand ça
+         tient ≥1600px) : marque jamais tronquée, actions ensuite. */
+      @media (max-width: 1599.98px) {
+        :host([data-bg-slot='north']) .ty-bg-shell__chrome {
+          flex-wrap: wrap;
+        }
+
+        :host([data-bg-slot='north']) .ty-bg-shell__brand {
+          flex: 0 0 auto;
+        }
+      }
+
       .ty-bg-shell__title {
         margin: 0;
         font-size: 0.82rem;
@@ -855,6 +878,16 @@ export class BgShellComponent implements OnInit, OnDestroy {
       this.originTop = pos.top;
       this.width = pos.width;
       this.height = pos.height;
+      if (this.slot === 'north') {
+        // Une ancienne position libre a pu figer la taille contractée
+        // d'un drag : la topbar repart toujours de sa taille de base
+        // mesurée (longue et fine), jamais de la valeur stockée.
+        const box = this.measureBox();
+        if (box.width > 0) {
+          this.width = box.width;
+          this.height = box.height;
+        }
+      }
       this.free = true;
       this.clampToViewport();
       this.applyFreeCssVars();
@@ -1030,10 +1063,21 @@ export class BgShellComponent implements OnInit, OnDestroy {
     let height = el.offsetHeight || Number.parseFloat(getComputedStyle(el).height) || 0;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    // Chat (sw) fait ×3 en largeur (69vw) : plafond relevé pour ce slot seul.
+    // Chat (sw) fait ×3 en largeur, réduit d'un tiers (46vw) : plafond relevé pour ce slot seul.
     const wideChat = this.slot === 'sw';
-    if (!width || width > vw * (wideChat ? 0.72 : 0.55))
-      width = wideChat ? Math.min(vw * 0.69, 52.5 * 16) : Math.min(vw * 0.22, 16 * 16);
+    // Topbar (north) : longue horizontalement et fine verticalement de base
+    // (width min(72vw,70rem), hauteur auto — cf. styles.css). Ne jamais la
+    // rabattre au plafond 22vw/256px des panneaux latéraux : au drag, elle
+    // se contractait en rectangle vertical (contenu wrappé sur la hauteur).
+    // Sa taille mesurée est conservée telle quelle (bornée au viewport).
+    const isNorth = this.slot === 'north';
+    const maxWidth = isNorth ? vw * 0.92 : wideChat ? vw * 0.48 : vw * 0.55;
+    if (!width || width > maxWidth)
+      width = isNorth
+        ? Math.min(vw * 0.72, 70 * 16)
+        : wideChat
+          ? Math.min(vw * 0.46, 35 * 16)
+          : Math.min(vw * 0.22, 16 * 16);
     if (!height || height > vh * 0.55) height = Math.min(vh * 0.28, 16 * 14);
     width = Math.max(120, width);
     height = Math.max(48, height);
@@ -1048,8 +1092,10 @@ export class BgShellComponent implements OnInit, OnDestroy {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     // Keep a usable free size even if a bad measure slipped through
-    // (chat sw : largeur ×3, jusqu'à 69vw — plafond 92vw au lieu de 50vw)
-    this.width = Math.min(this.width, this.slot === 'sw' ? vw * 0.92 : vw * 0.5);
+    // (chat sw : largeur ×3 réduite d'un tiers — plafond 92vw au lieu de 50vw ;
+    //  topbar north : pleine largeur mesurée autorisée, bornée au viewport)
+    const maxWidth = this.slot === 'north' ? vw - 2 * pad : this.slot === 'sw' ? vw * 0.92 : vw * 0.5;
+    this.width = Math.min(this.width, maxWidth);
     this.height = Math.min(this.height, vh * 0.5);
     const maxL = Math.max(pad, vw - this.width - pad);
     const maxT = Math.max(pad, vh - this.height - pad);
@@ -1100,7 +1146,9 @@ export class BgShellComponent implements OnInit, OnDestroy {
     this.bringToFront();
     if (!document.querySelector('.ty-preface--beside, .fond--beside')) return;
     const ring = this.host.nativeElement.closest('app-shell') as HTMLElement | null;
-    if (ring) ring.style.zIndex = '31000';
+    /* 'important' : prioritaire sur le palier tablette/mobile de
+       styles.css (anneau à 10012 !important sous 1200px). */
+    if (ring) ring.style.setProperty('z-index', '31000', 'important');
   }
 
   private bringToFront(): void {

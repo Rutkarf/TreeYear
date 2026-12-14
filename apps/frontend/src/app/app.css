@@ -334,6 +334,10 @@
 
 .ty-home-action {
   min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   padding: 0.55rem 1rem;
   border: 1px solid var(--stroke-gold, rgba(217, 179, 64, 0.45));
   border-radius: 999px;
@@ -348,6 +352,21 @@
 .ty-home-action--primary {
   background: linear-gradient(180deg, var(--gold-2, #e3bf55), var(--gold, #d9b340));
   color: var(--ink-0, #0a1320);
+}
+
+/* Engrenage Settings : pastille ronde à droite d'« Accueil spatial ». */
+.ty-home-action--icon {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.ty-home-action--icon svg {
+  display: block;
 }
 
 .ty-home-action:focus-visible {

@@ -16,6 +16,18 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
         return service('response')->setStatusCode(204);
     });
 
+    // Vrai shell Linux du shell de discussion : bash persistant sandboxé
+    // (tmux + bwrap, home dédié par session, réseau coupé). Public — un
+    // visiteur n'accède jamais à la machine hôte ; sans tmux/bwrap sur le
+    // serveur, 503 et le client garde le comportement Merise/Jarvis.
+    // Jamais de 401 ici (l'intercepteur front redirigerait vers /login).
+    $routes->post('shell/session', 'Api\ShellController::session');
+    $routes->post('shell/run', 'Api\ShellController::run');
+    $routes->post('shell/capture', 'Api\ShellController::capture');
+    $routes->post('shell/interrupt', 'Api\ShellController::interrupt');
+    $routes->post('shell/complete', 'Api\ShellController::complete');
+    $routes->post('shell/reset', 'Api\ShellController::reset');
+
     // Auth (public)
     $routes->get('auth/csrf', 'Api\AuthController::csrf');
     $routes->post('auth/register', 'Api\AuthController::register');
@@ -29,6 +41,11 @@ $routes->group('api', ['filter' => 'cors'], static function (RouteCollection $ro
 
     // Entonnoir anonymisé (A5) : réception sendBeacon, zéro donnée personnelle.
     $routes->post('analytics/collect', 'Api\AnalyticsController::collect');
+
+    // Jarvis LLM : accès libre dans la Webapp, sans compte (rate-limit IP +
+    // global dans le contrôleur, contexte minimisé, réponse texte seule,
+    // chaîne de moteurs gratuits côté serveur — zéro installation utilisateur).
+    $routes->post('jarvis/llm', 'Api\JarvisController::chat');
 
     // Public catalogues (no per-user data — browsable before sign-in)
     $routes->get('treeyear/bands', 'Api\TreeYearController::bands');
