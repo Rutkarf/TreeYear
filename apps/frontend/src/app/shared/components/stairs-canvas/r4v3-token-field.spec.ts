@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { slotToWorld } from '../../day-map-layout';
+import { MAP_COLS, MAP_ROWS, slotIndexFromCell, slotReliefHeightM, slotToWorld } from '../../day-map-layout';
 import { R4v3TokenField, TY_GROUND_Y } from './r4v3-token-field';
 
 /** Segment (1 m) qui traverse le centre du slot donné. */
@@ -35,6 +35,29 @@ describe('R4v3TokenField — ramassage M4T3R sur bloc traversé', () => {
     expect(field.collectAlongSlots(...seg)).toEqual([]);
     const { x, z } = slotToWorld(43);
     expect(field.collectAlongSlots(x, z, x + 0.01, z)).toEqual([]);
+    field.dispose();
+  });
+
+  it('chaque pièce repose sur son carreau en relief animé (vague, tous différents)', () => {
+    const field = makeField(10);
+    const mesh = field.root.children[0] as THREE.InstancedMesh;
+    const m = new THREE.Matrix4();
+    const yOf = (slot: number) => {
+      mesh.getMatrixAt(slot, m);
+      return m.elements[13];
+    };
+    const se = slotIndexFromCell(MAP_COLS - 1, MAP_ROWS - 1)!;
+    // À t = 0 (attach) : écart SE−NW = relief animé des deux slots.
+    expect(yOf(se) - yOf(0)).toBeCloseTo(slotReliefHeightM(se, 0) - slotReliefHeightM(0, 0));
+    // La respiration passe : en mode lite (motion off) tick suit les carreaux —
+    // le slot 0 monte d'environ +18,2 cm entre t=0 et t=1,75 s (la vague petit
+    // carreau sort de son creux pendant que le souffle grand carré inspire).
+    const y0Before = yOf(0);
+    field.tick(0, 1.75);
+    expect(yOf(0) - y0Before).toBeCloseTo(
+      slotReliefHeightM(0, 1.75) - slotReliefHeightM(0, 0),
+    );
+    expect(yOf(0) - y0Before).toBeCloseTo(0.182);
     field.dispose();
   });
 

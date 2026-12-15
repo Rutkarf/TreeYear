@@ -55,6 +55,8 @@ import {
   randomPickOrganism,
 } from './hybrid-composition';
 import { InstrumentStore } from '../core/instrument.store';
+import { DynamicBarComponent } from '../shared/components/dynamic-bar/dynamic-bar.component';
+import { DynamicBarToggleComponent } from '../shared/components/dynamic-bar/dynamic-bar-toggle.component';
 import { R4v3TokenFxService, type TokenFxKind } from '../core/services/r4v3-token-fx.service';
 import { StarConquestJarvisService } from '../star-conquest/star-conquest-jarvis.service';
 import { DragTiltDirective } from '../core/directives/drag-tilt.directive';
@@ -215,7 +217,7 @@ function suggestFrom(list: string[], query: string, limit = 8): string[] {
 
 @Component({
   selector: 'app-organism-select-drawer',
-  imports: [DecimalPipe, DragTiltDirective],
+  imports: [DecimalPipe, DragTiltDirective, DynamicBarComponent, DynamicBarToggleComponent],
   templateUrl: './organism-select-drawer.html',
   styleUrls: [
     './organism-select-drawer.css',
@@ -276,6 +278,8 @@ export class OrganismSelectDrawer implements OnDestroy {
 
   /** Axe actif du carrousel 3D (taxonomie | motif ROI | atlas). */
   readonly axis = signal<CompositionAxis>('taxon');
+  /** Barre dynamique des chaînes : repliée, elle affiche l'état des 3 chaînes. */
+  readonly chainsCollapsed = signal(false);
   readonly pickedMotifId = signal(DEFAULT_MOTIF_ID);
   readonly pickedBrainId = signal(DEFAULT_BRAIN_ID);
   readonly pickedOrganismId = signal(DEFAULT_ORGANISM_ID);
@@ -428,8 +432,13 @@ export class OrganismSelectDrawer implements OnDestroy {
   @HostListener('window:keydown', ['$event'])
   onKey(ev: KeyboardEvent): void {
     if (!this.show()) return;
-    const tag = (ev.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    const el = ev.target as HTMLElement | null;
+    const tag = el?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    // Flèches sur une poignée de déplacement/inclinaison (bandeau du drawer,
+    // préface beside, grip des shells) : elles déplacent/inclinent le
+    // panneau — ne pas faire tourner le carrousel en même temps.
+    if (el?.closest('[data-drag-handle], [data-tilt-handle], .ty-bg-shell__grip')) return;
     if (ev.key === 'ArrowRight') {
       ev.preventDefault();
       this.next();
@@ -907,6 +916,15 @@ export class OrganismSelectDrawer implements OnDestroy {
     this.taxonLockSig.set(this.taxonSignature());
     this.publishOrganism();
     this.celebrateBoth('validate', org.accent);
+  }
+
+  /** Nombre de chaînes verrouillées (0–3) — résumé de la barre dynamique repliée. */
+  lockedChainsCount(): number {
+    return [
+      this.taxonChainLocked(),
+      this.motifChainLocked(),
+      this.brainChainLocked(),
+    ].filter(Boolean).length;
   }
 
   taxonChainLocked(): boolean {

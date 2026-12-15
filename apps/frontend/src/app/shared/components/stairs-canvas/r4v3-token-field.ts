@@ -10,7 +10,7 @@
  *  - past slot    → dimmed grey, collectable on crossing
  *  - current slot → gold, enlarged (also the OVNI spawn anchor at boot)
  *  - claimed slot → hidden (backend `m4t3r_claimed`)
- *  - masked slot  → hidden (under the stairs footprint)
+ *  - masked slot  → hidden (API conservée pour les tests ; le canvas ne masque plus rien depuis la suppression des marches centrales)
  *
  * Accessible = traversable par l'O.V.N.I. sans être masqué/claimé/déjà
  * ramassé : l'heure du slot ne bloque plus le ramassage (le plafond
@@ -21,14 +21,20 @@ import {
   DAY_CELL_SIZE,
   SLOTS_PER_DAY,
   currentSlotIndex,
+  reliefHeightAtWorld,
   slotInfo,
+  slotReliefHeightM,
   slotToWorld,
 } from '../../day-map-layout';
 
 /** Palette from R4V3chain TokenCellService.R4V3_TOKEN_COLORS */
 export const R4V3_TOKEN_COLORS = [0x8a95a5, 0x7b0d1e, 0x8a95a5, 0xd5a021, 0x18314f] as const;
 
-/** Slab tops sit exactly at this Y (stairs-canvas groundYAt stays valid). */
+/**
+ * Base Y of the day-map slabs (top of the relief-0 tile, coin NW).
+ * Each slab top sits at TY_GROUND_Y + slotReliefHeightM(slot) — voir
+ * day-map-layout (relief mosaïque +1 cm par carreau vers est/sud).
+ */
 export const TY_GROUND_Y = -1.42;
 export const TY_CELL_SIZE = DAY_CELL_SIZE;
 
@@ -186,7 +192,7 @@ export class R4v3TokenField {
     return this.claimed[slot] === 1;
   }
 
-  /** Slots hidden under the stairs footprint (visual only, slabs remain). */
+  /** Manually masked slots (visual only, slabs remain) — plus utilisé par le canvas, conservé pour les tests. */
   setMaskedSlots(slots: ReadonlySet<number>): void {
     this.masked = new Uint8Array(SLOTS_PER_DAY);
     for (const s of slots) {
@@ -210,7 +216,7 @@ export class R4v3TokenField {
     return c ? { x: c.x, z: c.z } : null;
   }
 
-  /** Spawn anchor: current slot centre, or nearest unmasked slot if under the stairs. */
+  /** Spawn anchor: current slot centre (nearest unmasked slot if masked). */
   spawnCell(): { x: number; z: number } | null {
     const cur = this.cells[this.nowSlot];
     if (!cur) return null;
@@ -245,7 +251,12 @@ export class R4v3TokenField {
       this.dummy.scale.set(0, 0, 0);
     } else {
       const s = i === this.nowSlot ? PICKUP_SCALE : 1;
-      const tokenY = this.groundY + TOKEN_RADIUS * HEIGHT_MULTIPLIER + VERTICAL_OFFSET;
+      // Sommet animé (vague) du carreau de ce slot au temps courant.
+      const tokenY =
+        this.groundY +
+        slotReliefHeightM(i, this.elapsed) +
+        TOKEN_RADIUS * HEIGHT_MULTIPLIER +
+        VERTICAL_OFFSET;
       this.dummy.position.set(c.x, tokenY, c.z);
       this.dummy.rotation.set(0, c.phase, 0);
       this.dummy.scale.set(s, HEIGHT_MULTIPLIER * s, s);
@@ -273,16 +284,31 @@ export class R4v3TokenField {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 
-  /** Near-LOD spin + bob — same motion model as R4V3chain tickVisuals. */
-  tick(deltaSeconds: number): void {
+  /**
+   * Spin + bob (R4V3chain tickVisuals) et suivi de la vague des carreaux.
+   * `waveTimeSeconds` = horloge de la scène (synchro slabs/étiquettes) ;
+   * sans lui, on accumule deltaSeconds. En mode lite (motion off) :
+   * pas de spin, mais les pièces continuent de suivre les carreaux qui
+   * montent/descendent (placeInstance statique, matrices mises à jour).
+   */
+  tick(deltaSeconds: number, waveTimeSeconds?: number): void {
     this.fadePlus(deltaSeconds);
     const mesh = this.mesh;
-    if (!this.motion || !mesh || this.cells.length === 0) return;
-    this.elapsed += deltaSeconds;
-    const tokenY = this.groundY + TOKEN_RADIUS * HEIGHT_MULTIPLIER + VERTICAL_OFFSET;
+    if (!mesh || this.cells.length === 0) return;
+    this.elapsed = waveTimeSeconds ?? this.elapsed + deltaSeconds;
+    if (!this.motion) {
+      for (let i = 0; i < this.cells.length; i++) this.placeInstance(i, this.elapsed);
+      mesh.instanceMatrix.needsUpdate = true;
+      return;
+    }
     const t = this.elapsed;
     for (let i = 0; i < this.cells.length; i++) {
       const c = this.cells[i];
+      const tokenY =
+        this.groundY +
+        slotReliefHeightM(i, t) +
+        TOKEN_RADIUS * HEIGHT_MULTIPLIER +
+        VERTICAL_OFFSET;
       if (this.hidden(i)) {
         this.dummy.position.set(c.x, tokenY - 4, c.z);
         this.dummy.rotation.set(0, 0, 0);
@@ -383,7 +409,7 @@ export class R4v3TokenField {
       ctx.fillText(label, 64, 32);
       map.needsUpdate = true;
     }
-    this.plus.position.set(x, this.groundY + 0.85, z);
+    this.plus.position.set(x, this.groundY + reliefHeightAtWorld(x, z, this.elapsed) + 0.85, z);
     this.plus.material.opacity = 1;
     this.plus.visible = true;
     this.plusLife = 0.7;

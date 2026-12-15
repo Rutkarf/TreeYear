@@ -57,37 +57,66 @@
 
   <div class="row g-1 flex-nowrap band-mid">
     <div class="col-12 d-flex min-w-0 min-h-0">
-    <app-bg-shell slot="sw" title="Shell" [hideGrip]="true" chip="PillzBit" label="Merise shell">
-      <section class="panel panel--in-shell p-0 w-100 h-100" aria-labelledby="shell-heading">
+    <app-bg-shell slot="sw" title="Shell" [hideGrip]="true" chip="PillzBit" label="Merise shell" [collapsed]="shellCollapsed()">
+      <!-- Chevron dans la première ligne du chrome (à droite) : replié, le
+           composant tient sur 2 lignes — chrome + infos du shell. -->
+      <app-dynamic-bar-toggle
+        bgChromeActions
+        [(collapsed)]="shellCollapsed"
+        label="Shell · PillzBit"
+      />
+      <!-- Barre dynamique rétractable (principe showcase/dock DartChainz) :
+           repliée, elle affiche prompt + état du shell ; dépliée, le terminal complet. -->
+      <app-dynamic-bar
+        class="shell-term-bar"
+        [bare]="true"
+        title="Shell · PillzBit"
+        summaryLabel="État du shell : prompt, lignes, Jarvis, bash"
+        [(collapsed)]="shellCollapsed"
+      >
+        <div dynamicBarSummary class="shell-term-bar__summary" role="status" aria-live="polite">
+          <span class="code-chip" [title]="linuxShell.prompt()">{{ linuxShell.prompt() }}</span>
+          <span>{{ shellLines().length }} lignes</span>
+          @if (jarvisSpeaking()) {
+            <span>Jarvis parle…</span>
+          }
+          @if (linuxShell.running()) {
+            <span>bash en cours (Ctrl+C)</span>
+          }
+        </div>
+      <section class="panel panel--in-shell p-0 w-100 h-100" aria-labelledby="shell-heading" (keydown)="onShellScrollKey($event)">
         <h2 id="shell-heading" class="visually-hidden">Shell cypherpunk</h2>
         <div class="shell border-0 rounded-0">
-          <div class="shell-body" #shellLog aria-live="polite">
+          <div class="shell-body" #shellLog tabindex="0" aria-label="Sortie du shell — faites défiler avec les flèches, PageDown/PageUp, la roulette ou le tactile" aria-live="polite">
             @for (line of shellLines(); track $index) {
               <div class="line-in text-break" [class.muted]="!$first && !line.startsWith('$')" [class.cmd]="line.startsWith('$')">{{ line }}</div>
             }
             <div class="cursor-blink muted" aria-hidden="true">$ </div>
           </div>
-          <div class="shell-input">
-            <label class="visually-hidden" for="shell-in">Merise command</label>
-            <span class="cmd text-nowrap" aria-hidden="true" [title]="linuxShell.prompt()">{{ linuxShell.prompt() }}</span>
-            @if (jarvisSpeaking()) {
-              <button type="button" class="btn btn-sm btn-ghost" (click)="jarvisSilence()">Tais-toi</button>
-              <button type="button" class="btn btn-sm btn-gold" (click)="jarvisRepeat()">Redis</button>
-            }
-            @if (linuxShell.running()) {
-              <button type="button" class="btn btn-sm btn-gold" title="Envoyer Ctrl+C au shell Linux" (click)="linuxShell.interrupt()">Ctrl+C</button>
-            }
-            <span class="shell-field">
-              <input id="shell-in" name="shell" type="text" class="min-w-0" autocomplete="off" spellcheck="false" aria-label="Entrez Votre Texte Ici" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" (keydown)="onShellKey($event)" />
-              @if (!shellInput) {
-                <span class="shell-placeholder" aria-hidden="true">
-                  Entrez Votre Texte Ici<span class="shell-placeholder__dots"><i>.</i><i>.</i><i>.</i></span>
-                </span>
-              }
-            </span>
-          </div>
         </div>
       </section>
+      </app-dynamic-bar>
+      <!-- 3e ligne permanente de la barre dynamique : saisie du chat, toujours
+           visible et utilisable que le terminal soit replié ou déplié. -->
+      <div class="shell-input shell-term-input">
+        <label class="visually-hidden" for="shell-in">Merise command</label>
+        <span class="cmd text-nowrap" aria-hidden="true" [title]="linuxShell.prompt()">{{ linuxShell.prompt() }}</span>
+        @if (jarvisSpeaking()) {
+          <button type="button" class="btn btn-sm btn-ghost" (click)="jarvisSilence()">Tais-toi</button>
+          <button type="button" class="btn btn-sm btn-gold" (click)="jarvisRepeat()">Redis</button>
+        }
+        @if (linuxShell.running()) {
+          <button type="button" class="btn btn-sm btn-gold" title="Envoyer Ctrl+C au shell Linux" (click)="linuxShell.interrupt()">Ctrl+C</button>
+        }
+        <span class="shell-field">
+          <input id="shell-in" name="shell" type="text" class="min-w-0" autocomplete="off" spellcheck="false" aria-label="Entrez Votre Texte Ici" [(ngModel)]="shellInput" (keydown.enter)="onShellEnter()" (keydown)="onShellKey($event)" />
+          @if (!shellInput) {
+            <span class="shell-placeholder" aria-hidden="true">
+              Entrez Votre Texte Ici<span class="shell-placeholder__dots"><i>.</i><i>.</i><i>.</i></span>
+            </span>
+          }
+        </span>
+      </div>
     </app-bg-shell>
     </div>
   </div>

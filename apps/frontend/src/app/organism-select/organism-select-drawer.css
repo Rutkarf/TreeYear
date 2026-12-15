@@ -888,6 +888,80 @@
   animation: none;
 }
 
+/* Barre dynamique des chaînes : corps déplié en overflow visible pour ne
+   pas clipper les suggestions absolues (.fil-suggest) sous le dernier rang. */
+/* Chevron des chaînes : en absolu dans le coin haut-gauche du bandeau
+   (première ligne du panneau, jamais dans la zone scrollable du corps). */
+.bandeau {
+  position: relative;
+}
+
+.chaines-toggle {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.45rem;
+  z-index: 8;
+}
+
+/* Le titre du bandeau se décale pour ne pas passer sous le chevron. */
+.bandeau .titre-bloc {
+  padding-left: 2.7rem;
+}
+
+.chaines-bar {
+  flex-shrink: 0;
+  --dynamic-bar-body-overflow-expanded: visible;
+  --dynamic-bar-accent: var(--vert-clair, #1faa56);
+  --dynamic-bar-accent-2: #48dbfb;
+  /* Chevron au-dessus de la poignée de bord gauche (z-index 6) : visible et cliquable. */
+  --dynamic-bar-toggle-z: 7;
+}
+
+.chaines-bar__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.85rem;
+  min-width: 0;
+  padding-right: 2.2rem;
+  font-size: 0.78rem;
+}
+
+.chaines-bar__summary .is-done {
+  color: var(--vert-clair, #1faa56);
+  font-weight: 700;
+}
+
+.chaines-bar__count {
+  color: var(--muted, #9c9c97);
+  font-weight: 700;
+}
+
+/* Drawer replié (chevron du bandeau) : le composant entier tient sur
+   2 lignes — bandeau + ligne d'infos des chaînes. Tout le reste du corps
+   (recherche, pods, carrousel, fiche, entrée) est masqué et la bordure
+   basse du cadre remonte juste sous le résumé, au pied du chevron. */
+.tiroir--collapsed {
+  /* Beside étire le tiroir entre top et bottom : sans bottom:auto, la
+     hauteur auto reste bloquée pleine hauteur (bordure basse en bas). */
+  bottom: auto !important;
+  height: auto !important;
+  max-height: min(92vh, 54rem) !important;
+}
+
+.tiroir--collapsed .corps {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.tiroir--collapsed .lede-zone,
+.tiroir--collapsed .composition,
+.tiroir--collapsed .stage-wrap,
+.tiroir--collapsed .fiche,
+.tiroir--collapsed .random-pick {
+  display: none !important;
+}
+
 .chaines {
   position: relative;
   z-index: 1;

@@ -1,0 +1,60 @@
+<section
+  class="dynamic-bar"
+  [class.is-collapsed]="collapsed()"
+  [class.is-expanded]="!collapsed()"
+  [attr.data-title]="title()"
+>
+  @if (!bare()) {
+  <header
+    class="dynamic-bar__header"
+    [class.toggle-start]="togglePlacement() === 'start'"
+    [attr.aria-label]="'En-tête ' + title()"
+  >
+    <span class="dynamic-bar__accent" aria-hidden="true"></span>
+    <span class="dynamic-bar__title">{{ title() }}</span>
+    <span class="dynamic-bar__head"><ng-content select="[dynamicBarHead]" /></span>
+    <button
+      type="button"
+      class="dynamic-bar__toggle"
+      [class.toggle-icon]="toggleVariant() === 'icon'"
+      (click)="toggle()"
+      [attr.aria-expanded]="!collapsed()"
+      [attr.aria-label]="collapseLabel()"
+      [attr.aria-controls]="bodyId"
+    >
+      @if (toggleVariant() === 'text') {
+        <span class="dynamic-bar__toggle-label">{{ toggleLabel() }}</span>
+      }
+      <span
+        class="dynamic-bar__chevron"
+        [class.is-collapsed]="collapsed()"
+        aria-hidden="true"
+      ></span>
+    </button>
+  </header>
+  }
+
+  @if (collapsed()) {
+    <div
+      class="dynamic-bar__summary"
+      role="status"
+      aria-live="polite"
+      [attr.aria-label]="summaryLabel() || title()"
+    >
+      <div class="dynamic-bar__summary-content">
+        <ng-content select="[dynamicBarSummary]" />
+      </div>
+      <app-mini-bar-slide-indicator />
+    </div>
+  }
+
+  <div
+    [id]="bodyId"
+    class="dynamic-bar__body"
+    [attr.aria-hidden]="collapsed()"
+  >
+    <div class="dynamic-bar__body-inner">
+      <ng-content />
+    </div>
+  </div>
+</section>

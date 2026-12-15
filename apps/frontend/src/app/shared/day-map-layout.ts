@@ -24,6 +24,50 @@ export const DAY_CELL_SIZE = 1.6;
 export const MAP_WIDTH = MAP_COLS * DAY_CELL_SIZE; // 25.6
 export const MAP_HEIGHT = MAP_ROWS * DAY_CELL_SIZE; // 28.8
 
+/**
+ * Relief mosaïque du floor, animé par une respiration de vague à
+ * deux échelles SYNCHRONISÉES : chaque petit carreau a SA vague, et
+ * chaque grand carré (1 h = 12 carreaux) a SA vague, que ses 12
+ * carreaux portent ensemble. Les deux vagues partagent la même
+ * horloge de souffle θ = 2πt/16 s :
+ *
+ *   hauteur(carreau, t) = slot·1 cm                                (base)
+ *     + A_petit·(1 + sin(2θ − (col+ligne)·φ_petit − π/2))           ← petit carreau
+ *     + A_grand·(1 + sin(θ − (gcol·φgx + ligne_g·φgy)))            ← grand carré
+ *
+ * - Souffle grand carré : période 16 s (inspiration ~8 s), A = 16 cm,
+ *   φx = 0,9 / φy = 0,7 rad/carré (λ ≈ 7/9 carrés) : chaque carré
+ *   monte/descend comme un bloc, avec un déphasage doux — au plus un
+ *   cycle sur toute la carte, la respiration reste cohérente.
+ * - Vague petit carreau : harmonique 2 du souffle (période 8 s),
+ *   verrouillée en phase (−π/2) : deux respirations par souffle,
+ *   et crêtes alignées sur le grand carré à l'origine (à t = 4 s,
+ *   slot 0 est au sommet des deux vagues à la fois). λ ≈ 11 carreaux
+ *   (φ = 0,55 rad/pas), A = 10 cm : voisins déphasés de ~31°, la
+ *   houle se lit carreau par carreau sans scintiller.
+ *
+ * Les vagues sont assez fortes pour croiser localement la base de
+ * +1 cm/slot : une crête peut dépasser son voisin à l'est. C'est
+ * l'effet « mer » voulu — la rampe de base reste lisible en grand
+ * (00:00 bas au NW → 23:55 haut au SE), mais l'ordre strict des
+ * voisins immédiats n'est plus garanti à tout instant.
+ * Hauteurs en mètres monde (1 unité Three = 1 m, donc 1 cm = 0.01).
+ */
+export const TILE_HEIGHT_STEP_M = 0.01;
+/** Vague petit carreau : amplitude (m), période (s) = harmonique 2 du souffle, phase/pas (rad). */
+export const TILE_WAVE_AMPLITUDE_M = 0.1;
+export const TILE_WAVE_PERIOD_SECONDS = 8;
+export const TILE_WAVE_PHASE_PER_TILE = 0.55;
+/** Souffle grand carré : amplitude (m), période (s), phases par carré est/sud (rad). */
+export const TILE_GRAND_WAVE_AMPLITUDE_M = 0.16;
+export const TILE_GRAND_WAVE_PERIOD_SECONDS = 16;
+export const TILE_GRAND_WAVE_PHASE_X = 0.9;
+export const TILE_GRAND_WAVE_PHASE_Y = 0.7;
+/** Hauteur maximale atteignable (slot 287, les deux vagues au sommet). */
+export const TILE_RELIEF_MAX_M =
+  (SLOTS_PER_DAY - 1) * TILE_HEIGHT_STEP_M +
+  2 * (TILE_WAVE_AMPLITUDE_M + TILE_GRAND_WAVE_AMPLITUDE_M); // 3.39
+
 export interface SlotInfo {
   /** 0..287 */
   slotIndex: number;
@@ -101,6 +145,82 @@ export function worldToSlot(x: number, z: number): number | null {
   const col = Math.floor(x / DAY_CELL_SIZE + MAP_COLS / 2);
   const row = Math.floor(z / DAY_CELL_SIZE + MAP_ROWS / 2);
   return slotIndexFromCell(col, row);
+}
+
+/**
+ * Hauteur animée du sommet d'un slot (5 mn) au temps t (secondes),
+ * en m au-dessus du plan de base — voir le commentaire vague ci-dessus.
+ * t = 0 par défaut (hauteur au démarrage de la scène).
+ */
+/**
+ * Vague du petit carreau (col, row) au temps t, en m : 0..2·A_petit,
+ * propre à chaque carreau. Harmonique 2 du souffle grand carré,
+ * verrouillée en phase (−π/2) : crête commune au slot 0 à
+ * t = TILE_GRAND_WAVE_PERIOD_SECONDS/4, creux au démarrage (t = 0).
+ */
+export function smallTileWaveHeightM(col: number, row: number, timeSeconds = 0): number {
+  const phase =
+    ((2 * Math.PI) / TILE_WAVE_PERIOD_SECONDS) * timeSeconds -
+    (col + row) * TILE_WAVE_PHASE_PER_TILE -
+    Math.PI / 2;
+  return TILE_WAVE_AMPLITUDE_M * (1 + Math.sin(phase));
+}
+
+/**
+ * Vague du grand carré (grandCol, grandRow) au temps t, en m :
+ * 0..2·A_grand, identique pour les 12 petits carreaux du carré.
+ */
+export function grandSquareWaveHeightM(
+  grandCol: number,
+  grandRow: number,
+  timeSeconds = 0,
+): number {
+  const phase =
+    ((2 * Math.PI) / TILE_GRAND_WAVE_PERIOD_SECONDS) * timeSeconds -
+    (grandCol * TILE_GRAND_WAVE_PHASE_X + grandRow * TILE_GRAND_WAVE_PHASE_Y);
+  return TILE_GRAND_WAVE_AMPLITUDE_M * (1 + Math.sin(phase));
+}
+
+export function slotReliefHeightM(slotIndex: number, timeSeconds = 0): number {
+  // Arithmétique scalaire (zéro allocation) : cette fonction est
+  // appelée ~900×/frame (tuiles + étiquettes + jetons) — slotInfo()
+  // y allouerait un objet par appel. Même mapping que slotInfo.
+  const slot =
+    ((Math.trunc(slotIndex) % SLOTS_PER_DAY) + SLOTS_PER_DAY) % SLOTS_PER_DAY;
+  const hour = Math.floor(slot / SLOTS_PER_HOUR);
+  const sub = slot - hour * SLOTS_PER_HOUR;
+  const grandCol = hour % GRAND_COLS;
+  const grandRow = Math.floor(hour / GRAND_COLS);
+  const col = grandCol * SUB_COLS + (sub % SUB_COLS);
+  const row = grandRow * SUB_ROWS + Math.floor(sub / SUB_COLS);
+  return (
+    slot * TILE_HEIGHT_STEP_M +
+    smallTileWaveHeightM(col, row, timeSeconds) +
+    grandSquareWaveHeightM(grandCol, grandRow, timeSeconds)
+  );
+}
+
+/** Hauteur du sommet d'un carreau (col, row) au temps t, en m au-dessus du plan de base. */
+export function tileReliefHeightM(col: number, row: number, timeSeconds = 0): number {
+  const c = Math.min(MAP_COLS - 1, Math.max(0, Math.trunc(col)));
+  const r = Math.min(MAP_ROWS - 1, Math.max(0, Math.trunc(row)));
+  const slot = slotIndexFromCell(c, r) ?? 0;
+  return slotReliefHeightM(slot, timeSeconds);
+}
+
+/**
+ * Hauteur animée du premier carreau d'un carré global (1 h = 12 carreaux)
+ * au temps t, en m au-dessus du plan de base. `hour` wrapping comme slotInfo.
+ */
+export function grandTileReliefHeightM(hour: number, timeSeconds = 0): number {
+  const wrapped = ((Math.trunc(hour) % HOURS_PER_DAY) + HOURS_PER_DAY) % HOURS_PER_DAY;
+  return slotReliefHeightM(wrapped * SLOTS_PER_HOUR, timeSeconds);
+}
+
+/** Hauteur animée du carreau sous un point monde au temps t, 0 hors carte. */
+export function reliefHeightAtWorld(x: number, z: number, timeSeconds = 0): number {
+  const slot = worldToSlot(x, z);
+  return slot === null ? 0 : slotReliefHeightM(slot, timeSeconds);
 }
 
 /** "2026-12-13" in Europe/Paris — the day key used by slot ids. */

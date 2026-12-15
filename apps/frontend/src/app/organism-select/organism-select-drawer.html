@@ -2,6 +2,7 @@
   <div class="fond" role="presentation" [attr.data-phase]="phase()" [class.is-browsed]="browsed()" [class.fond--smoked]="smoked()" [class.fond--beside]="beside()">
     <aside
       class="tiroir"
+      [class.tiroir--collapsed]="chainsCollapsed()"
       [appDragTilt]="'ovni-beside-edge'"
       tiltYawVar="--ty-ovni-rest-yaw"
       tiltPitchVar="--ty-ovni-rest-pitch"
@@ -23,6 +24,13 @@
         title="Left edge = hinge on the browser edge · drag to tilt up to 75° · arrow keys · double-click = reset"
       ></button>
       <header class="bandeau" data-drag-handle title="Drag to move · tilt handle = inclination">
+        <!-- Chevron en haut à gauche du bandeau (première ligne, toujours visible) :
+             replié, le composant tient sur bandeau + ligne d'infos des chaînes. -->
+        <app-dynamic-bar-toggle
+          class="chaines-toggle"
+          [(collapsed)]="chainsCollapsed"
+          label="Chaînes à valider"
+        />
         <div class="titre-bloc">
           <h2 id="org-select-titre" class="h1">Choose Your O.V.N.I.</h2>
         </div>
@@ -136,6 +144,21 @@
           </button>
         </div>
 
+        <!-- Barre dynamique rétractable : repliée → état des 3 chaînes ;
+             dépliée → les chaînes complètes (même principe que showcase/dock DartChainz). -->
+        <app-dynamic-bar
+          class="chaines-bar"
+          [bare]="true"
+          title="Chaînes à valider"
+          summaryLabel="État des trois chaînes O.V.N.I."
+          [(collapsed)]="chainsCollapsed"
+        >
+          <div dynamicBarSummary class="chaines-bar__summary" role="status" aria-live="polite">
+            <span [class.is-done]="taxonChainLocked()">① Taxonomie {{ taxonChainLocked() ? 'verrouillée ✓' : taxonChainReady() ? 'prête ●' : 'à faire ○' }}</span>
+            <span [class.is-done]="motifChainLocked()">② Motif ROI {{ motifChainLocked() ? 'verrouillé ✓' : motifChainReady() ? 'prêt ●' : 'à faire ○' }}</span>
+            <span [class.is-done]="brainChainLocked()">③ Atlas {{ brainChainLocked() ? 'verrouillé ✓' : brainChainReady() ? 'prêt ●' : 'à faire ○' }}</span>
+            <span class="chaines-bar__count">{{ lockedChainsCount() }}/3 verrouillées</span>
+          </div>
         <div class="chaines">
           <nav class="fil" data-axis="taxon" aria-label="Taxonomy">
             @for (r of ranks; track r) {
@@ -492,6 +515,7 @@
             </span>
           </nav>
         </div>
+        </app-dynamic-bar>
 
         <!-- Carrousel 3D -->
         <div class="stage-wrap" [attr.data-axis]="axis()" [class.token-echo]="tokenEcho()" [class.is-big]="tokenEchoBig()" [style.--ovni-echo-accent]="tokenEchoAccent()">

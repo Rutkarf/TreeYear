@@ -1,0 +1,261 @@
+/* Barre dynamique rétractable — port du couple showcase-panel / dock-panel DartChainz,
+   accent or TreeYear (--ty-or). */
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+
+  --dynamic-bar-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dynamic-bar-duration: 280ms;
+  --dynamic-bar-summary-h: clamp(28px, 7vw, 34px);
+  --dynamic-bar-accent: var(--ty-or, #d9b340);
+  --dynamic-bar-accent-2: var(--ty-baltic, #1a598c);
+  --dynamic-bar-h: auto;
+  --dynamic-bar-body-overflow-expanded: hidden;
+  /* Au-dessus des poignées de bord des panneaux parents (z-index 6) quand le
+     parent le demande via son hôte (drawer OVNI / préface ToDoList). */
+  --dynamic-bar-toggle-z: 0;
+}
+
+@keyframes panel-smart-bar-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dynamic-bar {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: var(--dynamic-bar-h);
+  overflow: hidden;
+  border: 1px solid rgba(245, 245, 242, 0.14);
+  background: rgba(10, 10, 10, 0.55);
+}
+
+:host(.is-collapsed) .dynamic-bar {
+  overflow: visible;
+  /* Repliée, la barre ne garde que header + smart-bar (fausse hauteur de remplissage type 100%). */
+  height: auto;
+}
+
+/* Repliée, l'hôte lui-même se rétracte à la hauteur du contenu dans tout
+   parent flex : la bordure basse du composant remonte avec le résumé
+   (au lieu de rester en bas avec du vide dessous). */
+:host(.is-collapsed) {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+/* --- En-tête toujours visible (tabs + toggle côté Dart) --- */
+.dynamic-bar__header {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 1.9rem;
+  padding: 0.28rem 0.35rem 0.28rem 0.55rem;
+  box-sizing: border-box;
+  border-bottom: 1px solid rgba(245, 245, 242, 0.1);
+  background: linear-gradient(
+    90deg,
+    rgba(217, 179, 64, 0.12),
+    rgba(217, 179, 64, 0.03) 55%,
+    transparent 100%
+  );
+}
+
+.dynamic-bar__accent {
+  flex: 0 0 2px;
+  width: 2px;
+  height: clamp(8px, 2.4vw, 12px);
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--dynamic-bar-accent), var(--dynamic-bar-accent-2));
+  box-shadow: 0 0 4px rgba(217, 179, 64, 0.35);
+}
+
+.dynamic-bar__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--display);
+  font-size: clamp(0.58rem, 2.4vw, 0.72rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dynamic-bar__head {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dynamic-bar__toggle {
+  position: relative;
+  z-index: var(--dynamic-bar-toggle-z);
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 1.7rem;
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid rgba(217, 179, 64, 0.55);
+  border-radius: 0.2rem;
+  background: rgba(217, 179, 64, 0.18);
+  color: var(--blanc, #f5f5f2);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background var(--dynamic-bar-duration) var(--dynamic-bar-ease),
+    border-color 160ms ease;
+}
+
+.dynamic-bar__toggle-label {
+  white-space: nowrap;
+}
+
+/* Variante icône seule : bouton chevron compact (le libellé reste en aria-label). */
+.dynamic-bar__toggle.toggle-icon {
+  min-width: 2.2rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.45rem;
+}
+
+.dynamic-bar__toggle.toggle-icon .dynamic-bar__chevron {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+
+/* Placement à gauche : le bouton passe en tête de l'en-tête (avant accent + titre),
+   décalé pour ne pas passer sous la poignée de bord du panneau parent. */
+.dynamic-bar__header.toggle-start .dynamic-bar__toggle {
+  order: -1;
+  margin-left: 0.7rem;
+}
+
+.dynamic-bar__toggle:hover {
+  background: rgba(217, 179, 64, 0.3);
+  border-color: rgba(217, 179, 64, 0.75);
+}
+
+.dynamic-bar__toggle:focus {
+  outline: none;
+}
+
+.dynamic-bar__toggle:focus-visible {
+  outline: 1px solid rgba(217, 179, 64, 0.65);
+  outline-offset: 1px;
+}
+
+/* Chevron Dart : 225deg déplié (pointe haut) → 45deg replié (pointe bas). */
+.dynamic-bar__chevron {
+  display: block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(225deg);
+  opacity: 0.88;
+  transition: transform var(--dynamic-bar-duration) var(--dynamic-bar-ease);
+}
+
+.dynamic-bar__chevron.is-collapsed {
+  transform: rotate(45deg);
+}
+
+/* --- Smart-bar résumé : affichée quand repliée, priorité aux infos --- */
+.dynamic-bar__summary {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--dynamic-bar-summary-h);
+  padding: 0.15rem 0.55rem 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(245, 245, 242, 0.1);
+  background: linear-gradient(
+    90deg,
+    rgba(217, 179, 64, 0.1),
+    rgba(217, 179, 64, 0.03) 55%,
+    transparent 100%
+  );
+  animation: panel-smart-bar-slide-down var(--dynamic-bar-duration) var(--dynamic-bar-ease) both;
+}
+
+.dynamic-bar__summary-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* --- Corps repliable : grid 1fr → 0fr, jamais détruit (pattern Dart) --- */
+.dynamic-bar__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr;
+  overflow: hidden;
+  transition: grid-template-rows var(--dynamic-bar-duration) var(--dynamic-bar-ease);
+}
+
+.dynamic-bar__body-inner {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  transform: translateY(0);
+  transition: transform var(--dynamic-bar-duration) var(--dynamic-bar-ease);
+}
+
+.dynamic-bar.is-expanded .dynamic-bar__body-inner {
+  overflow: var(--dynamic-bar-body-overflow-expanded);
+}
+
+.dynamic-bar.is-collapsed .dynamic-bar__body {
+  grid-template-rows: 0fr;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
+.dynamic-bar.is-collapsed .dynamic-bar__body-inner {
+  transform: translateY(-10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dynamic-bar__body,
+  .dynamic-bar__body-inner,
+  .dynamic-bar__chevron,
+  .dynamic-bar__toggle,
+  .dynamic-bar__summary {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}

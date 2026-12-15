@@ -1057,6 +1057,55 @@ app-root.ty-center-space .panel--in-shell .stage3d {
   color: inherit;
 }
 
+/* Terminal du Shell (slot sw) dans la barre dynamique : chaîne de hauteur
+   contrainte — le panneau remplit la barre, la sortie scrolle EN INTERNE
+   (tactile, flèches, roulette, barre visible) au lieu de suivre la hauteur
+   du contenu et de déborder du cadre. Après les règles spatiales ci-dessus
+   (même !important, spécificité supérieure + ordre). */
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] .panel--in-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100% !important;
+  min-height: 0;
+  overflow: hidden !important;
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] .shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  max-height: 100%;
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] .shell-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 179, 64, 0.55) rgba(10, 18, 32, 0.55);
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] .shell-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] .shell-body::-webkit-scrollbar-track {
+  background: rgba(10, 18, 32, 0.55);
+  border-left: 1px solid rgba(217, 179, 64, 0.18);
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] .shell-body::-webkit-scrollbar-thumb {
+  background: rgba(217, 179, 64, 0.5);
+  border-radius: 999px;
+  border: 2px solid rgba(10, 18, 32, 0.55);
+}
+
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] .shell-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 179, 64, 0.8);
+}
+
 app-root.ty-center-space .ty-footer,
 app-root.ty-center-space .dock,
 app-root.ty-center-space .phone-header,
@@ -1297,28 +1346,53 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='nw'] {
 app-root.ty-center-space app-bg-shell[data-bg-slot='sw'] {
   --ty-shell-pitch: 3deg;
   top: auto !important;
-  bottom: max(0.4rem, env(safe-area-inset-bottom, 0px)) !important;
+  /* Relevé léger permanent (+1.2rem) : le Shell ne colle pas au bord bas,
+     déplié comme replié — le calcul du haut replié suit le même offset. */
+  bottom: max(1.6rem, env(safe-area-inset-bottom, 0px)) !important;
   left: max(0.4rem, env(safe-area-inset-left, 0px)) !important;
   right: auto !important;
   translate: 0 0;
   width: min(46vw, 35rem) !important;
-  height: calc((50dvh - 0.3rem - max(0.4rem, env(safe-area-inset-bottom, 0px))) * 0.5625) !important;
+  height: calc((50dvh - 0.3rem - max(1.6rem, env(safe-area-inset-bottom, 0px))) * 0.5625) !important;
+}
+
+/* Shell replié (barre dynamique) : hauteur auto DANS TOUS LES CAS (y compris
+   en position libre, où la règle free ci-dessous impose --ty-free-height —
+   sans ceci le cadre garde sa hauteur dépliée et sa bordure basse ne remonte
+   pas au résumé). Plus spécifique que la règle free, elle gagne. */
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'].ty-shell-collapsed {
+  height: auto !important;
+}
+
+/* Hors position libre uniquement : le haut reste à la position d'origine du
+   slot (bottom ancré désactivé) — la bordure basse du cadre remonte au résumé
+   au lieu de rester ancrée en bas de l'écran. Exclu dès que le panneau est en
+   position libre (drag BgShell) : sinon ce top !important écrase
+   --ty-free-top pendant le déplacement (panneau bloqué) et la taille libre
+   persistée ensuite est celle de l'état replié. */
+app-root.ty-center-space app-bg-shell[data-bg-slot='sw'].ty-shell-collapsed:not([data-free='true']) {
+  bottom: auto !important;
+  top: calc(
+      100dvh - max(1.6rem, env(safe-area-inset-bottom, 0px)) -
+        ((50dvh - 0.3rem - max(1.6rem, env(safe-area-inset-bottom, 0px))) * 0.5625)
+    ) !important;
+  height: auto !important;
 }
 
 /* Première ligne du shell (slot sw desktop) : hauteur −1/3 — padding
    vertical du chrome et boutons tilt/inspect/reset réduits d'autant
    (.4rem→.27rem, 2.75rem→1.83rem ; total ~3.55rem→~2.37rem). */
 app-desktop app-bg-shell[data-bg-slot='sw'] .ty-bg-shell__chrome {
-  padding-top: 0.27rem;
-  padding-bottom: 0.27rem;
+  padding-top: 0.16rem;
+  padding-bottom: 0.16rem;
 }
 app-desktop app-bg-shell[data-bg-slot='sw'] .ty-bg-shell__tilt,
 app-desktop app-bg-shell[data-bg-slot='sw'] .ty-bg-shell__inspect,
 app-desktop app-bg-shell[data-bg-slot='sw'] .ty-bg-shell__reset {
-  width: 1.83rem;
-  height: 1.83rem;
-  min-width: 1.83rem;
-  min-height: 1.83rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
 }
 
 app-root.ty-center-space app-bg-shell[data-bg-slot='se'] {

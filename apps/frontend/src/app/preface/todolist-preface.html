@@ -3,12 +3,13 @@
     class="ty-preface"
     [class.ty-preface--cover]="cover()"
     [class.ty-preface--beside]="beside()"
+    [class.ty-preface--board-collapsed]="boardCollapsed()"
     [attr.role]="cover() ? null : beside() ? 'region' : 'dialog'"
     [attr.aria-modal]="cover() || beside() ? null : 'true'"
     [attr.aria-hidden]="cover() ? 'true' : null"
     aria-labelledby="preface-titre"
     [attr.data-phase]="phase()"
-    [attr.inert]="cover() || phase() !== 'settled' ? '' : null"
+    [attr.inert]="phase() !== 'settled' ? '' : null"
   >
     <div
       class="ty-preface__stage container-fluid"
@@ -41,6 +42,13 @@
         <h1 id="preface-titre" class="ty-preface__brand">ToDoList</h1>
         <p class="ty-preface__acronym" aria-label="To Do List Tree Year">
           <span>To</span> <span>Do</span> <span class="hub">List</span> <span>Tree</span> <span>Year</span>
+          <!-- Chevron tout à droite de la première ligne (après le R de Year) :
+               replié, le composant tient sur hero + ligne d'infos du tableau. -->
+          <app-dynamic-bar-toggle
+            class="ty-board-toggle"
+            [(collapsed)]="boardCollapsed"
+            label="GitHub Project · Tableau TASK"
+          />
         </p>
       </header>
 
@@ -49,10 +57,26 @@
       <div class="row g-3 ty-preface__board mt-1">
         <section class="col-12" aria-labelledby="preface-board-titre">
           <div class="panel ty-preface__card w-100">
-            <div class="panel-h">
-              <h2 id="preface-board-titre" class="h6 mb-0">GitHub Project · Tableau TASK</h2>
-              <span class="code-chip">MCD TASK → `tasks` · FK_USER · RG03–RG13</span>
-            </div>
+            <!-- Barre dynamique rétractable (principe showcase/dock DartChainz) :
+                 repliée → compteurs des colonnes + slot courant ; dépliée → tableau complet. -->
+            <app-dynamic-bar
+              class="ty-board-bar"
+              [bare]="true"
+              title="GitHub Project · Tableau TASK"
+              summaryLabel="Compteurs du tableau TASK et slot courant"
+              [(collapsed)]="boardCollapsed"
+            >
+              <span dynamicBarHead class="code-chip">MCD TASK → `tasks` · FK_USER · RG03–RG13</span>
+              <h2 dynamicBarHead id="preface-board-titre" class="visually-hidden">GitHub Project · Tableau TASK</h2>
+              <div dynamicBarSummary class="ty-board-bar__summary" role="status" aria-live="polite">
+                @for (col of columns; track col.id) {
+                  <span>{{ col.label }} <strong>{{ columnTasks(col.id).length }}</strong></span>
+                }
+                @if (ty.currentSlot(); as s) {
+                  <span>SLOT {{ s.band }} · bloc {{ s.block_index + 1 }}/12 · {{ s.status }}</span>
+                }
+                <span>Claimed {{ ty.claimedToday() }}/288 j</span>
+              </div>
             <div class="panel-b">
               @if (!auth.isLoggedIn()) {
                 <p class="meta mb-0" role="status">
@@ -304,12 +328,14 @@
                             class="ty-board__card"
                             [class.overdue]="tasks.isOverdue(t)"
                             [class.done]="t.status === 'TERMINE'"
+                            [class.is-elevated]="expandedCard() === t.id"
                             tabindex="0"
-                            draggable="true"
-                            title="Glisser vers une colonne pour changer de statut · cliquer pour modifier"
+                            [attr.draggable]="expandedCard() === t.id ? 'false' : 'true'"
+                            title="Glisser vers une colonne pour changer de statut · cliquer / Entrée / double-clic pour lire la tâche"
                             (dragstart)="onDragStart($event, t)"
                             (dragend)="onDragEnd()"
                             (click)="onCardClick($event, t)"
+                            (dblclick)="onCardDblClick($event, t)"
                             (keydown)="onCardKey($event, t)"
                             [attr.aria-label]="'Tâche ' + t.title + ' · ' + t.status"
                           >
@@ -338,6 +364,47 @@
                                 <button type="button" class="btn btn-sm btn-ghost" (click)="startEdit(t)" [attr.aria-label]="'Modifier ' + t.title">Modifier</button>
                                 <button type="button" class="btn btn-sm btn-ghost" (click)="askDelete(t)" [attr.aria-label]="'Supprimer ' + t.title">Supprimer</button>
                               </div>
+                            }
+                            @if (expandedCard() === t.id) {
+                              <form class="ty-board__sprint" (submit)="$event.preventDefault(); saveCardSprint(t)" [attr.aria-label]="'Sprint 5 minutes — ' + t.title">
+                                <p class="ty-board__sprint-head">
+                                  <strong>Sprint · 5 minutes</strong>
+                                  @if (ty.currentSlot(); as s) {
+                                    <span class="meta">SLOT_BLOCK {{ s.band }} · bloc {{ s.block_index + 1 }}/12 · reward {{ s.reward_m4t3r }} M4T3R</span>
+                                  }
+                                </p>
+                                <label class="form-label meta" [attr.for]="'sprint-title-' + t.id">Titre (LIB_TITLE)</label>
+                                <input [id]="'sprint-title-' + t.id" name="sprint-title" class="form-control field form-control-sm mb-1" maxlength="120" [(ngModel)]="sTitle" required />
+                                <div class="row g-1">
+                                  <div class="col-6">
+                                    <label class="form-label meta" [attr.for]="'sprint-status-' + t.id">Statut</label>
+                                    <select [id]="'sprint-status-' + t.id" name="sprint-status" class="form-select form-select-sm field" [(ngModel)]="sStatus">
+                                      <option value="A_FAIRE">A_FAIRE</option>
+                                      <option value="EN_COURS">EN_COURS</option>
+                                      <option value="TERMINE">TERMINE</option>
+                                    </select>
+                                  </div>
+                                  <div class="col-6">
+                                    <label class="form-label meta" [attr.for]="'sprint-priority-' + t.id">Priorité</label>
+                                    <select [id]="'sprint-priority-' + t.id" name="sprint-priority" class="form-select form-select-sm field" [(ngModel)]="sPriority">
+                                      <option value="BASSE">BASSE</option>
+                                      <option value="MOYENNE">MOYENNE</option>
+                                      <option value="HAUTE">HAUTE</option>
+                                    </select>
+                                  </div>
+                                </div>
+                                <label class="form-label meta mt-1" [attr.for]="'sprint-due-' + t.id">Échéance dans le sprint</label>
+                                <input [id]="'sprint-due-' + t.id" name="sprint-due" type="date" class="form-control field form-control-sm mb-1" [(ngModel)]="sDue" />
+                                <label class="form-label meta" [attr.for]="'sprint-desc-' + t.id">Description</label>
+                                <textarea [id]="'sprint-desc-' + t.id" name="sprint-desc" class="form-control field form-control-sm" rows="2" [(ngModel)]="sDesc"></textarea>
+                                @if (sprintError()) {
+                                  <p class="meta mt-1 mb-0 ty-preface__error" role="alert">{{ sprintError() }}</p>
+                                }
+                                <div class="ty-board__actions mt-2">
+                                  <button type="submit" class="btn btn-sm btn-gold">Enregistrer le sprint</button>
+                                  <button type="button" class="btn btn-sm btn-ghost" (click)="cancelCardSprint()">Rabaisser</button>
+                                </div>
+                              </form>
                             }
                           </article>
                         }
@@ -371,6 +438,7 @@
                 </div>
               }
             </div>
+            </app-dynamic-bar>
           </div>
         </section>
       </div>

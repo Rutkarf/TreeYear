@@ -295,6 +295,9 @@ export class DragTiltDirective implements OnInit, OnDestroy {
       return;
     }
     ev.preventDefault();
+    // Touche consommée pour déplacer/incliner : ne pas la laisser fuiter
+    // vers les handlers globaux (ex. carrousel OVNI sur les flèches).
+    ev.stopPropagation();
     delete this.state.bias50;
     this.apply();
     this.persist();

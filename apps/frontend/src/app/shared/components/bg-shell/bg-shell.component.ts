@@ -7,8 +7,10 @@ import {
   HostListener,
   Input,
   NgZone,
+  OnChanges,
   OnDestroy,
   OnInit,
+  SimpleChanges,
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -185,6 +187,18 @@ const SLOT_INSPECT: Record<
         height: auto;
         max-height: none;
         width: auto;
+      }
+
+      /* Replié (barre dynamique interne) : le cadre se rétracte à la hauteur
+         du contenu — sa bordure basse remonte au résumé, sans vide dessous. */
+      :host(.ty-shell-collapsed) {
+        height: auto !important;
+        max-height: none !important;
+        flex: 0 0 auto !important;
+      }
+
+      :host(.ty-shell-collapsed) .ty-bg-shell {
+        height: auto;
       }
 
       .ty-bg-shell {
@@ -456,10 +470,11 @@ const SLOT_INSPECT: Record<
     '[attr.data-free]': 'free ? "true" : null',
     '[class.is-dragging]': 'dragging',
     '[class.is-free]': 'free',
+    '[class.ty-shell-collapsed]': 'collapsed',
     class: 'ty-bg-shell-host',
   },
 })
-export class BgShellComponent implements OnInit, OnDestroy {
+export class BgShellComponent implements OnInit, OnDestroy, OnChanges {
   @Input() slot: BgShellSlot = 'flow';
   @Input() title = '';
   @Input() chip = '';
@@ -470,6 +485,9 @@ export class BgShellComponent implements OnInit, OnDestroy {
   @Input() brandTitle = false;
   /** Masque la poignée grip du chrome (navbar fusionnée en une ligne). */
   @Input() hideGrip = false;
+  /** Panneau replié (barre dynamique du contenu) : le cadre se rétracte à la
+      hauteur du contenu — bordure basse qui remonte, pas de hauteur de slot figée. */
+  @Input() collapsed = false;
 
   free = false;
   dragging = false;
@@ -583,6 +601,38 @@ export class BgShellComponent implements OnInit, OnDestroy {
     this.unbindWindow();
   }
 
+  /** Hauteur dépliée capturée au passage en replié — restaurée au dépliage
+   *  même si aucun drag n'a encore persisté de taille libre (sinon la
+   *  mesure repliée ~résumé devient la hauteur libre définitive). */
+  private heightBeforeCollapse = 0;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const c = changes['collapsed'];
+    if (!c || c.firstChange) return;
+    if (c.currentValue) {
+      // Capture synchrone AVANT l'application de la classe replié (layout forcé).
+      this.heightBeforeCollapse = this.host.nativeElement.clientHeight || this.height;
+    }
+    // Dépliage après un drag mené en état replié : la taille libre mesurée
+    // pendant le drag est celle du résumé — restaure la hauteur d'origine
+    // persistée (ou capturée au repli), sinon le panneau déplié reste petit.
+    if (!c.currentValue && this.free) {
+      let restored = this.heightBeforeCollapse;
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + this.slot);
+        const stored = raw ? (JSON.parse(raw) as FreePos) : null;
+        if (stored && typeof stored.height === 'number') restored = stored.height;
+      } catch {
+        /* ignore */
+      }
+      if (restored > 0) this.height = restored;
+      // Hauteur dépliée restaurée sous une position traînée vers le bas :
+      // le bas peut sortir du viewport — remonte le panneau dans le cadre.
+      this.clampToViewport();
+      this.applyFreeCssVars();
+    }
+  }
+
   @HostListener('window:resize')
   onResize(): void {
     if (!this.free || !this.spatial) return;
@@ -691,6 +741,9 @@ export class BgShellComponent implements OnInit, OnDestroy {
       default: return;
     }
     ev.preventDefault();
+    // Flèche consommée pour déplacer ce panneau : pas de fuite vers les
+    // handlers globaux (ex. carrousel OVNI).
+    ev.stopPropagation();
     if (this.isSpatialMode()) {
       if (!this.free) {
         const box = this.measureBox();
@@ -1039,11 +1092,25 @@ export class BgShellComponent implements OnInit, OnDestroy {
 
   private persist(): void {
     if (!this.free) return;
+    // Replié : ne jamais persister la hauteur réduite du résumé (drag mené
+    // en état replié) — elle écraserait la taille libre d'origine et le
+    // panneau resterait bloqué petit au dépliage.
+    let height = this.height;
+    if (this.collapsed) {
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + this.slot);
+        const stored = raw ? (JSON.parse(raw) as FreePos) : null;
+        if (stored && typeof stored.height === 'number') height = stored.height;
+        else if (this.heightBeforeCollapse > 0) height = this.heightBeforeCollapse;
+      } catch {
+        /* ignore */
+      }
+    }
     const pos: FreePos = {
       left: this.originLeft,
       top: this.originTop,
       width: this.width,
-      height: this.height,
+      height,
     };
     try {
       localStorage.setItem(STORAGE_PREFIX + this.slot, JSON.stringify(pos));

@@ -4,6 +4,37 @@
   display: block;
 }
 
+/* Barre dynamique du tableau TASK : accent or, résumé compact replié. */
+.ty-board-bar {
+  --dynamic-bar-accent: var(--ty-or, #d9b340);
+  --dynamic-bar-accent-2: var(--ty-baltic, #1a598c);
+  /* Chevron au-dessus de la poignée de bord droite (z-index 6) : visible et cliquable. */
+  --dynamic-bar-toggle-z: 7;
+}
+
+/* Chevron du tableau : dans la ligne acronyme, juste après « Year », aligné centre. */
+.ty-board-toggle {
+  align-self: center;
+  margin-left: 0.35rem;
+}
+
+.ty-board-bar .code-chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ty-board-bar__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.85rem;
+  min-width: 0;
+  padding-right: 2.2rem;
+  font-size: 0.78rem;
+}
+
 .ty-preface {
   position: fixed;
   inset: 0;
@@ -81,7 +112,10 @@
    sombre d'origine) — composants et sol stairs s'étalent dessus au lieu
    du voile noir qui les recouvrait dans la vue dashboard. */
 .ty-preface.ty-preface--cover {
-  z-index: 0 !important;
+  /* Au-dessus du canvas 3D (z auto, après dans le DOM) pour les cartes
+     interactives ci-dessous ; reste sous les actions d'accueil (80) et
+     sous l'anneau levé (31000). Le conteneur, lui, ne capte rien. */
+  z-index: 40 !important;
   pointer-events: none !important;
   align-items: center;
   overflow: hidden;
@@ -89,6 +123,13 @@
     radial-gradient(ellipse 80% 50% at 50% 0%, hsl(207 69% 33% / 0.08), transparent 60%),
     radial-gradient(ellipse 50% 40% at 90% 90%, hsl(43 65% 55% / 0.1), transparent 55%),
     linear-gradient(165deg, var(--ty-white, #f5f8fb) 0%, var(--ty-white-soft, #eef3f7) 100%);
+}
+
+/* Cover : le conteneur laisse passer les clics vers le shell, mais les
+   carreaux du tableau restent interactifs (clic / Entrée / double-clic
+   pour surélever + menu Sprint) même parqués en arrière-plan. */
+.ty-preface--cover .ty-board__card {
+  pointer-events: auto;
 }
 
 /* Première ligne horizontale tout en haut : contrôles (angle gauche),
@@ -752,6 +793,64 @@
   border-radius: 6px;
   background: var(--surface, rgb(255 255 255 / 0.06));
   cursor: grab;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+/* Carte surélevée (Entrée / double-clic) : elle monte, grandit en hauteur
+   avec son menu Sprint, ombre portée et liseré or. */
+.ty-board__card:focus-visible {
+  outline: 2px solid rgba(217, 179, 64, 0.85);
+  outline-offset: 2px;
+}
+
+.ty-board__card.is-elevated {
+  position: relative;
+  z-index: 6;
+  transform: translateY(-4px) scale(1.015);
+  border-color: rgba(217, 179, 64, 0.65);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(217, 179, 64, 0.35);
+  cursor: default;
+}
+
+.ty-board__sprint {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(217, 179, 64, 0.25);
+  animation: ty-sprint-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ty-board__sprint-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.78rem;
+}
+
+@keyframes ty-sprint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ty-board__card,
+  .ty-board__sprint {
+    transition: none;
+    animation: none;
+  }
 }
 
 .ty-board__card h4 {
@@ -1061,6 +1160,22 @@
   }
 }
 
+
+/* Tableau replié : tout le panneau préface se rétracte — sa bordure basse
+   remonte au résumé au lieu de rester ancrée en bas de l'écran (beside).
+   En fin de fichier pour primer sur les blocs beside ci-dessus. */
+.ty-preface--beside.ty-preface--board-collapsed {
+  bottom: auto;
+}
+
+.ty-preface--beside.ty-preface--board-collapsed .ty-preface__stage {
+  height: auto;
+  max-height: none;
+}
+
+.ty-preface--board-collapsed .ty-preface__stage {
+  max-height: none;
+}
 
 /* Zones internes : scroll borné propre à chacune, sans chaîner au scroll global. */
 .ty-board__cards,

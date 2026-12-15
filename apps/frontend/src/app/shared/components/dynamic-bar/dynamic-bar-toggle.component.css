@@ -1,0 +1,64 @@
+/* Bouton chevron seul des barres dynamiques (mode bare) : au-dessus des
+   poignées de bord des panneaux parents (z-index 6), toujours cliquable. */
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.dynamic-bar-toggle {
+  position: relative;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.2rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid rgba(217, 179, 64, 0.55);
+  border-radius: 0.2rem;
+  background: rgba(217, 179, 64, 0.18);
+  color: var(--blanc, #f5f5f2);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.dynamic-bar-toggle:hover {
+  background: rgba(217, 179, 64, 0.3);
+  border-color: rgba(217, 179, 64, 0.75);
+}
+
+.dynamic-bar-toggle:focus {
+  outline: none;
+}
+
+.dynamic-bar-toggle:focus-visible {
+  outline: 1px solid rgba(217, 179, 64, 0.65);
+  outline-offset: 1px;
+}
+
+/* Même convention que la barre : 225deg déplié → 45deg replié. */
+.dynamic-bar-toggle__chevron {
+  display: block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(225deg);
+  opacity: 0.9;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dynamic-bar-toggle__chevron.is-collapsed {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dynamic-bar-toggle__chevron {
+    transition: none;
+  }
+}

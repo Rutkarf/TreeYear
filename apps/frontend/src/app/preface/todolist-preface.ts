@@ -9,6 +9,8 @@ import { DragTiltDirective } from '../core/directives/drag-tilt.directive';
 import type { StagePhase } from '../core/services/stage-entry';
 import { Task, TaskPriority, TaskStatus } from '../core/models/models';
 import { TaskBoardComponent } from '../shared/components/task-board/task-board.component';
+import { DynamicBarComponent } from '../shared/components/dynamic-bar/dynamic-bar.component';
+import { DynamicBarToggleComponent } from '../shared/components/dynamic-bar/dynamic-bar-toggle.component';
 import { R4v3TokenFxService } from '../core/services/r4v3-token-fx.service';
 const STATUSES: TaskStatus[] = ['A_FAIRE', 'EN_COURS', 'TERMINE'];
 
@@ -25,7 +27,14 @@ const STATUSES: TaskStatus[] = ['A_FAIRE', 'EN_COURS', 'TERMINE'];
  */
 @Component({
   selector: 'app-todolist-preface',
-  imports: [CommonModule, FormsModule, DragTiltDirective, TaskBoardComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    DragTiltDirective,
+    TaskBoardComponent,
+    DynamicBarComponent,
+    DynamicBarToggleComponent,
+  ],
   templateUrl: './todolist-preface.html',
   styleUrl: './todolist-preface.css',
 })
@@ -55,6 +64,8 @@ export class TodolistPreface {
   readonly statusFilters: ('ALL' | TaskStatus)[] = ['ALL', 'A_FAIRE', 'EN_COURS', 'TERMINE'];
   readonly priorityFilters: ('ALL' | TaskPriority)[] = ['ALL', 'BASSE', 'MOYENNE', 'HAUTE'];
   readonly showForm = signal(false);
+  /** Barre dynamique du tableau : repliée, elle affiche compteurs de colonnes + slot courant. */
+  readonly boardCollapsed = signal(false);
   readonly editingId = signal<number | null>(null);
   readonly pendingDelete = signal<number | null>(null);
   readonly dragOver = signal<TaskStatus | null>(null);
@@ -123,10 +134,84 @@ export class TodolistPreface {
     });
   }
 
-  /** ←/→ sur carte focalisée : change de colonne (accessibilité du drag). */
+  // ── Carte surélevée : menu de personnalisation du Sprint (5 minutes) ──
+  // Clic, Entrée/Espace ou double-clic sur un carreau : la carte monte en
+  // hauteur (classe is-elevated) et déplie son menu Sprint — les champs de
+  // la tâche (titre/statut/priorité/échéance/description) éditables sur
+  // place, avec le slot courant (SLOT_BLOCK = le sprint de 5 minutes) en
+  // contexte. Aucun scroll ni vol de focus vers un formulaire haut : la
+  // carte reste en place, le double-clic reste donc fiable.
+  readonly expandedCard = signal<number | null>(null);
+  private lastCardClickId = 0;
+  private lastCardClickAt = 0;
+  readonly sprintError = signal<string | null>(null);
+  sTitle = '';
+  sStatus: TaskStatus = 'A_FAIRE';
+  sPriority: TaskPriority = 'MOYENNE';
+  sDue = '';
+  sDesc = '';
+
+  toggleCardSprint(task: Task): void {
+    if (this.expandedCard() === task.id) {
+      this.cancelCardSprint();
+      return;
+    }
+    this.sTitle = task.title;
+    this.sStatus = task.status;
+    this.sPriority = task.priority;
+    this.sDue = task.due_date || '';
+    this.sDesc = task.description || '';
+    this.sprintError.set(null);
+    this.expandedCard.set(task.id);
+    // Focus dans le menu Sprint : lecture/édition immédiate au clavier.
+    setTimeout(() => {
+      document.getElementById(`sprint-title-${task.id}`)?.focus();
+    }, 0);
+  }
+
+  cancelCardSprint(): void {
+    this.expandedCard.set(null);
+    this.sprintError.set(null);
+  }
+
+  saveCardSprint(task: Task): void {
+    if (!this.sTitle.trim()) {
+      this.sprintError.set('LIB_TITLE obligatoire · RG07');
+      return;
+    }
+    this.tasks
+      .update(task.id, {
+        title: this.sTitle.trim(),
+        status: this.sStatus,
+        priority: this.sPriority,
+        due_date: this.sDue || null,
+        description: this.sDesc || null,
+      })
+      .subscribe((res) => {
+        if (res) {
+          this.tokenFx.celebrate('pick', { origin: 'preface', accent: 0xd9b340 });
+          this.cancelCardSprint();
+        } else {
+          this.sprintError.set(this.tasks.error());
+        }
+      });
+  }
+
+  /** ←/→ sur carte focalisée : change de colonne (accessibilité du drag).
+   *  Entrée/Espace : surélève la carte (menu Sprint) ; Échap : la rabaisse. */
   onCardKey(event: KeyboardEvent, task: Task): void {
     const target = event.target as HTMLElement;
     if (target.closest('input, select, textarea, button')) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.toggleCardSprint(task);
+      return;
+    }
+    if (event.key === 'Escape' && this.expandedCard() === task.id) {
+      event.preventDefault();
+      this.cancelCardSprint();
+      return;
+    }
     const i = STATUSES.indexOf(task.status);
     if (event.key === 'ArrowRight' && i < STATUSES.length - 1) {
       event.preventDefault();
@@ -157,7 +242,27 @@ export class TodolistPreface {
     if (Date.now() - this.lastDragEndAt < 300) return;
     if ((event.target as HTMLElement).closest('button, a, input, select, textarea')) return;
     if (this.pendingDelete() === task.id) return;
-    this.startEdit(task);
+    // Détection manuelle du double-clic : entre les deux clics, la carte
+    // surélevée change de géométrie (le second clic ne vise plus le même
+    // élément, le navigateur ne produit alors aucun événement dblclick).
+    const now = Date.now();
+    const isDouble = this.lastCardClickId === task.id && now - this.lastCardClickAt < 650;
+    this.lastCardClickId = task.id;
+    this.lastCardClickAt = now;
+    if (isDouble) {
+      if (this.expandedCard() !== task.id) this.toggleCardSprint(task);
+      return;
+    }
+    this.toggleCardSprint(task);
+  }
+
+  /** Double-clic sur la carte : la surélève et ouvre son menu Sprint.
+   *  Ouverture seule (pas de toggle) : les deux clics ont déjà basculé
+   *  l'élévation via onCardClick, le dblclick la rouvre de façon stable. */
+  onCardDblClick(event: MouseEvent, task: Task): void {
+    if ((event.target as HTMLElement).closest('button, a')) return;
+    if (this.pendingDelete() === task.id) return;
+    if (this.expandedCard() !== task.id) this.toggleCardSprint(task);
   }
 
   onColumnDragOver(event: DragEvent, status: TaskStatus): void {

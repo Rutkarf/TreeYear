@@ -250,6 +250,89 @@
   min-height: 0 !important;
 }
 
+/* Barre dynamique du terminal Shell : remplit le slot, résumé compact replié. */
+.shell-term-bar {
+  --dynamic-bar-h: 100%;
+  --dynamic-bar-accent: var(--ty-or, #d9b340);
+  --dynamic-bar-accent-2: var(--vert-clair, #1faa56);
+  /* Ligne résumé (« N lignes ») au plus juste : hauteur réduite, pas de gras interne. */
+  --dynamic-bar-summary-h: clamp(22px, 5.5vw, 26px);
+}
+
+/* 3e ligne permanente : la saisie ne se replie jamais, elle reste sous la
+   barre (résumé replié ou terminal déplié) — toujours visible et cliquable. */
+.shell-term-input {
+  flex: 0 0 auto !important;
+  /* Ajustée au plus juste sur la ligne résumé (une seule bordure de séparation). */
+  padding-top: 0.22rem;
+  padding-bottom: 0.22rem;
+  border-top: none;
+}
+
+/* La sortie du terminal prend le reste de la hauteur de la barre et scrolle
+   en interne — elle ne pousse plus la saisie hors du cadre.
+   Scroll TOUJOURS actif (le global .shell-body impose overflow:hidden) :
+   tactile vertical, roulette, flèches, et barre de scroll visible/draggable. */
+/* Chaîne de hauteur contrainte dans la barre : le panneau spatial passe en
+   hauteur auto (styles.css) ce qui laissait la sortie suivre la hauteur du
+   contenu au lieu de scroller en interne dans le cadre du shell. */
+/* Même contexte :host-context que la règle spatiale height:auto ci-dessous
+   (ligne ~340) — spécificité supérieure pour la contraindre dans la barre. */
+:host-context(app-root.ty-center-space) .shell-term-bar .panel--in-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100% !important;
+  min-height: 0;
+  overflow: hidden !important;
+}
+
+.shell-term-bar .shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  max-height: 100%;
+}
+
+.shell-term-bar .shell-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 179, 64, 0.55) rgba(10, 18, 32, 0.55);
+}
+
+.shell-term-bar .shell-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.shell-term-bar .shell-body::-webkit-scrollbar-track {
+  background: rgba(10, 18, 32, 0.55);
+  border-left: 1px solid rgba(217, 179, 64, 0.18);
+}
+
+.shell-term-bar .shell-body::-webkit-scrollbar-thumb {
+  background: rgba(217, 179, 64, 0.5);
+  border-radius: 999px;
+  border: 2px solid rgba(10, 18, 32, 0.55);
+}
+
+.shell-term-bar .shell-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 179, 64, 0.8);
+}
+
+.shell-term-bar__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.85rem;
+  min-width: 0;
+  padding-right: 2.2rem;
+  font-size: 0.78rem;
+  line-height: 1.15;
+}
+
 /* Panels inside shells keep readable content — no inner scroll */
 :host .panel--in-shell {
   min-height: 0;

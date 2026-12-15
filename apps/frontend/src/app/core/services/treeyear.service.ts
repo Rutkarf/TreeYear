@@ -472,14 +472,4 @@ export class TreeYearService {
   peekSlots(n = 6): SlotBlock[] {
     return this.slots().slice(0, n);
   }
-
-  /** Map current slot onto the 11 stair landings (home ≈ mid). */
-  stairIndexForCurrent(stepCount = 11): number {
-    const slot = this.currentSlot();
-    if (!slot) return Math.floor(stepCount / 2);
-    const home = Math.floor(stepCount / 2);
-    const idx = Math.min(11, Math.max(0, slot.block_index));
-    // fold hour block (0..11) into stair neighborhood around home
-    return Math.min(stepCount - 1, Math.max(0, home + (idx - 5)));
-  }
 }

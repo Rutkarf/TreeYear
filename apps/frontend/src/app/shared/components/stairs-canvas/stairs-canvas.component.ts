@@ -15,6 +15,7 @@ import {
 import { CommonModule } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TreeYearService } from '../../../core/services/treeyear.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { BlockHistory, blockHistory } from '../../minute-block';
@@ -38,9 +39,11 @@ import {
   SLOTS_PER_DAY,
   currentSlotIndex,
   parisDayKey,
+  reliefHeightAtWorld,
   slotIdFor,
   slotIndexFromCell,
   slotInfo,
+  slotReliefHeightM,
   slotToWorld,
   worldToSlot,
 } from '../../day-map-layout';
@@ -58,14 +61,13 @@ import { StarConquestJarvisService } from '../../../star-conquest/star-conquest-
 
 export interface SpatialNode {
   id: string;
-  kind: 'step' | 'minotor' | 'ring' | 'light' | 'ground' | 'beacon' | 'dust' | 'block' | 'jarvis';
+  kind: 'minotor' | 'ring' | 'light' | 'ground' | 'beacon' | 'dust' | 'block' | 'jarvis';
   label: string;
   meta: string;
   index?: number;
   history?: BlockHistory;
 }
 
-type StepTone = 'past' | 'now' | 'next';
 type BuildPiece = 'floor' | 'wall' | 'stair' | 'pyramid';
 
 const BUILD_PIECES: BuildPiece[] = ['floor', 'wall', 'stair', 'pyramid'];
@@ -148,8 +150,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private nodeMap = new Map<string, { obj: THREE.Object3D; node: SpatialNode }>();
   private focusTarget = new THREE.Vector3(-0.15, 0.15, -0.85);
   private focusCam = new THREE.Vector3(-3.1, 2.4, 4.8);
-  private steps: THREE.Mesh[] = [];
-  private stepTones: StepTone[] = [];
   private mino?: THREE.Group;
   /** Dernière chimère montée sur le PillzBot, pour ne pas reconstruire à chaque frame. */
   private chimeraKey = '';
@@ -200,8 +200,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
   })();
   private glow?: THREE.PointLight;
-  private current = 4;
-  private home = 4;
   private disposed = false;
   /** Integrated GPU / ≤4 cores / ≤4 GB / data-saver: drop shadows, tokens, and blur. */
   private readonly lite = isLowPerf;
@@ -242,11 +240,31 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private ground?: THREE.Mesh;
   /** Instanced day-map slabs (288 × 5mn) — repainted on minute/claim change and when the OVNI crosses a tile. */
   private dayTiles?: THREE.InstancedMesh;
+  /** Étiquettes HH:MM fusionnées (4 sommets par carreau, dans l'ordre des slots) — leurs Y suivent la respiration à ~30 Hz. */
+  private dayLabels?: THREE.Mesh;
+  /** Horloge de la vague des carreaux (secondes, posée chaque frame de la boucle animate). */
+  private waveTime = 0;
+  /** Accumulateur du rafraîchissement vague à ~30 Hz (le souffle est lent : 60 Hz est du gaspillage CPU). */
+  private waveUpdateAcc = 0;
+  /** Cache monde par slot (rempli une fois) : la boucle vague ne doit pas allouer d'objet par slot. */
+  private readonly dayTileWorldX = new Float32Array(SLOTS_PER_DAY);
+  private readonly dayTileWorldZ = new Float32Array(SLOTS_PER_DAY);
+  private dayTileWorldReady = false;
   private readonly dayTileDummy = new THREE.Object3D();
   private readonly dayTileColor = new THREE.Color();
   private dayNowSlot = -1;
   /** Slot exact sous l'O.V.N.I. (sa case est OR) ; -1 = hors carte / pas encore posé. */
   private dayOvniSlot = -1;
+  /** Élévation au double-clic : hauteur bonus (m) du carreau surélevé. */
+  private readonly tileElevationM = 0.45;
+  private elevSlot = -1;
+  private elevFromM = 0;
+  private elevStartS = 0;
+  private prevElevSlot = -1;
+  private prevElevFromM = 0;
+  private prevElevStartS = 0;
+  /** Slot de spawn : référence « home » de l'historique (ex-palier central, transféré aux carreaux). */
+  private homeSlot = -1;
   private seenGotoSeq = 0;
   private dayClockAcc = 0;
   /** Slots of today already claimed on the backend (`m4t3r_claimed`). */
@@ -290,9 +308,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1.42);
   private readonly groundHit = new THREE.Vector3();
   private minoFree = false;
-  /** Stays on the gold coin until the player walks or picks a stair. */
+  /** Stays on the gold coin until the player walks. */
   private atPickup = true;
-  private stairCarry = 0;
   private jumpVel = 0;
   private grounded = true;
 
@@ -331,7 +348,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       const slot = this.ty.currentSlot();
       const claimedToday = this.ty.claimedToday();
-      if (!this.steps.length) return;
+      if (!this.dayTiles) return;
       if (!slot) {
         this.slotHud.set('Slot · —');
         this.lastSlotDialogueKey = '';
@@ -349,8 +366,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         this.lastSlotDialogueKey = dialogueKey;
         this.spatialBus.say([`$ ${line}`]);
       }
-      const idx = this.ty.stairIndexForCurrent(this.steps.length);
-      if (idx !== this.current) this.occupy(idx);
       this.paintClaimGlow(!!slot.m4t3r_claimed || slot.status === 'done');
     });
     // Slots claimés du jour (backend) → pièces cachées + dalles marquées.
@@ -452,38 +467,40 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.timer.dispose();
   }
 
+  /**
+   * Navigation de palier en palier, transférée aux carreaux : avance/
+   * recule d'un slot (5 mn) et marche le PillzBot vers son centre.
+   * L'arrivée sur le carreau (refreshOvniTileColors → occupyTile)
+   * applique les tons past/now/next et l'historique du bloc.
+   */
   focusNext(dir: 1 | -1) {
-    this.occupy(this.current + dir);
+    const from = this.dayOvniSlot >= 0 ? this.dayOvniSlot : this.dayNowSlot >= 0 ? this.dayNowSlot : 0;
+    const target = Math.min(SLOTS_PER_DAY - 1, Math.max(0, from + dir));
+    if (target === from && this.dayOvniSlot >= 0) return;
+    const { x, z } = slotToWorld(target);
+    this.setMoveTarget(x, TY_GROUND_Y + slotReliefHeightM(target, this.waveTime) + 0.14, z);
   }
 
-  /** Place PillzBot on a landing. Gold = current floor, gray = past socle. */
-  occupy(index: number) {
-    if (!this.steps.length) return;
-    const next = Math.min(Math.max(index, 0), this.steps.length - 1);
-    const moved = next !== this.current;
-    this.current = next;
-    if (!this.moveInput.active && !this.atPickup) this.minoFree = false;
-    this.paintSteps();
-    const history = blockHistory(next - this.home, next + 1);
+  /**
+   * Effet/logique des anciennes marches centrales, appliqués au carreau
+   * que l'O.V.N.I. vient d'occuper : historique 5+1 du bloc (offset
+   * depuis le slot de spawn), hint du palier-carreau et dialogue des
+   * minutes. Les tons sont repeints par repaintDayTiles (or/baltique/
+   * granit) et la montée est le relief même du floor (+1 cm/slot).
+   */
+  private occupyTile(slot: number) {
+    if (slot < 0) return;
+    if (this.homeSlot < 0) this.homeSlot = slot;
+    const history = blockHistory(slot - this.homeSlot, slot + 1);
     this.history.set(history);
-    const entry = this.nodeMap.get(`step-${next}`);
-    if (entry) {
-      const node = { ...entry.node, history };
-      entry.node = node;
-      this.selectObject(entry.obj, node, moved && !this.atPickup);
-    }
+    const info = slotInfo(slot);
     const live = history.minutes.find((minute) => minute.state === 'in progress');
     this.hint.set(
-      `Step ${next + 1} · ${history.hour}h block ${history.block + 1}/12 · ${live ? live.from + ' in progress' : '5 minutes'}`,
+      `Carreau ${slot + 1}/288 · ${info.hour}h bloc ${info.sub + 1}/12 · ${info.start} · relief +${slot} cm · ${live ? live.from + ' in progress' : '5 minutes'}`,
     );
-    // Bulle verbale → `$ dialogue` du shell Ubuntu : détail des minutes du palier.
-    if (moved) {
-      this.spatialBus.say(
-        history.minutes.map(
-          (m) => `$ min ${m.n} · ${m.from}–${m.to} · ${m.role} · ${m.state}`,
-        ),
-      );
-    }
+    this.spatialBus.say(
+      history.minutes.map((m) => `$ min ${m.n} · ${m.from}–${m.to} · ${m.role} · ${m.state}`),
+    );
   }
 
   resetView() {
@@ -515,13 +532,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const { x: spawnX, z: spawnZ } = slotToWorld(0);
     this.clearMoveTarget();
     this.gridMove = null;
-    this.mino.position.set(spawnX, TY_GROUND_Y + FOOT_Y, spawnZ);
+    this.mino.position.set(spawnX, TY_GROUND_Y + reliefHeightAtWorld(spawnX, spawnZ, this.waveTime) + FOOT_Y, spawnZ);
     // Cadrage du bloc 0 : on translate le cadrage overview posé par
     // resetView (focusCam/focusTarget + flying) du centre de carte
     // vers le bloc 0 — sinon l'O.V.N.I. reposé dans le coin partirait
     // hors champ. En chase incarnée, applyIncarnateChaseCam suit déjà
     // le bot reposé.
-    const dy = TY_GROUND_Y + FOOT_Y + 0.4 - this.focusTarget.y;
+    const dy =
+      TY_GROUND_Y + reliefHeightAtWorld(spawnX, spawnZ, this.waveTime) + FOOT_Y + 0.4 - this.focusTarget.y;
     const dx = spawnX - this.focusTarget.x;
     const dz = spawnZ - this.focusTarget.z;
     this.focusTarget.x += dx;
@@ -530,7 +548,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.focusCam.x += dx;
     this.focusCam.y += dy;
     this.focusCam.z += dz;
-    this.hint.set('Reset Spatial · OVNI sur le bloc 0 (00:00–00:05)');
     this.mino.rotation.y = Math.PI;
     this.mino.scale.set(1, 1, 1);
     this.minoFree = true;
@@ -539,7 +556,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.grounded = true;
     this.aimYaw = Math.PI;
     // Le bloc 0 passe OR (suivant baltique, précédent — slot 287 — granit).
+    // occupyTile (historique du carreau) tourne ici : le hint du reset,
+    // plus spécifique, est posé après pour ne pas être écrasé.
     this.refreshOvniTileColors(true);
+    this.hint.set('Reset Spatial · OVNI sur le bloc 0 (00:00–00:05)');
     // Pas de ramassage de jetons fantôme entre l'ancienne et la nouvelle position.
     this.collectX = Number.NaN;
     this.collectZ = Number.NaN;
@@ -553,7 +573,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const { x, z } = slotToWorld(wrapped);
     this.clearMoveTarget();
     this.gridMove = null;
-    this.mino.position.set(x, TY_GROUND_Y + FOOT_Y, z);
+    this.mino.position.set(x, TY_GROUND_Y + reliefHeightAtWorld(x, z, this.waveTime) + FOOT_Y, z);
     this.mino.rotation.y = Math.PI;
     this.mino.scale.set(1, 1, 1);
     this.minoFree = true;
@@ -712,10 +732,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.hint.set('Block broken · Minecraft break');
       return;
     }
-    const stepHit = this.nearestStepToGhost();
-    if (stepHit != null) {
-      this.cycleStepTone(stepHit);
-    }
   }
 
   private init() {
@@ -802,9 +818,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
     /*
       Day map (see day-map-layout): 1 map = 24 h, 288 small tiles of 5 mn
-      grouped in 24 large tiles of 1 h. Slab tops sit at TY_GROUND_Y so
-      groundYAt()/physics are unchanged; the dark base plane below shows
-      through the gaps as joints.
+      grouped in 24 large tiles of 1 h. Relief mosaïque : chaque carreau
+      est +1 cm plus haut que le précédent (est/sud), les slabs reposent
+      tous sur le même socle (plan de base) et groundYAt() suit le sommet
+      du carreau sous le bot ; le plan sombre de base montre dans les joints.
     */
     this.dayNowSlot = currentSlotIndex();
     const ground = new THREE.Mesh(
@@ -822,13 +839,15 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       id: 'ground',
       kind: 'ground',
       label: 'Carte du jour · 24 h',
-      meta: `288 carreaux de 5mn · 24 carreaux d'1h · cliquez un carreau`,
+      meta: `288 carreaux de 5mn en relief (+1 cm/carreau) · 24 carreaux d'1h · cliquez un carreau`,
     });
 
     // Instanced slabs — one per 5mn slot, per-instance colour by state.
+    // Géométrie unitaire en Y : l'épaisseur de chaque instance (repaintDayTiles)
+    // descend jusqu'au socle commun, le sommet suit le relief du carreau.
     const slabGeo = new THREE.BoxGeometry(
       DAY_CELL_SIZE * 0.94,
-      0.07,
+      1,
       DAY_CELL_SIZE * 0.94,
     );
     const slabMat = new THREE.MeshStandardMaterial({
@@ -850,8 +869,32 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.repaintDayTiles();
 
     // Hour labels + large-tile borders, drawn on a transparent overlay.
+    // Relief mosaïque oblige : un plan plat traverserait les carreaux
+    // hauts. Chaque étiquette est donc un petit plan posé sur le sommet
+    // de son carreau (+1,5 cm), UV découpées dans la texture atlas de la
+    // carte, le tout fusionné en un seul mesh (1 draw call).
+    const labelGeos: THREE.BufferGeometry[] = [];
+    for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
+      const info = slotInfo(slot);
+      const { x, z } = slotToWorld(slot);
+      const g = new THREE.PlaneGeometry(DAY_CELL_SIZE, DAY_CELL_SIZE);
+      const uv = g.getAttribute('uv');
+      for (let vi = 0; vi < uv.count; vi++) {
+        uv.setXY(
+          vi,
+          (info.col + uv.getX(vi)) / MAP_COLS,
+          1 - (info.row + 1) / MAP_ROWS + uv.getY(vi) / MAP_ROWS,
+        );
+      }
+      uv.needsUpdate = true;
+      g.rotateX(-Math.PI / 2);
+      g.translate(x, TY_GROUND_Y + slotReliefHeightM(slot) + 0.015, z);
+      labelGeos.push(g);
+    }
+    const labelsGeo = mergeGeometries(labelGeos) ?? new THREE.BufferGeometry();
+    for (const g of labelGeos) g.dispose();
     const labels = new THREE.Mesh(
-      new THREE.PlaneGeometry(MAP_WIDTH, MAP_HEIGHT, 1, 1),
+      labelsGeo,
       new THREE.MeshBasicMaterial({
         map: this.makeDayLabelsTexture(),
         transparent: true,
@@ -859,10 +902,13 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
         depthWrite: false,
       }),
     );
-    labels.rotation.x = -Math.PI / 2;
-    labels.position.y = TY_GROUND_Y + 0.01;
+    labels.name = 'day-labels';
     labels.renderOrder = 1;
+    // Les Y bougent chaque frame (vague) : la sphère englobante initiale
+    // ne doit pas décider de la visibilité.
+    labels.frustumCulled = false;
     labels.raycast = () => {};
+    this.dayLabels = labels;
     scene.add(labels);
 
     // Curseur de case : carreau doré qui illumine la case devant PillzBot.
@@ -911,55 +957,10 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       `R4V3token ×${this.r4v3Tokens.tokenCount()} · carte 24h · C first view · * clavier · Espace saute · B build`,
     );
 
-    const N = this.compact ? 8 : 11;
-    this.current = this.compact ? 3 : 4;
-    this.home = this.current;
-
-    for (let i = 0; i < N; i++) {
-      const tone: StepTone = i < this.current ? 'past' : i === this.current ? 'now' : 'next';
-      this.stepTones.push(tone);
-      const geo = new THREE.BoxGeometry(1.48, 0.28, 1.22);
-      const mat = (this.mats[tone] as THREE.MeshStandardMaterial).clone();
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(i * 0.54 - 2.45, i * 0.38 - 1.18, -i * 0.34);
-      mesh.name = `step-${i}`;
-      mesh.userData['pick'] = true;
-      mesh.userData['tone'] = tone;
-      mesh.castShadow = !this.lite;
-      mesh.receiveShadow = !this.lite;
-      scene.add(mesh);
-      this.steps.push(mesh);
-      this.registerPick(mesh, {
-        id: mesh.name,
-        kind: 'step',
-        index: i,
-        label: `Marche ${i + 1}`,
-        meta: this.stepMeta(i, tone),
-      });
-      const edge = new THREE.LineSegments(
-        new THREE.EdgesGeometry(geo),
-        new THREE.LineBasicMaterial({
-          color: 0xffffff,
-          transparent: true,
-          opacity: tone === 'now' ? 0.45 : 0.1,
-        }),
-      );
-      mesh.add(edge);
-
-    }
-
-    // Coins under the stair footprint stay hidden (tiles remain visible).
-    {
-      const masked = new Set<number>();
-      for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
-        const { x, z } = slotToWorld(slot);
-        const under = this.steps.some(
-          (s) => Math.abs(x - s.position.x) < 0.85 && Math.abs(z - s.position.z) < 0.72,
-        );
-        if (under) masked.add(slot);
-      }
-      this.r4v3Tokens.setMaskedSlots(masked);
-    }
+    // Plus de marches centrales : l'escalier 5+1 est devenu le relief
+    // du floor lui-même — chaque carreau monte de 1 cm par slot, chaque
+    // carré d'1 h démarre 12 cm plus haut (voir day-map-layout). Le
+    // centre de la carte est libre : aucun jeton n'est masqué.
 
     const body = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.18, 0.36, this.lite ? 3 : 8, this.lite ? 6 : 16),
@@ -1008,13 +1009,14 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.buildMicGraft(pillzPivot);
     mino.name = 'minotor';
     this.mino = mino;
-    const cur = this.steps[this.current];
-    // Spawn = current-time slot (nearest free tile if it falls under the stairs).
+    // Spawn = current-time slot (centre libre : plus de marches à éviter).
     const pickup = this.r4v3Tokens.spawnCell() ?? this.r4v3Tokens.pickupCell();
-    const spawnX = pickup?.x ?? cur.position.x;
-    const spawnZ = pickup?.z ?? cur.position.z;
-    const spawnY = TY_GROUND_Y + FOOT_Y;
-    mino.position.set(spawnX - 0.42, spawnY, spawnZ);
+    const fallback = slotToWorld(0);
+    const spawnX = pickup?.x ?? fallback.x;
+    const spawnZ = pickup?.z ?? fallback.z;
+    const footX = spawnX - 0.42;
+    const spawnY = TY_GROUND_Y + reliefHeightAtWorld(footX, spawnZ, this.waveTime) + FOOT_Y;
+    mino.position.set(footX, spawnY, spawnZ);
     mino.rotation.y = Math.PI;
     this.minoFree = true;
     scene.add(mino);
@@ -1124,6 +1126,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.timer.update();
       const dt = Math.min(0.05, this.timer.getDelta());
       const t = this.timer.getElapsed();
+      this.waveTime = t;
       this.placeCooldown = Math.max(0, this.placeCooldown - dt);
 
       this.mergeControlInputs();
@@ -1136,7 +1139,16 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.updateGridCursor(t);
       this.harvestTokens();
       this.refreshOvniTileColors();
-      this.r4v3Tokens.tick(dt);
+      // Respiration « mer » : slabs + étiquettes montent/descendent, jetons
+      // synchronisés sur la même horloge. Souffle lent (16 s) : ~30 Hz suffit
+      // et divise par deux le coût CPU de la vague (le bot, lui, suit l'horloge
+      // continue via groundYAt — écart max ~5 mm, invisible).
+      this.waveUpdateAcc += dt;
+      if (this.waveUpdateAcc >= 1 / 30) {
+        this.waveUpdateAcc = 0;
+        this.updateDayTileHeights(t);
+      }
+      this.r4v3Tokens.tick(dt, t);
       this.refreshDayClockIfNeeded(dt);
       this.applyPillzCelebration(dt);
       this.applyMicPulse(t);
@@ -1156,19 +1168,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
           this.glow.color.copy(this.pillzAccentColor);
         } else {
           this.glow.color.setHex(boosting ? 0xff6040 : this.NOW);
-        }
-      }
-      for (let i = 0; i < this.steps.length; i++) {
-        const step = this.steps[i];
-        const baseY = i * 0.38 - 1.18;
-        if (i > this.current) {
-          step.position.y = baseY + 0.12 + Math.sin(t * 1.4 + i) * 0.05;
-        } else {
-          step.position.y = baseY;
-        }
-        if (!this.lite && this.stepTones[i] === 'now') {
-          const mat = step.material as THREE.MeshStandardMaterial;
-          mat.emissiveIntensity = 0.16 + Math.sin(t * 2.5) * 0.08;
         }
       }
       if (this.camera && this.controls) {
@@ -1206,11 +1205,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.resumeFrame = animate;
     document.addEventListener('visibilitychange', this.onVis);
     animate();
-  }
-
-  private stepMeta(i: number, tone: StepTone) {
-    const kind = tone === 'past' ? 'past' : tone === 'now' ? 'now' : 'soon';
-    return `SLOT_BLOCK · ${kind} · band ${tone === 'now' ? 'RESURGENCES' : '—'} · #${i}`;
   }
 
   private registerPick(obj: THREE.Object3D, node: SpatialNode) {
@@ -1260,13 +1254,15 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   private repaintDayTiles(): void {
     const tiles = this.dayTiles;
     if (!tiles) return;
+    this.ensureDayTileWorldCache();
     const now = this.dayNowSlot >= 0 ? this.dayNowSlot : currentSlotIndex();
     const ovni = this.dayOvniSlot;
     const next = ovni >= 0 ? (ovni + 1) % SLOTS_PER_DAY : -1;
     const prev = ovni >= 0 ? (ovni - 1 + SLOTS_PER_DAY) % SLOTS_PER_DAY : -1;
     for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
       const info = slotInfo(slot);
-      const { x, z } = slotToWorld(slot);
+      const x = this.dayTileWorldX[slot];
+      const z = this.dayTileWorldZ[slot];
       let hex: number;
       if (slot === ovni) hex = this.NOW;
       else if (slot === next) hex = this.BALTIC;
@@ -1276,14 +1272,70 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       else hex = (info.grandCol + info.grandRow) % 2 === 0 ? 0x16456f : 0x146b76;
       this.dayTileColor.setHex(hex);
       tiles.setColorAt(slot, this.dayTileColor);
-      this.dayTileDummy.position.set(x, TY_GROUND_Y - 0.035, z);
+      // Relief mosaïque animé (vague) : sommet = TY_GROUND_Y + relief du
+      // carreau au temps courant, base commune au socle (TY_GROUND_Y − 0,07)
+      // — le slab est plein, jamais flottant.
+      const thick = 0.07 + slotReliefHeightM(slot, this.waveTime) + this.elevationOffsetM(slot, this.waveTime);
+      this.dayTileDummy.position.set(x, TY_GROUND_Y - 0.07 + thick / 2, z);
       this.dayTileDummy.rotation.set(0, 0, 0);
-      this.dayTileDummy.scale.set(1, 1, 1);
+      this.dayTileDummy.scale.set(1, thick, 1);
       this.dayTileDummy.updateMatrix();
       tiles.setMatrixAt(slot, this.dayTileDummy.matrix);
     }
     tiles.instanceMatrix.needsUpdate = true;
     if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
+  }
+
+  /** Remplit le cache monde par slot une seule fois (zéro allocation ensuite). */
+  private ensureDayTileWorldCache(): void {
+    if (this.dayTileWorldReady) return;
+    for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
+      const { x, z } = slotToWorld(slot);
+      this.dayTileWorldX[slot] = x;
+      this.dayTileWorldZ[slot] = z;
+    }
+    this.dayTileWorldReady = true;
+  }
+
+  /**
+   * Respiration des carreaux (appelée à ~30 Hz depuis animate) : les
+   * 288 slabs montent/descendent (épaisseur jusqu'au socle commun) et
+   * les étiquettes fusionnées suivent le sommet de leur carreau.
+   * Une seule hauteur calculée par slot, appliquée aux deux.
+   */
+  private updateDayTileHeights(timeSeconds: number): void {
+    this.waveTime = timeSeconds;
+    this.ensureDayTileWorldCache();
+    const tiles = this.dayTiles;
+    const labels = this.dayLabels;
+    const pos = labels
+      ? (labels.geometry.getAttribute('position') as THREE.BufferAttribute)
+      : null;
+    for (let slot = 0; slot < SLOTS_PER_DAY; slot++) {
+      const relief = slotReliefHeightM(slot, timeSeconds) + this.elevationOffsetM(slot, timeSeconds);
+      if (tiles) {
+        const thick = 0.07 + relief;
+        this.dayTileDummy.position.set(
+          this.dayTileWorldX[slot],
+          TY_GROUND_Y - 0.07 + thick / 2,
+          this.dayTileWorldZ[slot],
+        );
+        this.dayTileDummy.rotation.set(0, 0, 0);
+        this.dayTileDummy.scale.set(1, thick, 1);
+        this.dayTileDummy.updateMatrix();
+        tiles.setMatrixAt(slot, this.dayTileDummy.matrix);
+      }
+      if (pos) {
+        // Géométries fusionnées dans l'ordre des slots, 4 sommets par carreau.
+        const y = TY_GROUND_Y + relief + 0.015;
+        pos.setY(slot * 4, y);
+        pos.setY(slot * 4 + 1, y);
+        pos.setY(slot * 4 + 2, y);
+        pos.setY(slot * 4 + 3, y);
+      }
+    }
+    if (tiles) tiles.instanceMatrix.needsUpdate = true;
+    if (pos) pos.needsUpdate = true;
   }
 
   /** Slot exact sous l'O.V.N.I. d'après sa position XZ, -1 hors carte. */
@@ -1304,6 +1356,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     // Grounding Jarvis : le slot exact de l'OVNI est publié en continu.
     this.spatialBus.ovniSlot.set(slot >= 0 ? slot : null);
     this.repaintDayTiles();
+    // Palier occupé = carreau occupé : historique + hint du bloc (ex-marches).
+    this.occupyTile(slot);
   }
 
   /** Minute tick: recompute the current slot and repaint (no teleport). */
@@ -1526,7 +1580,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     if (ev.button !== 0 || !this.pointerDown) return;
     const dx = Math.abs(ev.clientX - this.pointerDown.x);
     const dy = Math.abs(ev.clientY - this.pointerDown.y);
-    const alt = this.pointerDown.alt;
     this.pointerDown = null;
     if (dx > 7 || dy > 7) return;
     if (this.inOuterBorder(ev)) {
@@ -1562,19 +1615,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       const point = this.raycastGround(ev);
       const slotNode = point ? this.daySlotNodeAt(point.x, point.z) : null;
       this.selectObject(entry.obj, slotNode ?? entry.node, false);
-      return;
-    }
-    if (alt && entry.node.kind === 'step' && entry.node.index != null) {
-      this.cycleStepTone(entry.node.index);
-      return;
-    }
-    if (
-      entry.node.kind === 'step' &&
-      entry.node.index != null &&
-      !alt
-    ) {
-      const step = this.steps[entry.node.index];
-      this.setMoveTarget(step.position.x, step.position.y + 0.14, step.position.z, entry.node.index);
       return;
     }
     if (entry.node.kind === 'block') {
@@ -1696,14 +1736,29 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     const entry = this.nodeMap.get(name);
     if (!entry) return;
     if (entry.node.kind === 'jarvis') {
-      // Les deux clics simples ont déjà basculé Jarvis : juste sélectionner.
+      // Les deux clics simples ont déjà basculé Jarvis : sélectionner +
+      // surélever le carreau de l'O.V.N.I. avec son frametime.
       this.selectObject(entry.obj, entry.node, false);
+      this.raiseOvniTileFrametime();
       return;
     }
     const point = entry.node.kind === 'ground' ? this.raycastGround(ev) : null;
     const slotNode = point ? this.daySlotNodeAt(point.x, point.z) : null;
     this.selectObject(entry.obj, slotNode ?? entry.node, true);
-    if (entry.node.kind === 'ground') return;
+    if (entry.node.kind === 'ground') {
+      // Double-clic sur un carreau du floor : il se surélève, frametime affiché.
+      if (slotNode && slotNode.index != null && slotNode.index >= 0) {
+        this.raiseSlotTile(slotNode.index);
+        this.showFrametime(slotNode.index);
+      }
+      return;
+    }
+    if (entry.node.kind === 'minotor') {
+      // Double-clic sur l'O.V.N.I. du floor : son carreau se surélève,
+      // frametime affiché — pas d'ouverture du détail dans ce geste.
+      this.raiseOvniTileFrametime();
+      return;
+    }
     this.openDetail.emit(entry.node);
   };
 
@@ -1863,13 +1918,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       } else if (m.userData['ei'] != null) {
         m.emissiveIntensity = m.userData['ei'] as number;
       }
-    }
-  }
-
-  private paintSteps() {
-    for (let i = 0; i < this.steps.length; i++) {
-      const tone: StepTone = i < this.current ? 'past' : i === this.current ? 'now' : 'next';
-      if (this.stepTones[i] !== tone) this.paintStep(i, tone);
     }
   }
 
@@ -2256,47 +2304,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  private paintStep(index: number, tone: StepTone) {
-    this.stepTones[index] = tone;
-    const mesh = this.steps[index];
-    const old = mesh.material as THREE.MeshStandardMaterial;
-    const neu = (this.mats[tone] as THREE.MeshStandardMaterial).clone();
-    mesh.material = neu;
-    old.dispose();
-    mesh.userData['tone'] = tone;
-    const node: SpatialNode = {
-      id: `step-${index}`,
-      kind: 'step',
-      index,
-      label: `Palier ${index + 1}`,
-      meta: this.stepMeta(index, tone),
-    };
-    this.nodeMap.set(node.id, { obj: mesh, node });
-  }
-
-  private cycleStepTone(index: number) {
-    const order: StepTone[] = ['past', 'now', 'next'];
-    const cur = this.stepTones[index];
-    const next = order[(order.indexOf(cur) + 1) % order.length];
-    this.stepTones[index] = next;
-    const mesh = this.steps[index];
-    const old = mesh.material as THREE.MeshStandardMaterial;
-    const neu = (this.mats[next] as THREE.MeshStandardMaterial).clone();
-    mesh.material = neu;
-    old.dispose();
-    mesh.userData['tone'] = next;
-    const node: SpatialNode = {
-      id: `step-${index}`,
-      kind: 'step',
-      index,
-      label: `Marche ${index + 1}`,
-      meta: this.stepMeta(index, next) + ' · edited',
-    };
-    this.nodeMap.set(node.id, { obj: mesh, node });
-    this.selectObject(mesh, node, true);
-    this.hint.set(`Edited · ${node.meta}`);
-  }
-
   private isTypingTarget(target: EventTarget | null): boolean {
     const el = target as HTMLElement | null;
     return !!(
@@ -2604,17 +2611,17 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, camera);
 
-    // Prefer mesh hits (steps / ground / blocks)
+    // Prefer mesh hits (ground / blocks)
     const hits = this.raycaster.intersectObjects(
-      [...this.steps, ...this.userBlocks.values(), ...(this.nodeMap.get('ground') ? [this.nodeMap.get('ground')!.obj] : [])],
+      [...this.userBlocks.values(), ...(this.nodeMap.get('ground') ? [this.nodeMap.get('ground')!.obj] : [])],
       true,
     );
     for (const h of hits) {
       return h.point.clone();
     }
 
-    // Fallback infinite plane at ground height
-    const y = this.steps[this.current]?.position.y ?? -1.42;
+    // Fallback infinite plane at base ground height
+    const y = TY_GROUND_Y;
     this.groundPlane.constant = -y;
     if (this.raycaster.ray.intersectPlane(this.groundPlane, this.groundHit)) {
       return this.groundHit.clone();
@@ -2622,19 +2629,12 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     return null;
   }
 
-  private setMoveTarget(x: number, y: number, z: number, stepIndex?: number) {
+  private setMoveTarget(x: number, y: number, z: number) {
     this.gridMove = null;
     const gy = this.groundYAt(x, z);
     this.moveTarget = new THREE.Vector3(x, Math.max(y, gy + 0.14), z);
     this.minoFree = true;
     this.atPickup = false;
-    if (stepIndex != null) {
-      // Soft occupy for HUD without snapping body yet
-      if (stepIndex !== this.current) {
-        this.current = stepIndex;
-        this.paintSteps();
-      }
-    }
     this.hint.set('Positionnement · PillzBot en route');
   }
 
@@ -2750,7 +2750,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.mino.position.x = target.x;
       this.mino.position.z = target.z;
       this.clearMoveTarget();
-      if (this.grounded) this.snapToNearestStepIfClose();
       this.hint.set('Position atteinte · sticks / WASD / pad · Espace saute');
       return;
     }
@@ -3019,8 +3018,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
   }
 
   private applyMoveStick(dt: number, t: number) {
-    if (!this.mino || !this.camera || !this.steps[this.current]) return;
-    const base = this.steps[this.current];
+    if (!this.mino || !this.camera) return;
     const move = this.moveInput;
 
     // Case-par-case : le stick/le pad ne reprennent la main qu'en bougeant.
@@ -3030,20 +3028,11 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
 
     if (!move.active || move.magnitude < MOVE_DEAD) {
-      if (this.moveTarget) {
-        this.stairCarry = 0;
-        return;
-      }
-      if (!this.minoFree) {
-        this.mino.position.x = THREE.MathUtils.lerp(this.mino.position.x, base.position.x, 0.1);
-        this.mino.position.z = THREE.MathUtils.lerp(this.mino.position.z, base.position.z, 0.1);
-        if (this.grounded) {
-          this.mino.rotation.y = Math.sin(t * 0.9) * 0.22;
-        }
-      } else if (this.grounded) {
-        this.snapToNearestStepIfClose();
-      }
-      this.stairCarry = 0;
+      if (this.moveTarget) return;
+      // Au repos sur son carreau : léger sway, aucun rappel vers un palier
+      // (les marches centrales ont disparu — le carreau courant fait foi,
+      // géré par refreshOvniTileColors/occupyTile chaque frame).
+      void t;
       return;
     }
 
@@ -3069,19 +3058,8 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       this.aimYaw = this.mino.rotation.y;
     }
 
-    // Stair axis snap: accumulate along staircase diagonal when stick aligns
-    const stairDir = new THREE.Vector3(0.54, 0, -0.34).normalize();
-    const along = this.moveTmp.clone().normalize().dot(stairDir);
-    this.stairCarry += along * move.magnitude * dt;
-    if (this.stairCarry > 0.55) {
-      this.stairCarry = 0;
-      this.occupy(this.current + 1);
-      this.minoFree = false;
-    } else if (this.stairCarry < -0.55) {
-      this.stairCarry = 0;
-      this.occupy(this.current - 1);
-      this.minoFree = false;
-    }
+    // En marchant, le passage de carreau en carreau déclenche
+    // occupyTile (tons + historique) via refreshOvniTileColors.
 
     // Fortnite-style auto place while sprinting in build mode
     if (this.modifyMode() && move.magnitude > 0.82 && this.placeCooldown <= 0) {
@@ -3089,19 +3067,59 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Bonus de hauteur (m) d'un slot surélevé au temps waveTime (ease-out 600 ms). */
+  private elevationOffsetM(slot: number, nowS: number): number {
+    const ease = (t01: number) => {
+      const t = Math.min(1, Math.max(0, t01));
+      return 1 - Math.pow(1 - t, 3);
+    };
+    if (slot === this.elevSlot) {
+      return this.elevFromM + (this.tileElevationM - this.elevFromM) * ease((nowS - this.elevStartS) / 0.6);
+    }
+    if (slot === this.prevElevSlot) {
+      return this.prevElevFromM * (1 - ease((nowS - this.prevElevStartS) / 0.6));
+    }
+    return 0;
+  }
+
+  /** Surélève un carreau (double-clic) : le précédent redescend en fondu. */
+  private raiseSlotTile(slot: number): void {
+    if (slot < 0) return;
+    const now = this.waveTime;
+    if (this.elevSlot >= 0 && this.elevSlot !== slot) {
+      this.prevElevSlot = this.elevSlot;
+      this.prevElevFromM = this.elevationOffsetM(this.elevSlot, now);
+      this.prevElevStartS = now;
+    }
+    this.elevFromM = this.elevationOffsetM(slot, now);
+    this.elevSlot = slot;
+    this.elevStartS = now;
+  }
+
+  /** Frametime du slot : HUD du floor + ligne dans le Shell (to-do list au sol). */
+  private showFrametime(slot: number): void {
+    const info = slotInfo(slot);
+    const ft = `${info.start}–${info.end}`;
+    this.hint.set(`Frametime · ${ft} · bloc ${slot + 1}/288 · ${info.hour}h bloc ${info.sub + 1}/12 · 5 minutes`);
+    this.spatialBus.say([`Frametime · ${ft} · bloc ${slot + 1}/288`]);
+  }
+
+  private raiseOvniTileFrametime(): void {
+    if (this.dayOvniSlot < 0) return;
+    this.raiseSlotTile(this.dayOvniSlot);
+    this.showFrametime(this.dayOvniSlot);
+  }
+
   private groundYAt(x: number, z: number): number {
     const reach = 0.82;
-    let bestY = TY_GROUND_Y;
+    // Sommet du carreau en relief sous ce point (hors carte : plan de base),
+    // bonus d'élévation au double-clic inclus pour que le jeton suive son carreau.
+    const slotUnder = worldToSlot(x, z);
+    let bestY =
+      TY_GROUND_Y +
+      reliefHeightAtWorld(x, z, this.waveTime) +
+      (slotUnder != null ? this.elevationOffsetM(slotUnder, this.waveTime) : 0);
     let best = reach * reach;
-    for (const step of this.steps) {
-      const dx = step.position.x - x;
-      const dz = step.position.z - z;
-      const d = dx * dx + dz * dz;
-      if (d < best) {
-        best = d;
-        bestY = step.position.y;
-      }
-    }
     for (const mesh of this.userBlocks.values()) {
       if (mesh.userData['piece'] === 'wall') continue;
       const dx = mesh.position.x - x;
@@ -3113,26 +3131,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
       }
     }
     return bestY;
-  }
-
-  private snapToNearestStepIfClose() {
-    if (!this.mino) return;
-    let best = -1;
-    let bestD = 0.55 * 0.55;
-    for (let i = 0; i < this.steps.length; i++) {
-      const s = this.steps[i];
-      const dx = s.position.x - this.mino.position.x;
-      const dz = s.position.z - this.mino.position.z;
-      const d = dx * dx + dz * dz;
-      if (d < bestD) {
-        bestD = d;
-        best = i;
-      }
-    }
-    if (best >= 0 && best !== this.current) {
-      this.occupy(best);
-      this.minoFree = false;
-    }
   }
 
   private updateGhost(t: number) {
@@ -3214,23 +3212,6 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.nodeMap.delete(mesh.name);
     const idx = this.pickables.indexOf(mesh);
     if (idx >= 0) this.pickables.splice(idx, 1);
-  }
-
-  private nearestStepToGhost(): number | null {
-    if (!this.ghost) return null;
-    let best = -1;
-    let bestD = GRID * GRID * 1.6;
-    for (let i = 0; i < this.steps.length; i++) {
-      const s = this.steps[i];
-      const dx = s.position.x - this.ghost.position.x;
-      const dz = s.position.z - this.ghost.position.z;
-      const d = dx * dx + dz * dz;
-      if (d < bestD) {
-        bestD = d;
-        best = i;
-      }
-    }
-    return best >= 0 ? best : null;
   }
 
   /**

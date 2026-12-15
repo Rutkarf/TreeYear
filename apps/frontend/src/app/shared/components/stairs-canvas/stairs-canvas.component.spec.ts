@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import * as THREE from 'three';
-import { SLOTS_PER_DAY, slotInfo, slotToWorld } from '../../day-map-layout';
+import { SLOTS_PER_DAY, slotInfo, slotReliefHeightM, slotToWorld } from '../../day-map-layout';
 import { R4v3TokenField, TY_GROUND_Y } from './r4v3-token-field';
 import { StairsCanvasComponent } from './stairs-canvas.component';
 
@@ -19,9 +19,14 @@ interface StairsPrivates {
   focusTarget: THREE.Vector3;
   collectX: number;
   collectZ: number;
+  dayOvniSlot: number;
+  moveTarget: THREE.Vector3 | null;
   harvestTokens(): void;
   refreshOvniTileColors(force?: boolean): void;
   makeDayLabelsTexture(): THREE.Texture;
+  groundYAt(x: number, z: number): number;
+  occupyTile(slot: number): void;
+  updateDayTileHeights(timeSeconds: number): void;
 }
 
 function expectTileColor(tiles: THREE.InstancedMesh, slot: number, hex: number): void {
@@ -64,7 +69,8 @@ describe('StairsCanvas — Reset Spatial sur le bloc 0', () => {
     expect(bloc0.z).toBeCloseTo(-13.6);
     expect(mino.position.x).toBeCloseTo(bloc0.x);
     expect(mino.position.z).toBeCloseTo(bloc0.z);
-    expect(mino.position.y).toBeCloseTo(TY_GROUND_Y + 0.58);
+    // Slot 0 au temps de vague courant (t = 0 dans le test : +16 cm = souffle grand carré à mi-course, petit carreau au creux).
+    expect(mino.position.y).toBeCloseTo(TY_GROUND_Y + slotReliefHeightM(0, 0) + 0.58);
     expect(priv.focusTarget.x).toBeCloseTo(bloc0.x);
     expect(priv.focusTarget.z).toBeCloseTo(bloc0.z);
     expect(component.hint()).toContain('bloc 0 (00:00');
@@ -122,6 +128,77 @@ describe('StairsCanvas — Reset Spatial sur le bloc 0', () => {
     expectTileColor(tiles, 200, 0xd9b340);
     expectTileColor(tiles, 201, 0x1a598c);
     expectTileColor(tiles, 199, 0x5c6670);
+  });
+
+  it('relief mosaïque : 288 sommets uniques (+1 cm/slot + deux vagues), base commune', () => {
+    const component = create();
+    const priv = pri(component);
+    const mino = new THREE.Group();
+    mino.position.set(9, 3, 9);
+    priv.mino = mino;
+    const tiles = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial(),
+      SLOTS_PER_DAY,
+    );
+    priv.dayTiles = tiles;
+    component.resetHomeView(); // repaint les slabs
+
+    const m = new THREE.Matrix4();
+    const decompose = (slot: number) => {
+      tiles.getMatrixAt(slot, m);
+      const pos = new THREE.Vector3();
+      const quat = new THREE.Quaternion();
+      const scale = new THREE.Vector3();
+      m.decompose(pos, quat, scale);
+      return { top: pos.y + scale.y / 2, base: pos.y - scale.y / 2 };
+    };
+    // À t = 0 (resetHomeView/repaint) : sommets animés par les deux vagues, base commune.
+    expect(decompose(0).top).toBeCloseTo(TY_GROUND_Y + slotReliefHeightM(0, 0));
+    expect(decompose(287).top).toBeCloseTo(TY_GROUND_Y + slotReliefHeightM(287, 0));
+    expect(decompose(287).base).toBeCloseTo(TY_GROUND_Y - 0.07);
+    expect(decompose(0).base).toBeCloseTo(TY_GROUND_Y - 0.07);
+    expect(decompose(1).top - decompose(0).top).toBeCloseTo(
+      slotReliefHeightM(1, 0) - slotReliefHeightM(0, 0),
+    );
+    expect(decompose(12).top - decompose(0).top).toBeCloseTo(
+      slotReliefHeightM(12, 0) - slotReliefHeightM(0, 0),
+    );
+    // Le sol physique du bot suit le sommet animé du carreau (coin SE / NW).
+    const se = slotToWorld(287);
+    expect(priv.groundYAt(se.x, se.z)).toBeCloseTo(TY_GROUND_Y + slotReliefHeightM(287, 0));
+    const nw = slotToWorld(0);
+    expect(priv.groundYAt(nw.x, nw.z)).toBeCloseTo(TY_GROUND_Y + slotReliefHeightM(0, 0));
+    // Les vagues passent (t = 1,75 s) : sommets et sol suivent,
+    // toujours tous différents aux temps échantillonnés.
+    priv.updateDayTileHeights(1.75);
+    expect(decompose(0).top).toBeCloseTo(TY_GROUND_Y + slotReliefHeightM(0, 1.75));
+    expect(decompose(287).top).toBeCloseTo(TY_GROUND_Y + slotReliefHeightM(287, 1.75));
+    expect(priv.groundYAt(nw.x, nw.z)).toBeCloseTo(TY_GROUND_Y + slotReliefHeightM(0, 1.75));
+    const tops = Array.from({ length: SLOTS_PER_DAY }, (_, s) => decompose(s).top);
+    expect(new Set(tops).size).toBe(SLOTS_PER_DAY);
+  });
+
+  it('effet/logique des marches transférés aux carreaux : occupyTile + focusNext', () => {
+    const component = create();
+    const priv = pri(component);
+    const mino = new THREE.Group();
+    priv.mino = mino;
+
+    // Occupation du carreau 12 (01:00, premier carreau du 2e carré d'1 h) :
+    // hint du palier-carreau, relief +12 cm, historique du bloc (step 13).
+    priv.occupyTile(12);
+    expect(component.hint()).toContain('Carreau 13/288');
+    expect(component.hint()).toContain('1h bloc 1/12');
+    expect(component.hint()).toContain('relief +12 cm');
+    expect(component.history()?.step).toBe(13);
+
+    // PageUp/slide suivant : focusNext marche vers le centre du slot +1.
+    priv.dayOvniSlot = 5;
+    component.focusNext(1);
+    const w6 = slotToWorld(6);
+    expect(priv.moveTarget?.x).toBeCloseTo(w6.x);
+    expect(priv.moveTarget?.z).toBeCloseTo(w6.z);
   });
 
   it('écrit l’heure HH:MM au centre de chaque carreau (288 labels)', () => {

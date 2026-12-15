@@ -5,6 +5,7 @@ import {
   computed,
   effect,
   inject,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +18,8 @@ import { SpatialBus } from '../../core/services/spatial-bus.service';
 import { LinuxShellService, routeShellText } from '../../core/services/linux-shell.service';
 import { DrawerComponent } from '../drawer/drawer.component';
 import { BgShellComponent } from '../../shared/components/bg-shell/bg-shell.component';
+import { DynamicBarComponent } from '../../shared/components/dynamic-bar/dynamic-bar.component';
+import { DynamicBarToggleComponent } from '../../shared/components/dynamic-bar/dynamic-bar-toggle.component';
 import { SpatialNode } from '../../shared/components/stairs-canvas/stairs-canvas.component';
 import { isJarvisChatCommand } from '../../star-conquest/star-conquest-jarvis';
 import { StarConquestJarvisService } from '../../star-conquest/star-conquest-jarvis.service';
@@ -24,7 +27,15 @@ import { StarConquestJarvisService } from '../../star-conquest/star-conquest-jar
 @Component({
   selector: 'app-desktop',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DrawerComponent, BgShellComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    DrawerComponent,
+    BgShellComponent,
+    DynamicBarComponent,
+    DynamicBarToggleComponent,
+  ],
   templateUrl: './desktop.component.html',
   styleUrl: './desktop.component.css',
 })
@@ -43,6 +54,8 @@ export class DesktopComponent {
   @ViewChild('shellLog') shellLog?: ElementRef<HTMLDivElement>;
 
   shellInput = '';
+  /** Barre dynamique du panneau Shell : repliée, elle affiche prompt + compteurs. */
+  readonly shellCollapsed = signal(false);
   readonly jarvisSpeaking = computed(() => this.jarvis.state() === 'speaking');
   jarvisSilence(): void {
     this.jarvis.cancelSpeech();
@@ -171,6 +184,44 @@ export class DesktopComponent {
     });
   }
 
+  /** Flèches/PageUp/PageDown/Home/End sur le panneau (hors saisie) : font
+   *  défiler la sortie du chat — roulette souris et tactile natifs aussi
+   *  (overflow-y auto + touch-action pan-y sur .shell-body). Dans l'input,
+   *  ↑/↓ restent l'historique (onShellKey). */
+  onShellScrollKey(ev: KeyboardEvent): void {
+    const target = ev.target as HTMLElement;
+    if (target.closest('input, textarea, select')) return;
+    const body = this.shellLog?.nativeElement;
+    if (!body) return;
+    const step = 56;
+    switch (ev.key) {
+      case 'ArrowDown':
+        body.scrollTop += step;
+        ev.preventDefault();
+        break;
+      case 'ArrowUp':
+        body.scrollTop -= step;
+        ev.preventDefault();
+        break;
+      case 'PageDown':
+        body.scrollTop += body.clientHeight;
+        ev.preventDefault();
+        break;
+      case 'PageUp':
+        body.scrollTop -= body.clientHeight;
+        ev.preventDefault();
+        break;
+      case 'Home':
+        body.scrollTop = 0;
+        ev.preventDefault();
+        break;
+      case 'End':
+        body.scrollTop = body.scrollHeight;
+        ev.preventDefault();
+        break;
+    }
+  }
+
   /** Touches du vrai shell : ↑/↓ historique, Tab complétion, Ctrl+C, Ctrl+L. */
   onShellKey(ev: KeyboardEvent) {
     if (ev.key === 'ArrowUp') {
@@ -198,7 +249,11 @@ export class DesktopComponent {
   private scrollShell(): void {
     queueMicrotask(() => {
       const el = this.shellLog?.nativeElement;
-      if (el) el.scrollTop = el.scrollHeight;
+      if (!el) return;
+      // Ne colle au bas que si on y est déjà (lecture d'historique tranquille
+      // avec clavier/tactile/roulette cassée : pas d'arrachage à chaque ligne).
+      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+      if (nearBottom) el.scrollTop = el.scrollHeight;
     });
   }
 
