@@ -436,6 +436,7 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy() {
     this.disposed = true;
+    if (this.frametimeTimer) clearInterval(this.frametimeTimer);
     cancelAnimationFrame(this.raf);
     if (this.holdTimer) window.clearTimeout(this.holdTimer);
     this.clearInspectLongPress();
@@ -3096,12 +3097,25 @@ export class StairsCanvasComponent implements AfterViewInit, OnDestroy {
     this.elevStartS = now;
   }
 
-  /** Frametime du slot : HUD du floor + ligne dans le Shell (to-do list au sol). */
+  private frametimeTimer: ReturnType<typeof setInterval> | null = null;
+
+  /** Frametime du slot : HUD du floor (persistant tant que le carreau est
+   *  surélevé — les messages de jeu ne l'écrasent plus) + ligne au Shell. */
   private showFrametime(slot: number): void {
     const info = slotInfo(slot);
     const ft = `${info.start}–${info.end}`;
-    this.hint.set(`Frametime · ${ft} · bloc ${slot + 1}/288 · ${info.hour}h bloc ${info.sub + 1}/12 · 5 minutes`);
+    const text = `Frametime · ${ft} · bloc ${slot + 1}/288 · ${info.hour}h bloc ${info.sub + 1}/12 · 5 minutes`;
+    this.hint.set(text);
     this.spatialBus.say([`Frametime · ${ft} · bloc ${slot + 1}/288`]);
+    if (this.frametimeTimer) clearInterval(this.frametimeTimer);
+    this.frametimeTimer = setInterval(() => {
+      if (this.elevSlot !== slot) {
+        if (this.frametimeTimer) clearInterval(this.frametimeTimer);
+        this.frametimeTimer = null;
+        return;
+      }
+      if (!this.hint().startsWith('Frametime')) this.hint.set(text);
+    }, 700);
   }
 
   private raiseOvniTileFrametime(): void {
