@@ -94,7 +94,7 @@
  * Acronyme sur la première ligne du bandeau, centré sur le panneau
  * (left/top 50% + translate) : aligné horizontalement avec le titre à
  * gauche et les boutons à droite, sans voler une seconde ligne.
- * Masqué sous 1200px en modale (le panneau n'y laisse plus la place
+ * Masqué sous 768px (mobile) en modale (le panneau n'y laisse plus la place
  * entre titre 40px et boutons) — les modes beside ré-affichent là où
  * la largeur le permet (voir organism-select-drawer.beside.css).
  */
@@ -113,7 +113,7 @@
   pointer-events: none;
 }
 
-@media (max-width: 1199.98px) {
+@media (max-width: 767.98px) {
   .acronym {
     display: none;
   }

@@ -89,6 +89,34 @@
 }
 
 /*
+ * Acronyme du bandeau (centré en absolu) : masqué quand le panneau lui-même
+ * est trop étroit pour le laisser entre le titre et les boutons — container
+ * query sur la largeur du panneau, aucun palier viewport (même format
+ * plein écran / mi-écran, l'acronyme ne chevauche jamais titre ni boutons).
+ */
+.fond.fond--beside .tiroir,
+.fond.fond--smoked .tiroir {
+  container-type: inline-size;
+}
+
+@container (max-width: 680px) {
+  .fond.fond--beside .acronym,
+  .fond.fond--smoked .acronym {
+    display: none;
+  }
+}
+
+@container (max-width: 400px) {
+  .fond.fond--beside .bandeau .ty-tilthandle,
+  .fond.fond--smoked .bandeau .ty-tilthandle {
+    width: 2.25rem;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+}
+
+/*
  * Poignée-charnière : la bordure gauche elle-même (pleine hauteur, plaquée au
  * bord du navigateur) se drag pour incliner le panneau (±75° max via DragTilt).
  * Ne vit que dans les modes beside/smoked adossés au bord écran ; en modale
@@ -138,13 +166,13 @@
 }
 
 /*
-  < xl (tablette 768–1199, fenêtre demi-largeur) : carte haut-gauche ;
+  Mobile < md : carte haut-gauche ;
   la préface `--beside` est bas-droite. Trois colonnes latérales ne
   tiennent plus sous ~1200px (panneau < 460px) : on empile, on laisse
   le corps défiler au lieu de tronquer, et les rangées internes
   (cherche, chaînes, pods) passent à la ligne au lieu de se chevaucher.
 */
-@media (max-width: 1199.98px) {
+@media (max-width: 767.98px) {
   .fond.fond--smoked .tiroir,
   .fond.fond--beside .tiroir {
     top: 0.5rem;
@@ -224,88 +252,13 @@
     height: 2.4rem;
   }
 }
-
-/*
-  Panneau latéral desktop étroit (< 1600 : < ~660px utiles) : les chaînes
-  passent à la ligne au lieu de chevaucher leurs libellés, le corps défile
-  et le carrousel garde une hauteur propre — « Enter » reste atteignable.
-  ≥ 1600 : rangées sur une ligne, version compacte ci-dessous.
-*/
-@media (max-width: 1599.98px) {
-  .fond.fond--beside .chaines .fil {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    overflow-x: visible;
-  }
-
-  .fond.fond--beside .chaines .fil-chip {
-    flex: 1 1 5rem;
-    max-width: none;
-  }
-
-  .fond.fond--beside .fil-valider {
-    margin-left: 0;
-  }
-
-  .fond.fond--beside .corps {
-    overflow-y: auto;
-    overflow-x: hidden;
-    scrollbar-width: thin;
-  }
-
-  .fond.fond--beside .stage-wrap {
-    flex: 0 0 clamp(6rem, 18dvh, 9rem);
-    min-height: 6rem;
-  }
-}
-
-/* Desktop intermédiaire (1600–1823) : une ligne, mais resserrée pour tenir. */
-@media (min-width: 1600px) and (max-width: 1823.98px) {
-  .fond.fond--beside .chaines .fil-chip small {
-    font-size: 0.75rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .fond.fond--beside .fil-mini {
-    font-size: 0.75rem;
-    padding: 0.12rem 0.04rem;
-  }
-
-  .fond.fond--beside .fil-valider {
-    padding: 0.32rem 0.45rem;
-    font-size: 0.75rem;
-    margin-left: 0.15rem;
-  }
-}
-
-/*
-  Tablette paysage/carré (≥700px, ratio ≥ 1/1, < xl) : trois colonnes
-  pleines hauteur alignées sur le même inset — O.V.N.I. à gauche, couloir
-  d'appel au centre, préface à droite. Aucune carte diagonale tronquée :
-  le panneau se déplie sur toute la hauteur, le surplus défile dans .corps.
-*/
-@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
-  .fond.fond--smoked .tiroir,
-  .fond.fond--beside .tiroir {
-    top: var(--ty-beside-inset, 0.75rem);
-    bottom: var(--ty-beside-inset, 0.75rem);
-    left: 0;
-    right: calc(50% + var(--ty-beside-corridor, 240px) / 2 + var(--ty-beside-inset, 0.75rem));
-    width: auto;
-    max-height: none;
-    transform-origin: left center;
-  }
-}
-
 /*
   Tablette portrait (< xl, ratio < 1/1) : rangées pleine largeur —
   O.V.N.I. en haut (sous le header d'appel, bandeau dégagé), jeton au
   centre sur sa bande réservée, préface en bas au-dessus des boutons.
   Inclinaison quasi-plane : 14° sur une rangée pleine largeur la vrillerait.
 */
-@media (max-width: 1199.98px) and (max-aspect-ratio: 999/1000) {
+@media (max-width: 767.98px) and (max-aspect-ratio: 999/1000) {
   .fond.fond--beside,
   .fond.fond--smoked {
     --ty-beside-yaw: 5deg;
@@ -345,11 +298,11 @@
 }
 
 /*
-  Compaction tablette (< xl) : tout le contenu O.V.N.I. tient dans la
+  Compaction mobile (< md) : tout le contenu O.V.N.I. tient dans la
   hauteur d'une colonne (768–1080px) — cherche sur une ligne quand la
   colonne fait ≥ ~330px, chaînes resserrées, carrousel borné.
 */
-@media (max-width: 1199.98px) {
+@media (max-width: 767.98px) {
   .fond.fond--beside .bandeau,
   .fond.fond--smoked .bandeau {
     padding-bottom: 0.3rem;
@@ -656,7 +609,7 @@
   }
 }
 
-@media (max-width: 1399.98px) {
+@media (max-width: 767.98px) {
   .cherche-bar {
     display: flex;
     flex-wrap: wrap;
@@ -665,15 +618,6 @@
 
   .cherche-cell {
     flex: 1 1 9.5rem;
-  }
-}
-
-@media (max-width: 900px) {
-  .rank-grid.ranks-7 {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-  .rank-grid.ranks-10 {
-    grid-template-columns: repeat(10, minmax(0, 1fr));
   }
 }
 
@@ -703,7 +647,7 @@
 }
 
 /*
- * Option A — no-scroll réel (≥ xl, 1200px)
+ * Option A — no-scroll réel (≥ md, 768px, format desktop unique)
  * ---------------------------------------
  * .corps devient une grille à une seule ligne flexible : le carrousel
  * (stage-wrap, minmax(0, 1fr)) absorbe tout l'espace restant, les autres
@@ -712,9 +656,9 @@
  * en ellipsis) : la hauteur fixe totale (~480px) tient dans le panneau
  * et aucun overflow n'est nécessaire. Ce palier supersède le wrap et
  * le scroll interne des paliers < 1600px / < 1200px ci-dessus, qui
- * restent le repli tablette (< 1200px : cartes empilées scrollables).
+ * restent le repli mobile (< 768px : cartes empilées scrollables).
  */
-@media (min-width: 1200px) {
+@media (min-width: 768px) {
   /* Spécificité (0,3,0) alignée sur les paliers < 1600px / < 1200px
      (.fond.fond--beside .corps) : sans elle, leur overflow-y:auto
      l'emportait. La colonne unique est bornée en minmax(0, 1fr) et
@@ -725,7 +669,8 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
     gap: 0.5rem;
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 
   .fond .lede-zone,
@@ -766,14 +711,14 @@
 
   .fond.fond--beside .chaines .fil,
   .fond.fond--smoked .chaines .fil {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     overflow: visible;
   }
 
   .fond.fond--beside .chaines .fil-chip,
   .fond.fond--smoked .chaines .fil-chip {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: clamp(2rem, 2.5vw, 2.5rem);
     max-width: none;
   }
 
@@ -853,45 +798,11 @@
   }
 }
 
-/* Panneau latéral xl étroit (1200–1399px, ~500px utiles) : micro-typo
-   des chips et des pods pour garder cancel/OK et les libellés lisibles
-   sur une seule ligne. */
-@media (min-width: 1200px) and (max-width: 1399.98px) {
-  .fond.fond--beside .comp-pod,
-  .fond.fond--smoked .comp-pod {
-    padding: 0.3rem 0.45rem 0.4rem;
-  }
-
-  .fond.fond--beside .comp-pod strong,
-  .fond.fond--smoked .comp-pod strong {
-    font-size: 0.75rem;
-  }
-
-  .fond.fond--beside .chaines .fil-chip small,
-  .fond.fond--smoked .chaines .fil-chip small {
-    font-size: 0.75rem;
-  }
-
-  .fond.fond--beside .fil-mini,
-  .fond.fond--smoked .fil-mini {
-    font-size: 0.75rem;
-    padding-left: 0.02rem;
-    padding-right: 0.02rem;
-  }
-
-  .fond.fond--beside .fil-valider,
-  .fond.fond--smoked .fil-valider {
-    font-size: 0.75rem;
-    padding: 0.25rem 0.35rem;
-  }
-
-}
-
 /*
- * Fenêtres courtes (≥ xl, hauteur < 900px) : compaction verticale pour
+ * Fenêtres courtes (≥ md, hauteur < 900px) : compaction verticale pour
  * garder bandeau + chaînes + carrousel + entrée dans le panneau.
  */
-@media (min-width: 1200px) and (max-height: 900px) {
+@media (min-width: 768px) and (max-height: 900px) {
   .fond.fond--beside .corps,
   .fond.fond--smoked .corps {
     gap: 0.35rem;
@@ -913,7 +824,7 @@
   }
 }
 
-@media (min-width: 1200px) and (max-height: 760px) {
+@media (min-width: 768px) and (max-height: 760px) {
   /* Sous-titre et tag de la fiche masqués : le nom et le badge
      suffisent, le détail reste dans les chips et les suggestions. */
   .fond.fond--beside .fiche-sci,
@@ -935,7 +846,7 @@
 
 /* AUD-05 (tablette paysage) : le stage garde une hauteur lisible,
    la fiche et Enter restent atteignables par le scroll du corps. */
-@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
+@media (max-width: 767.98px) and (min-aspect-ratio: 1/1) {
   .fond.fond--beside .stage-wrap,
   .fond.fond--smoked .stage-wrap {
     flex: 0 0 clamp(7rem, 24dvh, 11rem);
@@ -951,7 +862,7 @@
 
 /* AUD-05 (suite) : en tablette paysage, le stage reste épinglé visible
    en bas du corps scrollable au lieu de disparaître sous la coupe. */
-@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
+@media (max-width: 767.98px) and (min-aspect-ratio: 1/1) {
   .fond.fond--beside .stage-wrap,
   .fond.fond--smoked .stage-wrap {
     position: sticky;
@@ -1047,12 +958,15 @@
  * il l'était déjà sur téléphone — titre et boutons restent sur la ligne.
  */
 
-/* ≥ 1600px (panneau ≥ 660px) : boutons 44px conservés, titre borné, acronyme resserré. */
-@media (min-width: 1600px) {
+/* ≥ 768px (format desktop unique) : titre borné, acronyme resserré. */
+@media (min-width: 768px) {
   .fond.fond--beside .titre-bloc h2,
   .fond.fond--smoked .titre-bloc h2 {
     font-size: clamp(1.25rem, 1.15vw, 1.5rem);
-    white-space: nowrap;
+    /* Une ligne si elle tient (plein écran), retour à la ligne sinon —
+       jamais de chevauchement avec les boutons du bandeau. */
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 
   .fond.fond--beside .acronym,
@@ -1061,82 +975,8 @@
   }
 }
 
-/* ≥ 1800px (panneau ≥ 760px) : l'acronyme retrouve sa taille de base. */
-@media (min-width: 1800px) {
-  .fond.fond--beside .acronym,
-  .fond.fond--smoked .acronym {
-    font-size: 0.75rem;
-  }
-}
-
-/* 1366–1399px (panneau ~535–560px) : bandeau resserré, boutons à 36px, acronyme réduit. */
-@media (min-width: 1366px) and (max-width: 1399.98px) {
-  .fond.fond--beside .bandeau .ty-tilthandle,
-  .fond.fond--smoked .bandeau .ty-tilthandle {
-    width: 2.25rem;
-    height: 2.25rem;
-    min-width: 2.25rem;
-    min-height: 2.25rem;
-  }
-
-  .fond.fond--beside .titre-bloc h2,
-  .fond.fond--smoked .titre-bloc h2 {
-    font-size: 1.08rem;
-    white-space: nowrap;
-  }
-
-  .fond.fond--beside .acronym,
-  .fond.fond--smoked .acronym {
-    font-size: 0.54rem;
-  }
-}
-
-/* 1400–1599px (panneau 560–660px) : même resserrement, acronyme un peu plus grand. */
-@media (min-width: 1400px) and (max-width: 1599.98px) {
-  .fond.fond--beside .bandeau .ty-tilthandle,
-  .fond.fond--smoked .bandeau .ty-tilthandle {
-    width: 2.25rem;
-    height: 2.25rem;
-    min-width: 2.25rem;
-    min-height: 2.25rem;
-  }
-
-  .fond.fond--beside .titre-bloc h2,
-  .fond.fond--smoked .titre-bloc h2 {
-    font-size: 1.08rem;
-    white-space: nowrap;
-  }
-
-  .fond.fond--beside .acronym,
-  .fond.fond--smoked .acronym {
-    font-size: 0.57rem;
-  }
-}
-
-/* 1200–1365px (panneau 468–535px) : pas de place pour l'acronyme sur la ligne. */
-@media (min-width: 1200px) and (max-width: 1365.98px) {
-  .fond.fond--beside .bandeau .ty-tilthandle,
-  .fond.fond--smoked .bandeau .ty-tilthandle {
-    width: 2.25rem;
-    height: 2.25rem;
-    min-width: 2.25rem;
-    min-height: 2.25rem;
-  }
-
-  .fond.fond--beside .titre-bloc h2,
-  .fond.fond--smoked .titre-bloc h2 {
-    font-size: 1.1rem;
-    white-space: nowrap;
-  }
-
-  .fond.fond--beside .acronym,
-  .fond.fond--smoked .acronym {
-    display: none;
-  }
-}
-
-/* < 1200px : cartes beside étroites — boutons du bandeau à 36px, titre sur une ligne. */
-@media (max-width: 1199.98px) {
+/* < 768px (mobile) : cartes beside étroites — boutons du bandeau à 36px, titre sur une ligne. */
+@media (max-width: 767.98px) {
   .fond.fond--beside .bandeau .ty-tilthandle,
   .fond.fond--smoked .bandeau .ty-tilthandle {
     width: 2.25rem;
@@ -1148,26 +988,5 @@
   .fond.fond--beside .titre-bloc h2,
   .fond.fond--smoked .titre-bloc h2 {
     white-space: nowrap;
-  }
-}
-
-/*
- * Tablette portrait (768–1199, rangée pleine largeur ≥ 700px utiles) :
- * la place revient — l'acronyme réapparaît sur la première ligne,
- * en version resserrée.
- */
-@media (min-width: 768px) and (max-width: 1199.98px) and (max-aspect-ratio: 999/1000) {
-  .fond.fond--beside .acronym,
-  .fond.fond--smoked .acronym {
-    display: block;
-    font-size: 0.6rem;
-  }
-}
-
-/* Tablette paysage (700–1199, panneau latéral 360–450px) : acronyme masqué. */
-@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
-  .fond.fond--beside .acronym,
-  .fond.fond--smoked .acronym {
-    display: none;
   }
 }

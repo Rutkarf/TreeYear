@@ -136,37 +136,6 @@
       );
     }
 
-    /*
-      Tablette / fenêtre à moitié de la largeur desktop (< 1400) :
-      le couloir du jeton ne reste pas figé à 280px — à 1024px de large il
-      ne laisserait que ~360px par panneau latéral, pas assez pour les
-      chaînes O.V.N.I. Il se rétracte (plancher 200px, garde le jeton
-      central dans l’axe), et sous 1200px les panneaux beside
-      passent en cartes empilées scrollables (voir .fond--beside /
-      .ty-preface--beside) plutôt qu’en colonnes latérales tronquées.
-    */
-    @media (max-width: 1399.98px) {
-      :root {
-        --ty-beside-corridor: clamp(200px, 22vw, 280px);
-      }
-    }
-
-    /*
-      Paliers Bootstrap : xl ≥1200 (desktop, ci-dessus 12°/3°) ·
-      tablette md+lg 768–1199.98px · phone <768px (sm).
-      En tablette, les deux panneaux beside sont inclinés ENCORE PLUS
-      (14°/4°) dans la partie médiane de l'écran : origines externes
-      (OVNI bord gauche, préface bord droit) → le bord interne recule
-      en perspective, jamais hors écran ni sur le jeton. Le phone
-      (<768) retombe à 6°/2° pour rester lisible en pleine largeur.
-    */
-    @media (min-width: 768px) and (max-width: 1199.98px) {
-      :root {
-        --ty-beside-yaw: 6deg;
-        --ty-beside-pitch: 2deg;
-      }
-    }
-
     @media (max-width: 767.98px) {
       :root {
         --ty-beside-corridor: min(200px, 56vw);
@@ -174,15 +143,6 @@
         --ty-beside-pitch: 2deg;
       }
     }
-
-    /* Colonnes tablette paysage/carré : couloir resserré (200px) —
-       panneaux latéraux pleine hauteur, jamais tronqués en hauteur. */
-    @media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
-      :root {
-        --ty-beside-corridor: clamp(200px, 24vw, 280px);
-      }
-    }
-
     @media (prefers-reduced-motion: reduce) {
       :root {
         --ty-beside-yaw: 0deg;
@@ -208,15 +168,6 @@
       overflow: hidden;
     }
     html, body { overflow: hidden; max-width: 100%; }
-    @media (max-width: 1199.98px) {
-      /* Keep a definite viewport height so nested % / flex shells don't collapse */
-      html, body, app-root {
-        height: 100%;
-        max-height: 100dvh;
-        min-height: 100%;
-        overflow: hidden;
-      }
-    }
 
     /* Ambient mesh on brand-white (Baltique/Or/Ink hairlines) */
     body::before {
@@ -295,9 +246,6 @@
       background: color-mix(in srgb, var(--shell-bg) 78%, transparent);
       border-bottom: 1px solid var(--stroke);
       min-height: 0;
-    }
-    @media (min-width: 1400px) {
-      .ty-nav { min-height: 58px; }
     }
     .ty-nav::after {
       content: "";
@@ -678,9 +626,6 @@
       border-top: 1px solid var(--stroke);
       min-height: 0;
     }
-    @media (min-width: 1400px) {
-      .ty-footer { min-height: 54px; }
-    }
     .ty-footer::before {
       content: ""; position: absolute; left: 10%; right: 10%; top: 0; height: 1px;
       background: linear-gradient(90deg, transparent, var(--gold), transparent);
@@ -838,29 +783,6 @@ app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.
     height 1.15s cubic-bezier(0.22, 1, 0.36, 1),
     max-width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
     max-height 1.15s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/*
-  Bootstrap xxl (1400px) keeps the 10vw / 10vh frame — 17" at 1920.
-  Below that (13" tablet at 1280–1366, and the phone shell) the vertical
-  10vh eats a 768px screen. Side gutter stays so arena controls sit beside
-  the dashboard. Phone (below md) is full-bleed.
-*/
-@media (max-width: 1399.98px) {
-  app-root > :not(app-stairs-canvas):not(router-outlet):not(.ty-swap-ground):not(.ty-baltic-backdrop):not(.ty-arena-halo):not(app-organism-select-drawer):not(app-todolist-preface):not(app-particle-background):not(.ty-home-actions) {
-    margin: 0.35rem 10vw 3.85rem;
-    height: calc(100dvh - 4.2rem);
-    max-height: calc(100dvh - 4.2rem);
-  }
-  .ty-nav .nav-link,
-  .ty-footer .nav-link {
-    padding: 0.2rem 0.45rem !important;
-    font-size: 0.74rem;
-  }
-  .pill-balance {
-    padding: 0.16rem 0.5rem;
-    font-size: 0.68rem;
-  }
 }
 
 @media (max-width: 767.98px) {
@@ -1272,14 +1194,6 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
   max-height: none !important;
 }
 
-@media (max-width: 1599.98px) {
-  /* Sous 1600px, la ligne unique tient entre les panneaux beside, mais
-     l'ancien format étroit + repli propre reprend le dessus. */
-  app-root.ty-center-space app-bg-shell[data-bg-slot='north'] {
-    width: min(56vw, 52rem) !important;
-  }
-}
-
 /* Bordure haute invisible supprimée pour la navbar : les règles spatiales
    globales posent overflow:hidden sur le host (1101) et le body (1191),
    ce qui tronque les survols (translateY, ombres, outlines) des éléments
@@ -1452,13 +1366,6 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='north'].is-free {
   height: auto !important;
 }
 
-@media (max-width: 1599.98px) {
-  app-root.ty-center-space app-bg-shell[data-bg-slot='north'][data-free='true'],
-  app-root.ty-center-space app-bg-shell[data-bg-slot='north'].is-free {
-    width: min(56vw, 52rem) !important;
-  }
-}
-
 @media (max-width: 767.98px) {
   /* Mobile = copie du desktop : la navbar nord garde sa largeur desktop
      fluide (pleine largeur utile), pas de colonne étroite dédiée. */
@@ -1469,7 +1376,7 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='north'].is-free {
 }
 
 /*
-  Tablette/mobile (< xl) : les panneaux beside passent en cartes/rangées
+  Mobile (< md) : les panneaux beside passent en cartes/rangées
   qui recouvrent tout le couloir central — sans cet empilement, l'anneau
   (app-shell, z3 dans app-root) resterait entièrement sous O.V.N.I./préface
   (z10009/10010) : navbar nord et shell sw invisibles et inaccessibles,
@@ -1488,7 +1395,7 @@ app-root.ty-center-space app-bg-shell[data-bg-slot='north'].is-free {
   manifestent différemment : 31000 important ≡ 31000 normal au-dessus
   de tout le reste).
 */
-@media (max-width: 1199.98px) {
+@media (max-width: 767.98px) {
   app-root.ty-center-space > app-shell.ty-shell-ring {
     z-index: 10012 !important;
   }
@@ -1789,8 +1696,8 @@ button {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   RESPONSIVE < xl (≤1199.98px) — colonne scrollable unique
-   Audit 20 viewports DevTools (280px → 1920px) : sous 1200px, les
+   RESPONSIVE mobile < md (≤767.98px) — colonne scrollable unique
+   Audit 20 viewports DevTools (280px → 1920px) : sous 768px (mobile), les
    panneaux beside (cartes/rangées) entraient en collision avec
    l'anneau fixe (nav nord + shell sw en coords vw) et les hôtes
    OVNI/préface restaient fixed inset:0 — superposition généralisée,
@@ -1798,12 +1705,12 @@ button {
    Ici : même contenu empilé en flux vertical scrollable une seule
    fois, dans l'ordre de lecture desktop adapté à la colonne :
    nav nord → shell → OVNI → préface ToDoList → arène (stairs en
-   bande) → actions accueil (Reset Spatial). Le desktop ≥1200px
-   n'est pas touché par ce palier. Les hôtes beside et l'arène
+   bande) → actions accueil (Reset Spatial). Le desktop ≥768px
+   (format plein écran unique) n'est pas touché par ce palier. Les hôtes beside et l'arène
    passent en position relative (plus de fixed inset:0 qui les
    superposait), l'anneau perd ses coords vw fixes.
    ══════════════════════════════════════════════════════════════════ */
-@media (max-width: 1199.98px) {
+@media (max-width: 767.98px) {
   html,
   body {
     overflow-y: auto !important;
@@ -2137,16 +2044,17 @@ button {
   }
 }
 
-/* Desktop étroit 1200–1599 : mêmes protections anti-rognage que <xl
+/* Format desktop ≥768px : protections anti-rognage à toutes les largeurs
    (titre du tableau préface et libellés des chaînes OVNI tronqués
    dès 1280px sur les panneaux latéraux ~430–660px). La géométrie
-   beside ≥xl reste inchangée. */
-@media (min-width: 1200px) and (max-width: 1599.98px) {
+   beside est unique dès 768px. */
+@media (min-width: 768px) {
   .ty-preface--beside .panel-h { flex-wrap: wrap; }
   .ty-preface--beside .panel-h h2 { white-space: normal; overflow: visible; text-overflow: clip; }
   .code-chip { white-space: normal; overflow-wrap: anywhere; }
   .fond.fond--beside .chaines .fil { flex-wrap: wrap !important; overflow-x: visible !important; }
-  .fond.fond--beside .chaines .fil-chip { flex: 1 1 6.5rem !important; max-width: 11rem !important; min-width: 0; }
+  /* Puces : sizing = Option A (beside.css, ≥768) — flex 1 1 0 + min-width
+     clamp fluide. Pas de basis fixe ici : il forçait le repli dès ~7 puces. */
   .fond.fond--beside .chaines .fil-chip small {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }

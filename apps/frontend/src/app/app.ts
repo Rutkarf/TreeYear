@@ -283,7 +283,7 @@ export class App {
     if (!this.preface.beside() && !document.querySelector('.ty-preface--beside, .fond--beside')) return;
     const ring = document.querySelector('app-shell') as HTMLElement | null;
     /* 'important' : doit rester prioritaire sur le palier tablette/mobile
-       de styles.css (anneau à 10012 !important sous 1200px, sinon ce
+       de styles.css (anneau à 10012 !important sous 768px, sinon ce
        lever deviendrait inopérant aux petites largeurs). */
     if (ring) ring.style.setProperty('z-index', '31000', 'important');
   }

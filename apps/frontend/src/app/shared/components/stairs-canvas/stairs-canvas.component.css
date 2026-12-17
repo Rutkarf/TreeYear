@@ -778,7 +778,7 @@
   fill: rgba(75, 163, 227, 0.9);
 }
 
-@media (orientation: landscape) and (max-width: 900px) {
+@media (orientation: landscape) and (max-width: 767.98px) {
   .stairs-canvas__sticks {
     gap: 1.5rem;
     padding: 0.65rem 1rem 0.4rem;
@@ -798,7 +798,7 @@
   }
 }
 
-@media (min-width: 901px) {
+@media (min-width: 768px) {
   .stairs-canvas__sticks {
     opacity: 0.88;
   }

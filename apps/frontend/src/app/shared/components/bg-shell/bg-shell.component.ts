@@ -257,6 +257,7 @@ const SLOT_INSPECT: Record<
 
       .ty-bg-shell__chrome {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.45rem;
         flex: 0 0 auto;
@@ -298,12 +299,6 @@ const SLOT_INSPECT: Record<
         background: rgba(255, 224, 138, 0.95);
       }
 
-      @media (max-width: 1399.98px) {
-        .ty-bg-shell__chrome {
-          padding: 0.22rem 0.45rem;
-          gap: 0.3rem;
-        }
-      }
 
       /* Marque Fraktur fluidifiée : même ligne unique qu'en desktop,
          taille réduite aux largeurs phone pour laisser la place aux boutons. */
@@ -312,22 +307,6 @@ const SLOT_INSPECT: Record<
           font-size: 1.05rem;
         }
       }
-
-      /* Navbar nord resserrée (< xxl, panneau 56vw) : trop étroit pour
-         marque + 7 boutons + solde + session + contrôles sur une ligne —
-         la marque passait en ellipsis (« R… ») dès 1280px. Le chrome
-         passe en repli propre (même ordre, même ligne desktop quand ça
-         tient ≥1600px) : marque jamais tronquée, actions ensuite. */
-      @media (max-width: 1599.98px) {
-        :host([data-bg-slot='north']) .ty-bg-shell__chrome {
-          flex-wrap: wrap;
-        }
-
-        :host([data-bg-slot='north']) .ty-bg-shell__brand {
-          flex: 0 0 auto;
-        }
-      }
-
       .ty-bg-shell__title {
         margin: 0;
         font-size: 0.82rem;
@@ -352,12 +331,12 @@ const SLOT_INSPECT: Record<
         gap: 0.45rem;
         flex: 1 1 auto;
         min-width: 0;
-        /* Ligne unique chrome + actions projetées (navbar) : pas de repli,
+        /* Chrome + actions projetées (navbar) : une ligne si elle tient,
            les enfants se serrent (min-width:0) plutôt que de passer dessous. */
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
       }
       .ty-bg-shell__brand {
-        flex: 0 1 auto;
+        flex: 0 0 auto;
         font-family: var(--font-fraktur, 'UnifrakturMaguntia', serif);
         font-size: 1.35rem;
         font-weight: 400;
@@ -1213,8 +1192,8 @@ export class BgShellComponent implements OnInit, OnDestroy, OnChanges {
     this.bringToFront();
     if (!document.querySelector('.ty-preface--beside, .fond--beside')) return;
     const ring = this.host.nativeElement.closest('app-shell') as HTMLElement | null;
-    /* 'important' : prioritaire sur le palier tablette/mobile de
-       styles.css (anneau à 10012 !important sous 1200px). */
+    /* 'important' : prioritaire sur le palier mobile de
+       styles.css (anneau à 10012 !important sous 768px). */
     if (ring) ring.style.setProperty('z-index', '31000', 'important');
   }
 

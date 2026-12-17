@@ -77,10 +77,10 @@
 .ty-nav--fit {
   display: flex;
   align-items: center;
-  /* Ligne unique sans repli : marque, boutons, solde, session et contrôles
-     du shell alignés horizontalement (repli seulement < 1600px, voir bas). */
+  /* Ligne marque + boutons + solde + session : marque, boutons, solde, session et contrôles
+     du shell alignés horizontalement (repli auto si la fenêtre se resserre). */
   flex: 1 1 0;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.45rem;
   min-width: 0;
   height: auto;
@@ -123,14 +123,15 @@
 /* Navbar une ligne : marque Fraktur « Resurgence » dans le chrome du shell
    (haut-gauche, cf. BgShell brandTitle), boutons juste après, solde +
    session à droite, contrôles du shell en bout — tous alignés.
-   Sous 1600px : repli propre plutôt que débordement (panneau resserré,
-   voir le bloc @media après .pill-balance). */
+   Repli propre plutôt que débordement si la fenêtre se resserre :
+   les boutons passent à la ligne dans le même panneau. */
 
 .ty-nav .navbar-nav {
   flex: 1 1 auto;
   /* Boutons juste après « Resurgence » (haut-gauche), sur la même ligne. */
   justify-content: flex-start;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 /* Pillule M4T3R : libellé NBR_M4T3R_BALANCE retiré — valeur seule, même
@@ -139,14 +140,6 @@
   min-height: 2.75rem;
 }
 
-@media (max-width: 1599.98px) {
-  .ty-nav--fit {
-    flex-wrap: wrap;
-  }
-  .ty-nav .navbar-nav {
-    flex-wrap: wrap;
-  }
-}
 
 .ty-line--end {
   margin-left: 0;
@@ -638,28 +631,6 @@ input[type='date'].field {
   font-size: 0.95rem;
 }
 
-@media (max-width: 1399.98px) {
-  .ty-nav .navbar-brand {
-    font-size: 0.86rem;
-  }
-
-  :host .panel--in-shell .panel-b {
-    padding: 0.28rem 0.38rem;
-    gap: 0.18rem;
-  }
-
-  :host .stat {
-    padding: 0.14rem 0.2rem;
-  }
-
-  :host .stat .v {
-    font-size: 0.8rem;
-  }
-
-  :host .versus {
-    padding: 0.16rem 0.28rem;
-  }
-}
 
 :host-context(app-root.ty-center-space) .ty-nav__meta .meta {
   display: none;

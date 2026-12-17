@@ -208,11 +208,6 @@
   color: var(--danger, #f0605a);
 }
 
-@media (max-width: 991.98px) {
-  .ty-preface {
-    align-items: flex-start;
-  }
-}
 
 /* 13" tablet height (768–800): keep the preface inside the viewport. */
 @media (max-height: 820px) {
@@ -368,14 +363,14 @@
 }
 
 /*
- * < xl (tablette, fenêtre demi-largeur) : le couloir central + deux panneaux
+ * Mobile < md : le couloir central + deux panneaux
  * côte à côte ne tiennent plus — carte bas-droite au-dessus des boutons
  * d'appel, en vis-à-vis diagonal de la carte O.V.N.I. haut-gauche (aucun
  * recouvrement entre les deux). Hauteur = moitié du viewport, contenu
  * défilant dans la stage (overflow:auto) au lieu d'être tronqué à 40dvh.
  * L'inclinaison suit --ty-beside-yaw (14° tablette md+lg, 6° phone, 0° en reduced-motion).
  */
-@media (max-width: 1199.98px) {
+@media (max-width: 767.98px) {
   .ty-preface.ty-preface--beside {
     left: auto;
     top: auto;
@@ -467,31 +462,11 @@
 }
 
 /*
-  Tablette paysage/carré (< xl, ratio ≥ 1/1) : colonne pleine hauteur
-  alignée sur l'inset, bord interne arrêté au couloir + gap — miroir
-  exact de la colonne O.V.N.I., aucun recouvrement avec le couloir.
-*/
-@media (min-width: 700px) and (max-width: 1199.98px) and (min-aspect-ratio: 1/1) {
-  .ty-preface.ty-preface--beside {
-    top: var(--ty-beside-inset, 0.75rem);
-    right: 0;
-    bottom: var(--ty-beside-inset, 0.75rem);
-    left: calc(50% + var(--ty-beside-corridor, 240px) / 2 + var(--ty-beside-inset, 0.75rem));
-    width: auto;
-    max-height: none;
-  }
-
-  .ty-preface--beside .ty-preface__stage {
-    transform-origin: right center;
-  }
-}
-
-/*
   Tablette portrait (< xl, ratio < 1/1) : rangée pleine largeur en bas,
   au-dessus des boutons d'appel — disjointe de la rangée O.V.N.I. et du
   jeton centré entre les deux. Inclinaison quasi-plane (voir O.V.N.I.).
 */
-@media (max-width: 1199.98px) and (max-aspect-ratio: 999/1000) {
+@media (max-width: 767.98px) and (max-aspect-ratio: 999/1000) {
   .ty-preface.ty-preface--beside {
     --ty-beside-yaw: 5deg;
     --ty-beside-pitch: 1deg;
@@ -526,17 +501,17 @@
 }
 
 /*
- * Option A — no-scroll réel (≥ xl, 1200px)
+ * Option A — no-scroll réel (≥ md, 768px, format desktop unique)
  * ---------------------------------------
  * Le stage beside devient une colonne flex pleine hauteur sans aucun
  * scroll global : hero en hauteur auto, tableau en flex:1 min-height:0,
  * corps de cartes clippés (overflow:hidden). Seuls les scrolls internes
  * bornés (colonnes, liste perso, vue legacy) subsistent.
- * Le palier < 1200px ci-dessus conserve le repli scroll interne
+ * Le palier < 768px ci-dessus conserve le repli scroll interne
  * (cartes empilées tablette) : la géométrie y est trop étroite
  * pour un no-scroll lisible.
  */
-@media (min-width: 1200px) {
+@media (min-width: 768px) {
   .ty-preface.ty-preface--beside {
     overflow: hidden;
   }
@@ -569,10 +544,10 @@
 }
 
 /*
- * Fenêtres courtes (≥ xl, hauteur < 900px) : compaction pour garder
+ * Fenêtres courtes (≥ md, hauteur < 900px) : compaction pour garder
  * le tableau visible sans scroll global.
  */
-@media (min-width: 1200px) and (max-height: 900px) {
+@media (min-width: 768px) and (max-height: 900px) {
   .ty-preface--beside .ty-preface__stage {
     gap: 0.4rem;
     padding: 0.6rem 0.7rem 0.7rem;
@@ -604,10 +579,10 @@
   }
 }
 
-/* Très courtes (≥ xl, hauteur < 820px) : les labels du formulaire passent
+/* Très courtes (≥ md, hauteur < 820px) : les labels du formulaire passent
    en visually-hidden (restent lus par les lecteurs d'écran) pour rendre
    de la hauteur au tableau, sans scroll global. */
-@media (min-width: 1200px) and (max-height: 820px) {
+@media (min-width: 768px) and (max-height: 820px) {
   .ty-preface--beside .form-label {
     position: absolute;
     width: 1px;
@@ -667,12 +642,12 @@
  * Tableau Kanban GitHub Project
  * (maquette docs/TreeYear_Client_Board_GitHubAD.png : Primer sombre,
  * radius 8, Baltique primaire, or secondaire, chips mono Merise).
- * Stage beside ≥1200px en no-scroll dur : hero + tableau en flex pleine
+ * Stage beside ≥768px en no-scroll dur : hero + tableau en flex pleine
  * hauteur (le tableau prend la hauteur libérée par la suppression des
  * plans), scrolls internes bornés aux colonnes, à la liste perso et à
  * la vue legacy.
  */
-@media (min-width: 1200px) {
+@media (min-width: 768px) {
   .ty-preface--beside .ty-preface__board {
     flex: 1 1 0;
     min-height: 0;
@@ -1022,7 +997,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 768px) {
   .ty-preface--beside .ty-perso {
     flex: 0 1 auto;
     min-height: 0;
@@ -1065,7 +1040,7 @@
  * sûrement (margin-block:auto : centrée s'il reste de la place, haut
  * atteignable sinon, jamais clipée) ; (beside, toutes largeurs) le cadre
  * garde son clipping de perspective MAIS le stage est un conteneur
- * scrollable (overflow-y:auto) en hauteur naturelle : le bloc ≥1200px
+ * scrollable (overflow-y:auto) en hauteur naturelle : le bloc ≥768px
  * ci-dessous annule le palier flex pleine hauteur/no-scroll (stage,
  * board, panel-b et legacy repassent en flux bloc non compressés), donc
  * tout le contenu fusionné (perso ouvert, formulaire, Kanban,
@@ -1104,11 +1079,11 @@
   scrollbar-width: thin;
 }
 
-/* ≥1200px : annule le palier flex pleine hauteur/no-scroll ci-dessus
+/* ≥768px : annule le palier flex pleine hauteur/no-scroll ci-dessus
    (stage/board/panel-b/legacy) au profit du flux bloc naturel dans le
    stage scrollable — les zones denses gardent leurs scrolls internes
    bornés (cartes, liste perso, wrap legacy en hauteur min(26rem,60dvh)). */
-@media (min-width: 1200px) {
+@media (min-width: 768px) {
   .ty-preface--beside .ty-preface__stage {
     display: block;
     height: auto;

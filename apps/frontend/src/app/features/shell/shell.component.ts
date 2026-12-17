@@ -18,7 +18,7 @@ import { DrawerService } from '../../core/services/drawer.service';
   standalone: true,
   imports: [CommonModule, DesktopComponent],
   /* Classe dédiée du palier tablette/mobile de styles.css : anneau
-     levé à 10012 !important sous 1200px (au-dessus d'O.V.N.I. 10010,
+     levé à 10012 !important sous 768px (mobile, au-dessus d'O.V.N.I. 10010,
      sous la préface 30000) ; le lever interactif inline passe en
      setProperty 'important' (31000) pour rester prioritaire. */
   host: { class: 'ty-shell-ring' },

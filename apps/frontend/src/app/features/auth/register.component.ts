@@ -10,7 +10,7 @@ import { DragTiltDirective } from '../../core/directives/drag-tilt.directive';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, DragTiltDirective],
   template: `
-    <main class="auth-page anim-in container" [appDragTilt]="'auth'" tiltYawVar="--drag-yaw" tiltPitchVar="--drag-pitch" tiltDefaultYaw="0" tiltDefaultPitch="0">
+    <main class="auth-page anim-in container-fluid" [appDragTilt]="'auth'" tiltYawVar="--drag-yaw" tiltPitchVar="--drag-pitch" tiltDefaultYaw="0" tiltDefaultPitch="0">
       <section class="panel auth-card mx-auto" aria-labelledby="register-heading">
         <div class="panel-h" data-drag-handle title="Drag to move · tilt handle = inclination">
           <h1 id="register-heading" class="h6 mb-0">Register</h1>
